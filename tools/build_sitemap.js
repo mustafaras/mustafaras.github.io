@@ -56,7 +56,8 @@ function projectIds() {
 function entries() {
   const out = [
     { en: "index.html", tr: "tr/index.html", de: "de/index.html", priority: "1.0", changefreq: "monthly" },
-    { en: "work.html", tr: "tr/work.html", de: "de/work.html", priority: "0.8", changefreq: "monthly" }
+    { en: "work.html", tr: "tr/work.html", de: "de/work.html", priority: "0.8", changefreq: "monthly" },
+    { en: "math.html", tr: "tr/math.html", de: "de/math.html", priority: "0.7", changefreq: "monthly" }
   ];
   projectIds().forEach((id) => {
     out.push({

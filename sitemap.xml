@@ -62,6 +62,36 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://mustafaras.github.io/math.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mustafaras.github.io/math.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/math.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/math.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/math.html"/>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mustafaras.github.io/tr/math.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mustafaras.github.io/math.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/math.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/math.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/math.html"/>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mustafaras.github.io/de/math.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mustafaras.github.io/math.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/math.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/math.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/math.html"/>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://mustafaras.github.io/p/aura/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://mustafaras.github.io/p/aura/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/p/aura/"/>
