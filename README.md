@@ -23,6 +23,9 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 ├── de/
 │   ├── index.html          # DE front page
 │   └── work.html           # DE archive
+├── p/<id>/index.html       # EN project pages, one per project (16)
+├── tr/p/<id>/index.html    # TR project pages
+├── de/p/<id>/index.html    # DE project pages
 ├── 404.html                # custom not-found page (one root file, language picked from the path)
 ├── assets/
 │   ├── css/main.css        # design system, layout, themes, instrument layer, responsive, print
@@ -36,6 +39,7 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 ├── tools/
 │   ├── dump_data.js        # zero-dependency loader that reads data.js outside the browser
 │   ├── make_og.py          # draws the three 1200×630 OG cards + icons (PIL)
+│   ├── build_pages.js      # generates the 48 project pages, then sitemap.xml
 │   └── build_sitemap.js    # writes sitemap.xml from the pages that exist on disk
 ├── .gitignore              # keeps test artefacts (`.playwright-mcp/`) out of the repo
 ├── .nojekyll               # serve files as-is (skip Jekyll)
@@ -67,6 +71,37 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
   (`Urban AI`, `Research software`, …), project `id`s and `data-*` attributes stay in English —
   only the visible text changes. Each `UI.<lang>` block also sets `locale` / `numberLocale`, so
   dates and counts are formatted for the page language (`en-GB`, `tr-TR`, `de-DE`).
+
+## URL scheme
+
+| Page | English | Turkish | German |
+|---|---|---|---|
+| Front page | `/` | `/tr/` | `/de/` |
+| Archive | `/work.html` | `/tr/work.html` | `/de/work.html` |
+| Project page | `/p/<id>/` | `/tr/p/<id>/` | `/de/p/<id>/` |
+
+`<id>` is `PROJECTS[].id` from `assets/js/data.js` — a slug that already exists, never invented by
+the generator. Every page links to its two translations and declares all four `hreflang` targets
+(`en`, `tr`, `de`, `x-default` → English). Nothing redirects on language: the switch is a link, so
+shared and crawled URLs always resolve to the language they name.
+
+### Project pages
+
+`tools/build_pages.js` writes the 16 × 3 project pages and refreshes `sitemap.xml` in one run:
+
+```bash
+node tools/build_pages.js
+```
+
+Each page is built only from fields that already exist for that project — `title`, `category`,
+`year`, `lang`, `blurb`, `detail`, `tags`, `repo`, `demo`. No related-paper lists, no metrics, no
+dates are synthesised. The plate on the page is the same deterministic signature the archive card
+draws (same `figureFor` seed) and stays labelled *schematic · generative signature*. The archive
+cards gained a "Page" link next to the existing source/live links; clicking the card body still
+opens the drawer, which now also links to the permanent page.
+
+Re-run the generator after changing a project's title, blurb, detail or tags, and commit the
+regenerated HTML along with `data.js`.
 
 ## Editing content
 

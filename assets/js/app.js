@@ -69,6 +69,15 @@
 
   const tr = (key, fallback) => (STRINGS[key] != null ? STRINGS[key] : fallback);
 
+  /* Pages keep the language in the first path segment, so a link to another
+     page of the same language must be resolved from the page root rather than
+     from the current file. data-root carries that prefix ("" at the top level,
+     "../../../" from a project page). */
+  const ROOT = document.documentElement.getAttribute("data-root") || "";
+  const LANG_DIR = LANG === "en" ? "" : LANG + "/";
+  const site = (rel) => ROOT + LANG_DIR + rel;
+  const pageHref = (id) => site("p/" + encodeURIComponent(id) + "/");
+
   const fmtNumber = (value) => Number(value).toLocaleString(tr("numberLocale", "en-GB"));
 
   const categoryLabel = (category) => pick(CATEGORY_LABELS[category]) || category;
@@ -474,6 +483,9 @@
             )}</a>
             ${cite}
             ${demo}
+            <a class="card-page" href="${esc(pageHref(project.id))}">${icon("arrow-ur")}${esc(
+              tr("perm", "Page")
+            )}</a>
           </div>
           <p class="repro-row" aria-label="${esc(tr("repro", "Reproducibility"))}">
             <span class="repro">${esc(inst("repro").code || "code")}</span>
@@ -925,7 +937,9 @@
                 : ""
             }
           </div>
-          <p class="drawer-note">${esc(project.id)}</p>`;
+          <p class="drawer-note"><a href="${esc(pageHref(project.id))}">${esc(
+            tr("permLong", "Permanent page")
+          )} ${icon("arrow-ur")}</a><span>${esc(project.id)}</span></p>`;
       }
       if (!dialog.open) dialog.showModal();
       document.body.style.overflow = "hidden";
@@ -990,7 +1004,7 @@
         hint: projectTotal,
         icon: "layout",
         out: "--all --n=" + PROJECTS.length,
-        run: () => (location.href = "work.html")
+        run: () => (location.href = site("work.html"))
       },
       {
         group: "actions",
@@ -1035,7 +1049,7 @@
       run: () => {
         const trigger = document.querySelector(`[data-project-open="${p.id}"]`);
         if (trigger && $("#project-drawer")) trigger.click();
-        else location.href = `work.html?project=${encodeURIComponent(p.id)}`;
+        else location.href = site(`work.html?project=${encodeURIComponent(p.id)}`);
       }
     }));
 
@@ -1052,7 +1066,7 @@
       if (target) {
         target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
       } else {
-        location.href = `index.html${hash}`;
+        location.href = site(`index.html${hash}`);
       }
     }
 
@@ -1281,7 +1295,32 @@
     orcidCheck
   };
 
+  /* Fills the static plate host on a project page with the same seeded drawing
+     the archive card uses for that id, so both views stay the same signature. */
+  function renderPlates() {
+    $$("[data-plate]").forEach((host) => {
+      if ($(".card-art", host)) return;
+      const id = host.getAttribute("data-plate");
+      const index = PROJECTS.findIndex((p) => p.id === id);
+      if (index === -1) return;
+      const project = PROJECTS[index];
+      const fig = figureFor(project);
+      host.innerHTML = `
+        <div class="card-art" aria-hidden="true">
+          ${fig.svg}
+          <span class="card-fig-no">${esc(tr("figLabel", "Fig."))} ${String(index + 1).padStart(2, "0")}</span>
+          <span class="card-lang">${esc(project.lang || categoryLabel(project.category))}</span>
+        </div>
+        <figcaption class="card-fig-cap">
+          <span class="cap-text">${esc(fig.caption)}</span>
+          <span class="cap-metric">${esc(fig.metric)}</span>
+        </figcaption>
+        <span class="plate-mark" aria-hidden="true"></span>`;
+    });
+  }
+
   function boot() {
+    renderPlates();
     renderFocus();
     renderFeatured();
     renderResearch();

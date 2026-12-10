@@ -3190,3 +3190,117 @@ body.grid-fading::after {
 /* the portrait halo bleeds 13% past its plate; clip it at the hero edge so it
    never extends the document's scrollable width */
 .hero { overflow-x: clip; }
+
+/* ---------- project pages ---------- */
+.crumbs {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  margin-bottom: 1.5rem;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crumbs li + li::before {
+  content: "/";
+  margin-right: 0.4rem;
+  color: var(--ink-3);
+}
+
+.crumbs a { color: var(--ink-2); transition: color 0.2s var(--ease); }
+.crumbs a:hover { color: var(--accent); }
+.crumbs [aria-current="page"] { color: var(--ink); }
+
+.project-page {
+  display: grid;
+  gap: clamp(1.4rem, 3vw, 2.6rem);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .project-page { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+}
+
+.card-figure--page {
+  border: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface-2);
+}
+
+.card-figure--page .card-art { aspect-ratio: 16 / 10; }
+
+.project-body p { max-width: 64ch; }
+
+.project-body .tag-row { margin-top: 1.25rem; }
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.6rem;
+}
+
+.project-nav {
+  display: grid;
+  gap: 1rem;
+  margin-top: clamp(2rem, 6vw, 3.5rem);
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--rule);
+}
+
+@media (min-width: 760px) {
+  .project-nav {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.project-nav a {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  transition: color 0.2s var(--ease);
+}
+
+.project-nav a:hover { color: var(--accent); }
+
+.project-nav .pn-next { text-align: right; }
+
+.pn-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.drawer-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.drawer-note a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink-2);
+}
+
+.drawer-note a:hover { color: var(--accent); }
+.drawer-note a svg { width: 12px; height: 12px; }
+
+.card-links .card-page { color: var(--ink); }
+.card-links .card-page:hover { color: var(--accent); }

@@ -13,7 +13,16 @@ const ROOT = path.join(__dirname, "..");
 const ORIGIN = "https://mustafaras.github.io";
 const LOCALES = ["en", "tr", "de"];
 
+const commitCache = new Map();
+
 function lastCommit(file) {
+  if (commitCache.has(file)) return commitCache.get(file);
+  const value = readCommit(file);
+  commitCache.set(file, value);
+  return value;
+}
+
+function readCommit(file) {
   try {
     const out = execFileSync("git", ["log", "-1", "--format=%cs", "--", file], {
       cwd: ROOT,
@@ -62,21 +71,26 @@ function entries() {
 }
 
 function build() {
-  const rows = entries().map((entry) => {
+  commitCache.clear();
+  const rows = [];
+  entries().forEach((entry) => {
     const alt = LOCALES.map(
       (code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${urlFor(entry[code])}"/>`
     );
     alt.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${urlFor(entry.en)}"/>`);
-    const lastmod = LOCALES.map((code) => lastCommit(entry[code])).sort().pop();
-    return [
-      "  <url>",
-      `    <loc>${urlFor(entry.en)}</loc>`,
-      ...alt,
-      `    <lastmod>${lastmod}</lastmod>`,
-      `    <changefreq>${entry.changefreq}</changefreq>`,
-      `    <priority>${entry.priority}</priority>`,
-      "  </url>"
-    ].join("\n");
+    LOCALES.forEach((code) => {
+      rows.push(
+        [
+          "  <url>",
+          `    <loc>${urlFor(entry[code])}</loc>`,
+          ...alt,
+          `    <lastmod>${lastCommit(entry[code])}</lastmod>`,
+          `    <changefreq>${entry.changefreq}</changefreq>`,
+          `    <priority>${entry.priority}</priority>`,
+          "  </url>"
+        ].join("\n")
+      );
+    });
   });
 
   const xml = [

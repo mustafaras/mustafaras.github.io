@@ -13,6 +13,8 @@ function load() {
   return {
     SITE: w.SITE,
     UI: w.UI,
+    CHROME: w.CHROME,
+    CATEGORY_LABELS: w.CATEGORY_LABELS,
     PROJECTS: w.PROJECTS,
     PUBLICATIONS: w.PUBLICATIONS,
     INSTRUMENT: w.INSTRUMENT,

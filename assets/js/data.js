@@ -93,6 +93,15 @@ window.UI = {
     filterLabel: "Filter by field",
     count: "{shown} / {total} projects",
     noMatch: "Nothing matches that.",
+    deep: {
+      home: "Home",
+      work: "Work",
+      back: "Back to the archive",
+      prev: "Previous project",
+      next: "Next project",
+      perm: "Page",
+      permLong: "Permanent page"
+    },
     figures: {
       loglog: { caption: "Log–log scaling of block perimeter", metric: "α {alpha} · n {n}" },
       field: { caption: "Regime field under mask-aware growth", metric: "cells {cells} · Δt +10 yr" },
@@ -153,6 +162,15 @@ window.UI = {
     filterLabel: "Alana göre filtrele",
     count: "{shown} / {total} proje",
     noMatch: "Bu filtreye uyan bir kayıt yok.",
+    deep: {
+      home: "Ana sayfa",
+      work: "İşler",
+      back: "Arşive dön",
+      prev: "Önceki proje",
+      next: "Sonraki proje",
+      perm: "Sayfa",
+      permLong: "Kalıcı sayfa"
+    },
     figures: {
       loglog: { caption: "Ada çevresinin log–log ölçeklenmesi", metric: "α {alpha} · n {n}" },
       field: { caption: "Maske duyarlı büyümede rejim alanı", metric: "hücre {cells} · Δt +10 yıl" },
@@ -213,6 +231,15 @@ window.UI = {
     filterLabel: "Nach Feld filtern",
     count: "{shown} / {total} Projekte",
     noMatch: "Dazu passt nichts.",
+    deep: {
+      home: "Start",
+      work: "Arbeiten",
+      back: "Zurück zum Archiv",
+      prev: "Vorheriges Projekt",
+      next: "Nächstes Projekt",
+      perm: "Seite",
+      permLong: "Permanente Seite"
+    },
     figures: {
       loglog: { caption: "Log–log-Skalierung des Blockumfangs", metric: "α {alpha} · n {n}" },
       field: { caption: "Regimefeld bei maskenbewusstem Wachstum", metric: "Zellen {cells} · Δt +10 a" },
@@ -258,6 +285,84 @@ window.UI = {
 
 /* Sixteen projects. `repo`, `demo` and `cite` stay language-neutral; only
    title, blurb, detail and tags are translated. */
+/* Static page chrome that static HTML files must print themselves. The
+   generators in tools/ read this block so a project page carries exactly the
+   same labels as the page it came from. */
+window.CHROME = {
+  en: {
+    skip: "Skip to content",
+    navLabel: "Primary",
+    brandHome: "Mustafa Raşit Şahin — home",
+    focus: "Focus",
+    work: "Work",
+    papers: "Papers",
+    stack: "Stack",
+    archive: "Archive",
+    contact: "Contact",
+    search: "Search the site",
+    theme: "Switch to light theme",
+    menu: "Menu",
+    language: "Language",
+    paletteLabel: "Command palette",
+    palettePlaceholder: "Jump to a section or project…",
+    paletteSearch: "Search sections and projects",
+    paletteResults: "Results",
+    projectKicker: "Project",
+    breadcrumb: "Breadcrumb",
+    projectNav: "Project navigation",
+    toTop: "Back to top",
+    close: "Close"
+  },
+  tr: {
+    skip: "İçeriğe geç",
+    navLabel: "Ana menü",
+    brandHome: "Mustafa Raşit Şahin — ana sayfa",
+    focus: "Odak",
+    work: "İşler",
+    papers: "Yayınlar",
+    stack: "Araçlar",
+    archive: "Arşiv",
+    contact: "İletişim",
+    search: "Sitede ara",
+    theme: "Açık temaya geç",
+    menu: "Menü",
+    language: "Dil",
+    paletteLabel: "Komut paleti",
+    palettePlaceholder: "Bir bölüme ya da projeye git…",
+    paletteSearch: "Bölümlerde ve projelerde ara",
+    paletteResults: "Sonuçlar",
+    projectKicker: "Proje",
+    breadcrumb: "Sayfa yolu",
+    projectNav: "Proje gezinmesi",
+    toTop: "Başa dön",
+    close: "Kapat"
+  },
+  de: {
+    skip: "Zum Inhalt springen",
+    navLabel: "Hauptnavigation",
+    brandHome: "Mustafa Raşit Şahin — Startseite",
+    focus: "Schwerpunkt",
+    work: "Projekte",
+    papers: "Publikationen",
+    stack: "Werkzeuge",
+    archive: "Archiv",
+    contact: "Kontakt",
+    search: "Website durchsuchen",
+    theme: "Zum hellen Thema wechseln",
+    menu: "Menü",
+    language: "Sprache",
+    paletteLabel: "Befehlspalette",
+    palettePlaceholder: "Zu einem Abschnitt oder Projekt springen…",
+    paletteSearch: "Abschnitte und Projekte durchsuchen",
+    paletteResults: "Ergebnisse",
+    projectKicker: "Projekt",
+    breadcrumb: "Seitenpfad",
+    projectNav: "Projektnavigation",
+    toTop: "Nach oben",
+    close: "Schließen"
+  }
+};
+
 window.PROJECTS = [
   {
     id: "regime-conditioned-urban-morphology",
