@@ -845,10 +845,15 @@
     );
   }
 
+  /* The archive pages ship a static shell for this section so its height
+     exists at first paint; filling it after load used to shift the filters
+     section below by a full screen height (measured CLS 0.63). Only the plots,
+     their counted totals and the stamp are written here. */
   function renderDistributions() {
     const section = $("#distributions");
     if (!section) return;
-    const host = section.querySelector(".container") || section;
+    const slot = (kind, key) => section.querySelector("[data-dist-" + kind + '="' + key + '"]');
+    if (!slot("plot", "pub") || !slot("plot", "cat")) return;
 
     const c = STRINGS.charts || {};
     const years = new Map();
@@ -871,43 +876,27 @@
     const list = (items) => items.map((d) => `${d.label}: ${d.value}`).join(", ");
     const stamp = `${tr("figLabel", "Fig.")} · ${c.computed || "computed at load"}`;
 
-    host.innerHTML = `
-      <div class="section-head">
-        <div>
-          <p class="section-index">${esc(c.title || "Distribution of output")}</p>
-          <h2 class="display">${esc(c.title || "Distribution of output")}</h2>
-        </div>
-        <p>${esc(c.lead || "")}</p>
-      </div>
-      <div class="dist-grid">
-        <figure class="dist-fig">
-          <figcaption class="dist-head">
-            <span>${esc(c.pub || "Publications per year")}</span>
-            <span class="dist-n">n = ${esc(fmtNumber(PUBLICATIONS.length))}</span>
-          </figcaption>
-          ${barChart(pubItems, {
-            title: c.pub || "Publications per year",
-            alt: fill(c.pubAlt || "Bar chart, publications per year: {list}.", { list: list(pubItems) }),
-            xName: c.year || "year"
-          })}
-          <p class="dist-stamp">${esc(stamp)}</p>
-        </figure>
-        <figure class="dist-fig">
-          <figcaption class="dist-head">
-            <span>${esc(c.cat || "Projects per field")}</span>
-            <span class="dist-n">n = ${esc(fmtNumber(PROJECTS.length))}</span>
-          </figcaption>
-          ${barChart(catItems, {
-            title: c.cat || "Projects per field",
-            alt: fill(c.catAlt || "Bar chart, projects per field: {list}.", { list: list(catItems) }),
-            xName: c.count || "projects",
-            horizontal: true
-          })}
-          <p class="dist-stamp">${esc(stamp)}</p>
-        </figure>
-      </div>`;
+    const draw = (key, items, total, options) => {
+      slot("plot", key).innerHTML = barChart(items, options);
+      const n = slot("n", key);
+      if (n) n.textContent = `n = ${fmtNumber(total)}`;
+      const mark = slot("stamp", key);
+      if (mark) mark.textContent = stamp;
+    };
 
-    section.hidden = false;
+    draw("pub", pubItems, PUBLICATIONS.length, {
+      title: c.pub || "Publications per year",
+      alt: fill(c.pubAlt || "Bar chart, publications per year: {list}.", { list: list(pubItems) }),
+      xName: c.year || "year"
+    });
+
+    draw("cat", catItems, PROJECTS.length, {
+      title: c.cat || "Projects per field",
+      alt: fill(c.catAlt || "Bar chart, projects per field: {list}.", { list: list(catItems) }),
+      xName: c.count || "projects",
+      horizontal: true
+    });
+
     if (!reduceMotion) {
       requestAnimationFrame(() => section.classList.add("is-drawn"));
     } else {
@@ -1129,8 +1118,9 @@
 
     const art = $("#drawer-art", dialog);
     const body = $("#drawer-body", dialog);
+    let returnFocus = null;
 
-    function open(id) {
+    function open(id, trigger) {
       const project = PROJECTS.find((p) => p.id === id);
       if (!project) return;
       const fig = figureFor(project);
@@ -1175,8 +1165,11 @@
             tr("permLong", "Permanent page")
           )} ${icon("arrow-ur")}</a><span>${esc(project.id)}</span></p>`;
       }
+      returnFocus = trigger || document.activeElement;
       if (!dialog.open) dialog.showModal();
       document.body.style.overflow = "hidden";
+      const target = dialog.querySelector("[data-drawer-close]");
+      if (target) target.focus({ preventScroll: true });
     }
 
     function close() {
@@ -1188,7 +1181,7 @@
       const trigger = event.target.closest?.("[data-project-open]");
       if (trigger) {
         event.preventDefault();
-        open(trigger.getAttribute("data-project-open"));
+        open(trigger.getAttribute("data-project-open"), trigger);
         return;
       }
       if (event.target === dialog) close();
@@ -1197,6 +1190,11 @@
 
     dialog.addEventListener("close", () => {
       document.body.style.overflow = "";
+      const back = returnFocus;
+      returnFocus = null;
+      if (back && typeof back.focus === "function" && document.contains(back)) {
+        back.focus({ preventScroll: true });
+      }
     });
 
     // Deep link: index.html#project=<id> or ?project=<id>
@@ -1589,7 +1587,9 @@
 
       if (event.key === "t" || event.key === "T") {
         event.preventDefault();
-        applyTheme(THEME_NEXT[themeOf()]);
+        applyTheme(
+          THEME_NEXT[themeOf(document.documentElement.getAttribute("data-theme"))]
+        );
         return;
       }
       if (event.key === "g" || event.key === "G") {
@@ -1634,7 +1634,9 @@
       <button type="button" class="lang-hint-close" aria-label="${esc(
         STRINGS.keys?.close || "Close"
       )}">${icon("close")}</button>`;
-    main.parentNode.insertBefore(bar, main);
+    /* Out of flow, so the page below never moves: a bar that pushed <main>
+       down after first paint would register as a layout shift. */
+    document.body.appendChild(bar);
 
     bar.querySelector(".lang-hint-close").addEventListener("click", () => {
       bar.remove();
@@ -1684,7 +1686,7 @@
      the archive card uses for that id, so both views stay the same signature. */
   function renderPlates() {
     $$("[data-plate]").forEach((host) => {
-      if ($(".card-art", host)) return;
+      if ($(".fig-svg", host)) return;
       const id = host.getAttribute("data-plate");
       const index = PROJECTS.findIndex((p) => p.id === id);
       if (index === -1) return;

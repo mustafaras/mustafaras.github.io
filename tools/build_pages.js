@@ -39,7 +39,7 @@ const icon = (name) =>
 const indexHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 
 function headAssets(prefix) {
-  const keep = [/rel="icon"/, /rel="apple-touch-icon"/, /rel="manifest"/, /rel="preconnect"/, /fonts\.googleapis\.com/];
+  const keep = [/rel="icon"/, /rel="apple-touch-icon"/, /rel="manifest"/, /rel="preload"/];
   return indexHtml
     .split("\n")
     .filter((line) => keep.some((re) => re.test(line)))
@@ -251,7 +251,9 @@ ${SPRITE}
 
   <section class="section--tight">
     <div class="container project-page">
-      <figure class="card-figure card-figure--page" data-plate="${esc(project.id)}"></figure>
+      <!-- the art slot is written empty so the plate box has its height before
+           renderPlates() fills it: the figure never reflows after paint -->
+      <figure class="card-figure card-figure--page" data-plate="${esc(project.id)}"><div class="card-art" aria-hidden="true"></div></figure>
 
       <div class="project-body">
         <p>${esc(detail)}</p>

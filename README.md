@@ -32,7 +32,8 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/data.js          # ← ALL CONTENT LIVES HERE (all three languages)
 │   ├── js/app.js           # rendering, palette, drawer, filters, theme, language switch
 │   ├── js/instrument.js    # measurement layer: hero rig, plates, ticker, counters, 404 panel
-│   └── img/                # portrait, per-language OG cards, manifest icons
+│   ├── img/                # portrait, per-language OG cards, manifest icons
+│   └── fonts/              # self-hosted WOFF2 subsets (latin, latin-ext, greek) — OFL
 ├── robots.txt              # crawler rules + sitemap pointer
 ├── sitemap.xml             # generated — do not edit by hand
 ├── site.webmanifest        # name, icons, theme colour for install / mobile
@@ -264,6 +265,95 @@ Two rules held while building these:
 | Wire (gzip, archive page) | HTML 4.3 KB + CSS 15.9 KB + `app.js` 17.8 KB + `data.js` 22.2 KB = **60.2 KB** (budget 90 KB) |
 | Cost of this round | CSS +1.1 KB, JS +5.0 KB, HTML +0.02 KB gzip — no libraries, no images |
 
+## Quality
+
+This round added no content and no features — it made the existing three languages behave the same
+in print, in forced-colours mode, at high contrast, and on keyboards, and it removed the three layout
+shifts the earlier rounds had left in. Every number below was measured in Chromium (Playwright,
+1440×900 and 390×844, `prefers-reduced-motion: no-preference` unless stated).
+
+### Layout shift
+
+| Page | Before | After | Cause and fix |
+| --- | --- | --- | --- |
+| `/work.html` (and `tr/`, `de/`) | 0.576 – 0.914 | 0.000 – 0.017 | `#distributions` was `hidden` and filled by JS (~780 px appeared after paint). It is now a static skeleton in the HTML with the plot boxes reserved by `aspect-ratio`; `renderDistributions()` only fills the slots. |
+| `/`, `/tr/`, `/de/` | 0.245 – 0.295 | 0.000 – 0.005 | Not caused by this round: a third-party stylesheet was swapping webfonts after first paint, so `.lead` measured 689 → 553 → 737 → 689 px wide inside 40 ms at 1440 px. Fixed by self-hosting the fonts. |
+| `p/<id>/` (and `tr/`, `de/`) | 0.3136 (390 px), 0.1453 (1440 px) | 0.0000 / 0.0000 | The page plate was an empty `<figure>` filled after paint, so everything below it dropped 263 px at 390 px. `tools/build_pages.js` now writes the empty art slot into the file and the caption and scale bar reserve their lines, so the box has its final height from first layout. |
+
+The second one was found by bisecting with rAF probes against an unmodified copy of the previous
+commit, so it is worth stating plainly: the shift came from `fonts.googleapis.com`, and the fix was
+to stop depending on a third party.
+
+A fourth defect surfaced while measuring: the `t` shortcut called `themeOf()` with no argument, so it
+always resolved to `"dark"` and the cycle stuck on `blueprint` after one press. It now reads the
+current `data-theme`, and `dark → blueprint → light → dark` was confirmed by keyboard and by the
+header button, with the choice surviving navigation.
+
+### Fonts are first-party now
+
+`assets/fonts/` holds nine WOFF2 subsets — Instrument Sans and JetBrains Mono as variable faces,
+Instrument Serif as static roman and italic — covering Latin, Latin-Extended and Greek. The Greek
+subset is what makes `σ`, `Δ` and `α` render in the notation stamps instead of falling back to a
+system font; Latin-Extended is what Turkish `ğ ş İ Ğ Ş` need. They are declared with `unicode-range`
+in `main.css` and referenced with stylesheet-relative paths, so one declaration serves the root,
+`/tr/`, `/de/` and the deep pages. All three families are SIL OFL, so redistribution is licensed.
+
+- 148 KB on disk for all nine; a page downloads only the subsets it uses (76 KB Latin, +27 KB
+  Latin-Extended on Turkish, +6.8 KB Greek), and they are cached across pages.
+- Three `preload` links per page (the subset each above-the-fold face needs) replace the two
+  `preconnect` hints and the Google stylesheet link.
+- **Third-party requests per page: 0** (`preconnect`, stylesheet and font files were all external
+  before; `grep` for `fonts.googleapis`, `fonts.gstatic`, `cdn.jsdelivr`, `unpkg.com` now returns
+  nothing in the repo).
+- Failed font requests, 6 pages × 2 widths: 0. `document.fonts.check('12px "JetBrains Mono"', 'σ Δ α')`
+  → `true`.
+
+### Contrast (WCAG 2.2 AA)
+
+Ratios are text/background for the four text tokens (`--ink`, `--ink-2`, `--ink-3`, accent). The
+`--ink-3` "quiet meta" token failed at 4.24:1 in the light theme; it was darkened to `#6f6b61`.
+
+| Theme | ink | ink-2 | ink-3 | accent | AA |
+| --- | --- | --- | --- | --- | --- |
+| light | 16.91 | 8.05 | 4.83 | 3.85 (large text only) | pass |
+| dark | 17.80 | 9.60 | 7.10 | 5.37 | pass |
+| blueprint | 16.44 | 10.77 | 11.20 | 7.08 | pass |
+
+### What the round actually added
+
+| Item | Where |
+| --- | --- |
+| Print sheet (`@page`, black on white, hidden instrument layers, `break-inside: avoid`, URLs after links) | `main.css`, `P4` block |
+| `forced-colors: active` and `prefers-contrast: more` support (visible rules, underlined links, 3 px focus outline) | `main.css`, same block |
+| `:focus-visible` rings on every interactive element, including the search field, palette input and drawer close | `main.css` |
+| Skip link, localised, on every page including `404.html` | inline in each page |
+| Filter result count announced with `aria-live="polite"` | `#result-count` + `app: initWork()` |
+| Drawer focus trap: focus moves in on open, `Esc` closes, focus returns to the card that opened it | `app: initDrawer()` |
+| Language hint moved out of document flow so it cannot shift the page | `app: initLangHint()` (fixed bar) |
+| `width`/`height` on the portrait | both front pages |
+
+`content-visibility` was evaluated for the long archive list and **rejected**: with
+`contain-intrinsic-size: auto 340px` the document opened 761 px taller than its settled height on
+`/work.html` (6346 → 5585 px) and 588 px taller on `/de/work.html`, so the scrollbar and every
+in-page offset moved while reading. Without it the archive measures 5585 px from first paint to
+last. The reasoning is recorded next to the code so it is not "optimised" back in.
+
+### Audit checklist
+
+| Check | Result |
+| --- | --- |
+| Console errors, failed requests and third-party hosts, 10 URLs × 2 widths | 0 / 0 / 0 |
+| `scrollWidth == clientWidth`, 390 px and 1440 px, 10 URLs | true everywhere |
+| Wire per page (gzip) | `/index.html` 70.4 KB, `work.html` 69.0 KB, `404.html` 2.7 KB — budget 90 KB |
+| CSS growth from this round | 16.4 → 18.2 KB gzip (+1.8 KB: print, forced colours, focus, distributions skeleton) |
+| Reduced motion | no drawing animation, no WebGL field, no count-up, ticker static |
+| Print | instrument layers hidden, links still readable, no card split across pages |
+| Forced colours / high contrast | rules and focus visible in both emulations |
+| Drawer | opens with focus inside, `Esc` exits, focus returns to the invoking card |
+| `content-visibility` | measured and declined (see above) |
+| Theme cycle | `t` and the header button both step light → dark → blueprint → light, persisted in `localStorage` |
+| Deep pages | 48 files: correct `lang`, canonical, hreflang quartet, schema, plate and caption in each language |
+
 ## Implemented items
 
 Everything below is live on all three languages and both page types. Item ids are kept so a later
@@ -337,8 +427,10 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 
 Measured against the previous round: CSS `+20.9 KB`, JS `+34.7 KB` (`instrument.js` 23.5 KB new
 plus `app.js`/`data.js` edits), HTML `+1.9 KB` — **+58.9 KB raw, +16.6 KB over the wire** with gzip,
-which is what GitHub Pages serves. No libraries, no fonts, no images were added; `instrument.js` is a
-single `defer` script and every generated surface is sized before paint (no layout shift).
+which is what GitHub Pages serves. No libraries and no images were added; `instrument.js` is a
+single `defer` script and every generated surface is sized before paint (no layout shift). The
+webfonts added since are first-party files that replace an identical third-party download — see
+[Fonts are first-party now](#fonts-are-first-party-now).
 The archive round is measured in [Distributions, search and keyboard](#distributions-search-and-keyboard).
 
 ## Local preview
