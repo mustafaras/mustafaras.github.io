@@ -1966,6 +1966,180 @@ dialog::backdrop {
 /* ---------- view transitions ---------- */
 @view-transition { navigation: auto; }
 
+
+/* ---------- scientific aura: measurement register ----------
+   Instrument-panel layer: ruler hairlines, mono scale labels, a faint
+   spectrum accent. Decoration that reads as measurement, not ornament.  */
+main#main { counter-reset: register; }
+
+.section { counter-increment: register; }
+
+.section-head { position: relative; }
+
+/* ruler strip under each section head: fine ticks over a base hairline */
+.section-head::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(-1 * clamp(0.9rem, 2vw, 1.6rem));
+  height: 6px;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    repeating-linear-gradient(90deg, var(--rule-strong) 0 1px, transparent 1px 14px),
+    linear-gradient(var(--rule-strong), var(--rule-strong));
+  background-size: 100% 5px, 100% 1px;
+  background-position: 0 0, 0 100%;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(90deg, #000 0%, #000 55%, transparent 92%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 55%, transparent 92%);
+}
+
+.section-index { letter-spacing: 0.14em; }
+
+/* register stamp: σ + section ordinal, pushed to the column edge */
+@media (min-width: 721px) {
+  .section-index::after {
+    content: "σ " counter(register, decimal-leading-zero);
+    margin-left: auto;
+    padding-left: 0.8rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    color: color-mix(in oklab, var(--ink-3) 70%, transparent);
+  }
+}
+
+/* faint spectrum accent under section headings — data line, not glow */
+.section-head .display {
+  position: relative;
+  padding-bottom: 0.55rem;
+}
+
+.section-head .display::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: clamp(2.6rem, 6vw, 4.6rem);
+  height: 2px;
+  border-radius: 2px;
+  opacity: 0.7;
+  background: linear-gradient(90deg, var(--ember), var(--violet) 55%, var(--cyan));
+  transition: width 0.6s var(--ease), opacity 0.6s var(--ease);
+}
+
+.section:hover .section-head .display::after { width: clamp(3.4rem, 8vw, 6rem); }
+
+/* metrics band: hairline spectrum over the record */
+.metrics-band { position: relative; }
+
+.metrics-band::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--ember) 55%, transparent),
+    color-mix(in oklab, var(--violet) 45%, transparent) 50%,
+    color-mix(in oklab, var(--cyan) 40%, transparent)
+  );
+  opacity: 0.55;
+}
+
+/* card: measurement hairline sweeps in on hover */
+.card-figure { position: relative; }
+
+.card-figure::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), transparent 78%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.55s var(--ease);
+}
+
+.card:hover .card-figure::after,
+.card:focus-within .card-figure::after { transform: scaleX(1); }
+
+/* optical fixes: balance display lines, avoid orphan words in leads */
+.section-head .display,
+.hero h1.display,
+.page-head .display { text-wrap: balance; }
+
+.section-head p,
+.hero .lead,
+.page-head .lead { text-wrap: pretty; }
+
+/* ---------- restricted work ---------- */
+.restricted-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.restricted-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) auto;
+  gap: clamp(0.7rem, 2vw, 2rem);
+  align-items: baseline;
+  padding: 1rem 0 1rem 0.9rem;
+  border-bottom: 1px solid var(--rule);
+  transition: background 0.4s var(--ease);
+}
+
+.restricted-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, var(--ember), var(--violet) 55%, var(--cyan));
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+
+.restricted-row:hover { background: color-mix(in oklab, var(--surface) 55%, transparent); }
+
+.restricted-row:hover::before,
+.restricted-row:focus-within::before { opacity: 0.85; }
+
+.restricted-id {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+}
+
+.restricted-title { font-weight: 500; color: var(--ink); }
+
+.restricted-line {
+  margin-top: 0.2rem;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+.restricted-note {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-3);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) { animation: vt-out 0.22s var(--ease) both; }
   ::view-transition-new(root) { animation: vt-in 0.3s var(--ease) both; }
@@ -2085,6 +2259,13 @@ dialog::backdrop {
   .lang-opt { min-width: 23px; padding: 0 0.22rem; font-size: 0.6rem; }
   .footer-grid { justify-content: space-between; }
   .footer-social { margin-left: 0; }
+  .restricted-row {
+    grid-template-columns: 3.2rem minmax(0, 1fr);
+    gap: 0.5rem 0.75rem;
+    padding-left: 0.7rem;
+  }
+  .restricted-note { grid-column: 2; justify-self: start; }
+  .section-head::after { bottom: -0.9rem; }
 }
 
 /* ---------- reduced motion ---------- */

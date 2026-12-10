@@ -11,6 +11,8 @@
   const TOOLBOX = Array.isArray(window.TOOLBOX) ? window.TOOLBOX : [];
   const FOCUS = Array.isArray(window.FOCUS) ? window.FOCUS : [];
   const RESEARCH = Array.isArray(window.RESEARCH) ? window.RESEARCH : [];
+  const RESTRICTED = window.RESTRICTED || {};
+  const RESTRICTED_ITEMS = Array.isArray(RESTRICTED.items) ? RESTRICTED.items : [];
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -44,7 +46,11 @@
      The active language is declared by <html lang>. Only the visible labels are
      translated; category keys, filter values and publication type keys stay in
      English because they drive figure selection, URLs and CSS. */
-  const LANG = /^tr/i.test(document.documentElement.getAttribute("lang") || "en") ? "tr" : "en";
+  const SUPPORTED_LANGS = ["en", "tr", "de"];
+  const DOC_LANG = String(document.documentElement.getAttribute("lang") || "en")
+    .slice(0, 2)
+    .toLowerCase();
+  const LANG = SUPPORTED_LANGS.indexOf(DOC_LANG) === -1 ? "en" : DOC_LANG;
   const STRINGS = (window.UI && (window.UI[LANG] || window.UI.en)) || {};
   const CATEGORY_LABELS = window.CATEGORY_LABELS || {};
   const LANG_KEY = "mrs-lang";
@@ -204,9 +210,9 @@
       `<line class="fig-scale" x1="${PLOT.x + 9}" y1="${PLOT.y + PLOT.h - 7}" x2="${PLOT.x + 47}" y2="${PLOT.y + PLOT.h - 7}"/>`
     );
     parts.push(
-      `<text class="fig-sub" x="${PLOT.x + 9}" y="${PLOT.y + PLOT.h - 11}">${esc(pick({ en: "2 km", tr: "2 km" }))}</text>`
+      `<text class="fig-sub" x="${PLOT.x + 9}" y="${PLOT.y + PLOT.h - 11}">${esc(pick({ en: "2 km", tr: "2 km", de: "2 km" }))}</text>`
     );
-    annotate(parts, "Δt", pick({ en: "+10 yr", tr: "+10 yıl" }));
+    annotate(parts, "Δt", pick({ en: "+10 yr", tr: "+10 yıl", de: "+10 a" }));
 
     const cells = fmtNumber(cols * rows);
     return {
@@ -214,7 +220,7 @@
       vars: { cells },
       parts,
       caption: "Regime field under mask-aware growth",
-      metric: `cells ${cells} · Δt ${pick({ en: "+10 yr", tr: "+10 yıl" })}`
+      metric: `cells ${cells} · Δt ${pick({ en: "+10 yr", tr: "+10 yıl", de: "+10 a" })}`
     };
   }
 
@@ -241,14 +247,14 @@
     }
     annotate(parts, "q", q.toFixed(2));
     parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">${esc(pick({ en: "cities", tr: "kent" }))} ${n}</text>`
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">${esc(pick({ en: "cities", tr: "kent", de: "Städte" }))} ${n}</text>`
     );
     return {
       kind: "ranksize",
       vars: { q: q.toFixed(2), n },
       parts,
       caption: "Rank–size distribution of centres",
-      metric: `q ${q.toFixed(2)} · ${pick({ en: "cities", tr: "kent" })} ${n}`
+      metric: `q ${q.toFixed(2)} · ${pick({ en: "cities", tr: "kent", de: "Städte" })} ${n}`
     };
   }
 
@@ -294,14 +300,14 @@
     const mean = (edges.length * 2) / nodes.length;
     annotate(parts, "k̄", mean.toFixed(2));
     parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">${esc(pick({ en: "nodes", tr: "düğüm" }))} ${fmtNumber(count)}</text>`
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">${esc(pick({ en: "nodes", tr: "düğüm", de: "Knoten" }))} ${fmtNumber(count)}</text>`
     );
     return {
       kind: "graph",
       vars: { mean: mean.toFixed(2), count: fmtNumber(count) },
       parts,
       caption: "Tool-call graph and degree structure",
-      metric: `k̄ ${mean.toFixed(2)} · ${pick({ en: "nodes", tr: "düğüm" })} ${fmtNumber(count)}`
+      metric: `k̄ ${mean.toFixed(2)} · ${pick({ en: "nodes", tr: "düğüm", de: "Knoten" })} ${fmtNumber(count)}`
     };
   }
 
@@ -336,7 +342,7 @@
       vars: { peak: peak.toFixed(2), bands: fmtNumber(bars) },
       parts,
       caption: "Spectral density of morphological form",
-      metric: `f* ${peak.toFixed(2)} · ${pick({ en: "bands", tr: "bant" })} ${fmtNumber(bars)}`
+      metric: `f* ${peak.toFixed(2)} · ${pick({ en: "bands", tr: "bant", de: "Bänder" })} ${fmtNumber(bars)}`
     };
   }
 
@@ -554,6 +560,29 @@
         <ul class="tool-items">${(pick(group.items) || []).map((it) => `<li>${esc(it)}</li>`).join("")}</ul>
       </div>`
     ).join("");
+  }
+
+  /* Restricted work stays conceptual: an id, one sentence, and a status note.
+     No repository name, URL, DOI or count is rendered from this block. */
+  function renderRestricted() {
+    const note = pick(RESTRICTED.note) || "";
+    $$("[data-restricted-list]").forEach((host) => {
+      if (!RESTRICTED_ITEMS.length) {
+        host.closest("section")?.setAttribute("hidden", "");
+        return;
+      }
+      host.innerHTML = RESTRICTED_ITEMS.map(
+        (item, i) => `
+      <li class="restricted-row reveal" style="--delay:${i * 45}ms">
+        <span class="restricted-id">${esc(item.id)}</span>
+        <div class="restricted-body">
+          <p class="restricted-title">${esc(pick(item.title))}</p>
+          <p class="restricted-line">${esc(pick(item.line))}</p>
+        </div>
+        <span class="restricted-note">${esc(note)}</span>
+      </li>`
+      ).join("");
+    });
   }
 
   function renderMetrics() {
@@ -860,6 +889,13 @@
       { group: "sections", label: P.work || "Selected work", hint: "#work", icon: "layout", run: () => go("#work") },
       { group: "sections", label: P.papers || "Publications", hint: "#papers", icon: "quote", run: () => go("#papers") },
       { group: "sections", label: P.stack || "Toolbox", hint: "#stack", icon: "grid", run: () => go("#stack") },
+      {
+        group: "sections",
+        label: P.restricted || "Restricted work",
+        hint: P.restrictedHint || "#restricted",
+        icon: "grid",
+        run: () => go("#restricted")
+      },
       { group: "sections", label: P.contact || "Contact", hint: "#contact", icon: "arrow-ur", run: () => go("#contact") },
       {
         group: "pages",
@@ -1136,6 +1172,7 @@
     renderResearch();
     renderJournals();
     renderToolbox();
+    renderRestricted();
     renderMetrics();
     renderAll();
     initLang();
