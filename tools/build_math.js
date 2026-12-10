@@ -462,6 +462,42 @@ function checkFonts() {
   return { declared, shipped };
 }
 
+function htmlFiles(dir, out) {
+  out = out || [];
+  fs.readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
+    if (entry.name === ".git" || entry.name === "node_modules") return;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) htmlFiles(full, out);
+    else if (/\.html$/i.test(entry.name)) out.push(full);
+  });
+  return out;
+}
+
+/* Every page that can print KaTeX has to ship the stylesheet that hides its
+   MathML twin: .katex-mathml is hidden by katex.min.css alone, so without it
+   both layers render and the page shows the equation twice. Audited over the
+   whole tree, generated sheets included, because the pages are hand-written. */
+function checkKatexCss() {
+  const files = htmlFiles(ROOT);
+  const offenders = files.filter((file) => {
+    const html = fs.readFileSync(file, "utf8");
+    const printsMath = /methods-prerender\.js/.test(html) || /class="katex"/.test(html);
+    return printsMath && !/vendor\/katex\/katex\.min\.css/.test(html);
+  });
+  if (offenders.length) {
+    const err = new Error(
+      "katex.min.css is missing from " +
+        offenders.length +
+        " page(s) that print KaTeX:\n" +
+        offenders.map((file) => "  " + path.relative(ROOT, file)).join("\n") +
+        '\nAdd <link rel="stylesheet" href="…assets/vendor/katex/katex.min.css"> before main.css.'
+    );
+    err.offenders = offenders.map((file) => path.relative(ROOT, file));
+    throw err;
+  }
+  return files.length;
+}
+
 /* -------------------------------------------------------------------- main */
 
 function build() {
@@ -482,13 +518,22 @@ function build() {
   written.push({ file: path.relative(ROOT, jsFile), bytes: Buffer.byteLength(js) });
 
   const fonts = checkFonts();
-  return { written, fonts };
+  const audited = checkKatexCss();
+  return { written, fonts, audited };
 }
 
 if (require.main === module) {
-  const { written, fonts } = build();
+  let result;
+  try {
+    result = build();
+  } catch (err) {
+    console.error("build failed: " + err.message);
+    process.exit(1);
+  }
+  const { written, fonts, audited } = result;
   written.forEach((item) => console.log("  wrote " + item.file + "  " + item.bytes + " B"));
   console.log("  katex fonts: " + fonts.shipped.length + " woff2, all referenced by katex.min.css");
+  console.log("  katex css: linked from every page that prints KaTeX (" + audited + " html audited)");
   console.log("  " + F.EQUATIONS.length + " equations, " + F.LANGS.length + " languages");
 }
 
