@@ -29,7 +29,14 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/data.js          # ← ALL CONTENT LIVES HERE (all three languages)
 │   ├── js/app.js           # rendering, palette, drawer, filters, theme, language switch
 │   ├── js/instrument.js    # measurement layer: hero rig, plates, ticker, counters, 404 panel
-│   └── img/avatar.jpg      # portrait
+│   └── img/                # portrait, per-language OG cards, manifest icons
+├── robots.txt              # crawler rules + sitemap pointer
+├── sitemap.xml             # generated — do not edit by hand
+├── site.webmanifest        # name, icons, theme colour for install / mobile
+├── tools/
+│   ├── dump_data.js        # zero-dependency loader that reads data.js outside the browser
+│   ├── make_og.py          # draws the three 1200×630 OG cards + icons (PIL)
+│   └── build_sitemap.js    # writes sitemap.xml from the pages that exist on disk
 ├── .gitignore              # keeps test artefacts (`.playwright-mcp/`) out of the repo
 ├── .nojekyll               # serve files as-is (skip Jekyll)
 └── README.md
@@ -157,6 +164,31 @@ The ORCID iD **0009-0001-4809-3950** is defined once in `data.js` (`SITE.orcid`)
 from the hero, the publications panel, the contact block and the footer. When a new work is
 added to ORCID, add a matching row to `PUBLICATIONS` here — the ORCID record remains the
 canonical list, this page is the readable view of it.
+
+## Sharing, search and metadata
+
+| Asset | Where it is used | How it is produced |
+|---|---|---|
+| `assets/img/og-{en,tr,de}.png` | `og:image` + `twitter:image` on the matching language | `python3 tools/make_og.py` |
+| `assets/img/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | `site.webmanifest`, `apple-touch-icon` | same script |
+| `sitemap.xml` | `<lastmod>` from the last git commit per page, `xhtml:link` alternates for en/tr/de/x-default | `node tools/build_sitemap.js` |
+| `robots.txt` | hand-written (three lines), points at the sitemap | — |
+
+The OG cards contain only published facts: name, the language's role line from `SITE.roles`,
+three real keywords, the site address and the ORCID iD. `tools/make_og.py` reads those values
+through `tools/dump_data.js`, which loads `data.js` in a `vm` sandbox — so a wording change in
+`data.js` cannot silently drift away from the cards. Re-run both generators after editing content:
+
+```bash
+python3 tools/make_og.py        # six PNGs, all sizes fixed
+node tools/build_sitemap.js     # sitemap.xml
+```
+
+`tools/` never runs during deploy — GitHub Pages serves the committed files as they are.
+
+JSON-LD is inlined in each page head: `Person` + `WebSite` on the front pages, plus a
+`CollectionPage` on the archives. `sameAs` lists only the three profiles that really are in
+`SITE.links` (GitHub, LinkedIn, ORCID); nothing is invented for the sake of a rich result.
 
 ## Implemented items
 
