@@ -242,33 +242,37 @@ this is a 77 % cut.
 
 ### Wire cost
 
-Page-owner bytes, gzip, measured from a local server:
+Page-owner bytes for the three formula pages, gzip, KiB (÷ 1024). Two measurements, because they
+are not the same number: a local server gzips harder than the CDN in front of GitHub Pages, so the
+deployed page is about 2.1 KB larger than the same page served locally.
 
 | | `/math.html` | `/tr/math.html` | `/de/math.html` |
 | --- | --- | --- | --- |
-| HTML (the pre-rendered equations are the bulk) | 18.0 KB | 18.6 KB | 18.7 KB |
-| `main.css` | 20.3 KB | 20.3 KB | 20.3 KB |
-| `katex.min.css` | 3.1 KB | 3.1 KB | 3.1 KB |
-| `app.js` + `data.js` + `instrument.js` | 48.1 KB | 48.1 KB | 48.1 KB |
-| **Counted against the 90 KB page budget** | **89.5 KB** | **90.0 KB** | **90.1 KB** |
-| KaTeX fonts (woff2, already compressed, fetched once, cached) | 67.2 KB | 67.2 KB | 67.2 KB |
+| HTML, local server | 18.0 | 18.6 | 18.7 |
+| HTML, **live** (`content-encoding: gzip`) | 20.1 | 20.6 | 20.7 |
+| `main.css`, live | 21.4 | 21.4 | 21.4 |
+| `katex.min.css`, live | 3.2 | 3.2 | 3.2 |
+| `app.js` + `data.js` + `instrument.js`, live | 48.7 | 48.7 | 48.7 |
+| **Counted against the 90 KB page budget, live** | **93.3** | **93.9** | **94.0** |
+| KaTeX fonts (woff2, already compressed, fetched once, cached) | 67.2 | 67.2 | 67.2 |
 
-(All figures KiB, i.e. gzip bytes ÷ 1024, like the other budget rows in this file: 18,418 /
-19,016 / 19,121 B of HTML; 20,813 B of `main.css`; 3,144 B of `katex.min.css`; 19,580 + 22,056 +
-7,597 B of JavaScript.)
+Live bytes as transferred: 20,535 / 21,127 / 21,240 B of HTML, 21,897 B of `main.css`, 3,268 B of
+`katex.min.css`, 19,875 + 22,365 + 7,634 B of JavaScript — 95,574 B / 96,166 B / 96,279 B in total.
+The local-server figures in the same order were 18,418 / 19,016 / 19,121 B, 20,813 B, 3,144 B and
+19,580 + 22,056 + 7,597 B.
 
-These three pages sit **on** the 90 KB line rather than comfortably under it: English is 0.5 KB
-inside it, Turkish is level, German is 0.1 KB over. The reason is visible in the rows — the HTML is
-18–19 KB because the twenty equations arrive pre-rendered as KaTeX markup and MathML instead of
-being typeset in the browser. That is the deliberate trade recorded in this wave: no runtime maths
-library, no third-party script, correct output with JavaScript disabled, at the cost of roughly
-11 KB of HTML over a page of prose. The fonts are listed separately and are **not** inside the
-90 KB figure — they are static `.woff2` files, and they are the price of setting the mathematics as
-mathematics; nothing else on the site downloads them, because the subset is exactly what these
-twenty formulas reach.
+**So the sheet is over budget in production by roughly 3.3–4.0 KB per page**, not on the line: the
+90 KB figure this site holds itself to is met by the prose pages and missed by these three. The
+cause is visible in the first row — 20 KB of HTML because the twenty equations arrive pre-rendered
+as KaTeX markup and MathML instead of being typeset in the browser. That trade is deliberate and
+unchanged: no runtime maths library, no third-party script, correct output with JavaScript
+disabled, for about 14 KB of HTML over a page of prose. The fonts are listed separately and are
+**not** inside the 90 KB figure — they are static `.woff2` files, and they are the price of setting
+the mathematics as mathematics; no other page downloads them, because the subset is exactly what
+these twenty formulas reach.
 
-The notation strip pays a smaller instalment of the same bill: the five homepage equations add
-4.6 KB gzip (`methods-prerender.js`) to the three front pages.
+The front pages with the notation strip stay under the line: `/` is **81.2 KB** live (83,197 B =
+6,314 B HTML + 21,897 `main.css` + 19,875 + 22,365 + 7,634 JS + 5,112 B of `methods-prerender.js`).
 
 Measured on the three formula pages: CLS between 0.0000 and 0.0003 at 390 px and at 1440 px (the
 markup is static and nothing animates on load), zero console errors, and one host contacted — the
