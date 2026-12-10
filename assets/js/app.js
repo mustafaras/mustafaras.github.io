@@ -1159,8 +1159,11 @@
     }
     document.querySelectorAll("[data-lang-switch]").forEach((link) => {
       const code = link.getAttribute("data-lang-switch");
-      const isCurrent = code === LANG;
-      link.setAttribute("aria-current", isCurrent ? "page" : "false");
+      if (code === LANG) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
       link.setAttribute("hreflang", code);
     });
   }
