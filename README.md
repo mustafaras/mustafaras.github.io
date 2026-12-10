@@ -168,7 +168,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 
 | Id | Item | Where |
 | -- | ---- | ----- |
-| H-1 | Corner crop marks + edge axis ticks on the hero frame | `inst: heroInstrument()` (`.hero-instrument`, `.hi-crop`, `.hi-ticks`) |
+| H-1 | Corner crop marks + edge axis ticks on the hero frame | `inst: heroInstrument()` (`.hero-instrument`, `.hi-corner`, `.hi-ticks`, `.hi-cross`) |
 | H-2 | Live column: Ankara clock (`Intl`, `Europe/Istanbul`), coordinates, ORCID check digit | `inst: heroInstrument()`; digit is **computed** (`app: orcidCheck()`, ISO 7064 MOD 11‑2) from `SITE.orcid` |
 | H-3 | Crosshair cursor + live x/y read-out | `inst: heroInstrument()` (`.hero-crosshair`), gated by `(hover:hover) and (pointer:fine)`, off under reduced‑motion |
 | H-4 | Aperture vignette + fine scan lines | CSS `.hero-field`, `.hero::after` — hairline gradients only, no image |
@@ -193,7 +193,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 | C-3 | Crosshair + normalised read-out on hover | `inst: plateCursor()` (`.px-read`), same hover/fine-pointer gate |
 | C-4 | Static grain texture | `inst: grain()` — inline `feTurbulence`, very low opacity |
 | M-1 | `stroke-dashoffset` draw animation, once, on visibility | `inst: drawOnce()`, disabled under reduced‑motion |
-| M-2 | Counters that count to the real totals (16, 11, 6, 4 …) | `inst: counters()` over `.metric-value[data-count]` |
+| M-2 | Counters that count to the real totals (16, 11, 6, 4 …) | `inst: counters()` over `#metrics .metric-value` — only nodes that are plain integers animate, ranges such as `2023–2026` stay fixed |
 | M-4 | Ticker with unit labels instead of a marquee | `inst: ticker()` — keywords + real units (`n = 6`, `2026-12-10`) |
 | I-3 | "last computed" stamp | `inst: STAMP` from `document.lastModified`, never a hard-coded date |
 | I-4 | Reproducibility badges (code / data / seed) | `app: projectCard()` (`.repro-row`), only for links that actually exist |
