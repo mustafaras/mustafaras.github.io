@@ -35,7 +35,7 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/data.js          # ← ALL CONTENT LIVES HERE (all three languages)
 │   ├── js/app.js           # rendering, palette, drawer, filters, theme, language switch
 │   ├── js/instrument.js    # measurement layer: hero rig, plates, ticker, counters, 404 panel
-│   ├── js/methods-prerender.js # generated — the five notation-strip equations as static KaTeX HTML
+│   ├── js/methods-prerender.js # generated — the five ledger rows + 20 sheets, as static KaTeX HTML
 │   ├── vendor/katex/       # KaTeX 0.16.9 CSS + the 7 WOFF2 faces the 20 equations reach
 │   ├── img/                # portrait, per-language OG cards, manifest icons
 │   └── fonts/              # self-hosted WOFF2 subsets (latin, latin-ext, greek) + OFL.txt
@@ -250,29 +250,38 @@ deployed page is about 2.1 KB larger than the same page served locally.
 | --- | --- | --- | --- |
 | HTML, local server | 18.0 | 18.6 | 18.7 |
 | HTML, **live** (`content-encoding: gzip`) | 20.1 | 20.6 | 20.7 |
-| `main.css`, live | 21.4 | 21.4 | 21.4 |
+| `main.css`, live | 22.8 | 22.8 | 22.8 |
 | `katex.min.css`, live | 3.2 | 3.2 | 3.2 |
-| `app.js` + `data.js` + `instrument.js`, live | 48.7 | 48.7 | 48.7 |
-| **Counted against the 90 KB page budget, live** | **93.3** | **93.9** | **94.0** |
+| `app.js` + `data.js` + `instrument.js`, live | 51.5 | 51.5 | 51.5 |
+| **Counted against the 90 KB page budget, live** | **97.5** | **98.1** | **98.2** |
 | KaTeX fonts (woff2, already compressed, fetched once, cached) | 67.2 | 67.2 | 67.2 |
 
-Live bytes as transferred: 20,535 / 21,127 / 21,240 B of HTML, 21,897 B of `main.css`, 3,268 B of
-`katex.min.css`, 19,875 + 22,365 + 7,634 B of JavaScript — 95,574 B / 96,166 B / 96,279 B in total.
-The local-server figures in the same order were 18,418 / 19,016 / 19,121 B, 20,813 B, 3,144 B and
-19,580 + 22,056 + 7,597 B.
+Live bytes as transferred: 20,535 / 21,127 / 21,240 B of HTML, 23,322 B of `main.css`, 3,268 B of
+`katex.min.css`, 19,992 + 22,668 + 10,085 B of JavaScript — 99,870 B / 100,462 B / 100,575 B in
+total. The same figure for the front pages, which now link `katex.min.css` because the ledger
+carries KaTeX markup:
 
-**So the sheet is over budget in production by roughly 3.3–4.0 KB per page**, not on the line: the
-90 KB figure this site holds itself to is met by the prose pages and missed by these three. The
-cause is visible in the first row — 20 KB of HTML because the twenty equations arrive pre-rendered
-as KaTeX markup and MathML instead of being typeset in the browser. That trade is deliberate and
-unchanged: no runtime maths library, no third-party script, correct output with JavaScript
-disabled, for about 14 KB of HTML over a page of prose. The fonts are listed separately and are
-**not** inside the 90 KB figure — they are static `.woff2` files, and they are the price of setting
-the mathematics as mathematics; no other page downloads them, because the subset is exactly what
-these twenty formulas reach.
+| | `/` | `/tr/` | `/de/` |
+| --- | --- | --- | --- |
+| HTML, live | 6.2 | 6.4 | 6.5 |
+| `main.css` 22.8 + `katex.min.css` 3.2 + JS 51.5 + `methods-prerender.js` 5.1 | 82.5 | 82.5 | 82.5 |
+| **Counted against the 90 KB page budget, live** | **88.7** | **89.0** | **89.1** |
 
-The front pages with the notation strip stay under the line: `/` is **81.2 KB** live (83,197 B =
-6,314 B HTML + 21,897 `main.css` + 19,875 + 22,365 + 7,634 JS + 5,112 B of `methods-prerender.js`).
+6,331 / 6,588 / 6,671 B of HTML plus 23322 + 3,268 + 19,992 + 22,668 + 10,085 + 5,192 B of assets
+= 90,858 / 91,115 / 91,198 B — **inside** the line by 0.9–1.3 KB. The archive pages land at
+78.7–78.9 KB and the not-found page at 25.5 KB.
+
+**So the formula sheets are over budget in production by roughly 7.5–8.2 KB per page**, not on the
+line: the 90 KB figure this site holds itself to is met by the prose pages and by the front pages
+and missed by these three. The cause is visible in the first row — 20 KB of HTML because the twenty
+equations arrive pre-rendered as KaTeX markup and MathML instead of being typeset in the browser.
+That trade is deliberate and unchanged: no runtime maths library, no third-party script, correct
+output with JavaScript disabled, for about 14 KB of HTML over a page of prose. The fonts are listed
+separately and are **not** inside the 90 KB figure — they are static `.woff2` files, and they are
+the price of setting the mathematics as mathematics; no other page downloads them, because the
+subset is exactly what these twenty formulas reach. The front pages request only the four faces the
+five ledger equations reach — `KaTeX_Main-Regular` 26,272 · `KaTeX_Math-Italic` 16,440 ·
+`KaTeX_Size2-Regular` 5,208 · `KaTeX_Size4-Regular` 4,928 = 52,848 B — not all seven (68,848 B).
 
 Measured on the three formula pages: CLS between 0.0000 and 0.0003 at 390 px and at 1440 px (the
 markup is static and nothing animates on load), zero console errors, and one host contacted — the
@@ -302,11 +311,92 @@ rather than literal display strings (`eq-schwarzschild`, `eq-planck-length`), an
 4. Never hand-edit `math.html`, `tr/math.html`, `de/math.html` or `assets/js/methods-prerender.js`;
    they are overwritten on the next build.
 
-The five-equation notation strip on the front pages comes from the same build: `STRIP` in
+The five ledger equations on the front pages come from the same build: `STRIP` in
 `tools/formulas.js` is rendered into `assets/js/methods-prerender.js`, which `inst: notation()`
-injects as static HTML. That is also how the strip lost its earlier hand-written placeholder
-equation — the strip now shows the base operator, Form A, Form B, the three-class target and the
-normalisation step, all taken from the manuscript.
+injects as static HTML. The ledger shows the base operator, Form A, Form B, the three-class target
+and the normalisation step, all taken from the manuscript, in the manuscript's `EQ-…` order
+(`EQ-03`, `EQ-04`, `EQ-05`, `EQ-01`, `EQ-02`), each with its `\eqFormBase` provenance.
+`build_math.js` refuses to write if any page that prints KaTeX markup does not also link
+`katex.min.css` — without that stylesheet KaTeX's hidden MathML twin leaks into the layout and the
+equation renders twice (see *The KaTeX leak* below).
+
+### Notation ledger
+
+The five equations are a ledger, not a card grid: one equation per full-width row, each row a
+single `<a>` to `#eq-<id>` on the same-language sheet. At **≥1024 px** the row is three columns —
+`9rem` for the `EQ-…` id and its localized tag, `minmax(0,1fr)` for the equation,
+`27rem` for the one-line reading plus the `macros.tex · \eqFormBase` provenance — on a shared
+baseline, separated by nothing but a 1 px `--rule`. No boxes, no radius, no fill. Between 700 and
+1023 px the reading drops under the equation; below 700 px it is a single column.
+
+Measured at 1440 px: rows **90–137 px** tall, the whole `.notation` block **625 px** (`/tr/` 603,
+`/de/` 625) against 709 px for the five-tile strip, and document height 9,397 px on `/`. At 390 px
+the block is 1,103–1,156 px with **zero horizontal overflow on any row**. `fitLedger()` steps a row
+down through a `--eq-scale` variable (floor 0.55) if its equation would exceed the column, and
+refits after `document.fonts.ready` — fitting before the KaTeX faces arrive under-scales, because
+`.katex` is `white-space: nowrap` and the width is the whole question.
+
+Row text carries `--ledger-ink` / `--ledger-accent`, sampled as a **worst case over ~2 s of live
+animation** (8 samples) because the field behind them moves. Every token lands at **≥ 4.86 : 1**
+in all three themes at 390 px and 1440 px, with the field running.
+
+### The Gray–Scott field
+
+Behind the ledger sits a live Gray–Scott reaction–diffusion field: a 96×96 `Float32Array`, toroidal
+wrap, two substeps per frame, drawn upscaled with `image-rendering: pixelated`, capped at 30 fps,
+paused on `document.hidden` and when the section leaves the viewport, and masked by a vertical
+gradient so it never sits at full strength under text. The caption is the actual parameterisation
+on screen: `Gray–Scott · F = 0.0367 · k = 0.0649 · 96² · 2 steps/frame`.
+
+**This field is a demonstration and is not the manuscript's parameterisation.** The paper does not
+model Gray–Scott; the field exists to make the page feel like an instrument that is running. The
+caption row says so in every language (`INSTRUMENT.<lang>.fieldNote`), and the canvas is
+`aria-hidden="true"` and carries no information. Do not "improve" the copy into implying the
+field is evidence.
+
+Under `prefers-reduced-motion: reduce` the field is warmed ~400 steps once and a single static
+frame is drawn: no rAF, no observer.
+
+### Motion layer
+
+Everything animated is one-shot and cheap. Rows reveal on first intersection (opacity 0 → 1,
+`translateY(6px)` → 0, 320 ms, 60 ms stagger) with a 1 px accent line sweeping the row's top rule
+once, then `observer.disconnect()`. Section top rules draw in via `transform: scaleX()` and
+`animation-timeline: view()` inside `@supports (animation-timeline: view())`, so browsers without
+scroll-driven animations keep the static rule. `#distributions` bars fill on first view instead of
+popping. The `11` and `16` in the metrics band count up once over 500 ms from values already
+computed from the arrays — no new numbers are introduced anywhere.
+
+Added weight: **2.8 KB gzip JavaScript** (limit 12 KB) and **1.3 KB gzip CSS** (limit 6 KB). No
+new dependency, no CDN, no third-party host. CLS on `/`, `/work.html` and `/math.html` at 390 px
+and 1440 px is 0–0.0167, every bit of it font-swap at t ≈ 49–80 ms and identical under `reduce` —
+**the motion layer adds zero CLS**. Print drops the field, the reveal and the sweep; `forced-colors:
+active` turns the row rules into `CanvasText` and gives the focused row a `Highlight` outline.
+
+Reveal is driven by real scrolling. Programmatic whole-step `window.scrollTo` loops can skip
+IntersectionObserver delivery entirely — if you test it, use a wheel or a direct scroll to the
+block, not a loop.
+
+### The KaTeX leak
+
+Only the three formula pages used to link `katex.min.css`, but the ledger injects `window.METHODS`,
+which is KaTeX output. KaTeX hides its MathML twin solely through
+`.katex-mathml { position: absolute; clip: rect(1px,1px,1px,1px) }`; with the stylesheet missing,
+both layers painted, and the front pages showed the raw MathML gibberish next to the real
+equation — 582 px tall tiles, no KaTeX faces, up to 364 px of horizontal overflow.
+
+The fix is two-part, and both parts stay: `katex.min.css` is linked from **every** page that can
+carry that markup, and `build_math.js` fails non-zero, naming the offending files, if any HTML
+containing `class="katex"` or referencing `methods-prerender.js` does not also reference
+`assets/vendor/katex/katex.min.css`. Removing one link today stops the build:
+
+```
+build failed: katex.min.css is missing from 1 page(s) that print KaTeX:
+  tr/index.html
+Add <link rel="stylesheet" href="…assets/vendor/katex/katex.min.css"> before main.css.
+```
+
+Exit status 1, nothing written. That is the regression this guard exists for.
 
 ## Restricted work
 
@@ -480,11 +570,15 @@ last. The reasoning is recorded next to the code so it is not "optimised" back i
 
 ### Audit checklist
 
+Figures in this table are the measurements taken in the P4 round and are kept as the record of that
+round; the current live byte counts are in *Wire cost*, which is re-measured on the deployed site
+every time it is touched.
+
 | Check | Result |
 | --- | --- |
 | Console errors, failed requests and third-party hosts, 10 URLs × 2 widths | 0 / 0 / 0 |
 | `scrollWidth == clientWidth`, 390 px and 1440 px, 10 URLs | true everywhere |
-| Wire per page (gzip) | `/index.html` 70.4 KB, `work.html` 69.0 KB, `404.html` 2.7 KB — budget 90 KB |
+| Wire per page (gzip, P4 round) | `/index.html` 70.4 KB, `work.html` 69.0 KB, `404.html` 2.7 KB — budget 90 KB |
 | CSS growth from this round | 16.4 → 18.2 KB gzip (+1.8 KB: print, forced colours, focus, distributions skeleton) |
 | Reduced motion | no drawing animation, no WebGL field, no count-up, ticker static |
 | Print | instrument layers hidden, links still readable, no card split across pages |
@@ -541,7 +635,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 | -- | ---- | ----- |
 | T-2 | Baseline rhythm + optical alignment | CSS body/heading scale, `text-wrap: balance` / `pretty` |
 | T-3 | Footnote superscripts + leader-dot reference rows, real DOIs only | `app: renderJournals()` (`.fn-ref`, `.fn-list`) |
-| I-1 | Methods/notation strip with the actual equations | `window.METHODS` in `assets/js/methods-prerender.js` (generated) + `inst: notation()` — pre-rendered KaTeX HTML, no runtime maths library |
+| I-1 | Methods/notation **ledger** with the actual equations, and a live Gray–Scott field behind it | `window.METHODS` in `assets/js/methods-prerender.js` (generated) + `inst: notation()`, `inst: field()`, `inst: ledgerReveal()`, `inst: fitLedger()` — pre-rendered KaTeX HTML, no runtime maths library; the field is a demonstration, not the manuscript's parameterisation |
 | I-2 | DOI/ORCID chips + BibTeX copy | `app: bibtexFor()`, `.bib-btn`, toast uses `INSTRUMENT.<lang>.bibtexCopied`; every field comes from `PUBLICATIONS` |
 | M-3 | Scroll-driven parameter read-out (`t`, `Δ`) | `inst: scrollFurniture()` (`.param-rail`) — values are the real scroll ratio |
 | B-1 | Third theme: blueprint/plotter | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → blueprint, stored in `localStorage` |
@@ -572,6 +666,8 @@ single `defer` script and every generated surface is sized before paint (no layo
 webfonts added since are first-party files that replace an identical third-party download — see
 [Fonts are first-party now](#fonts-are-first-party-now).
 The archive round is measured in [Distributions, search and keyboard](#distributions-search-and-keyboard).
+The notation-ledger round added **2.8 KB gzip of JavaScript and 1.3 KB of CSS** on top of this,
+with no new dependency — see *Motion layer*.
 
 ## Local preview
 
