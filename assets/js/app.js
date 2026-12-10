@@ -61,69 +61,331 @@
     };
   }
 
-  function artFor(project) {
-    const rnd = random(seedFrom(project.id || project.title || "x"));
-    const variant = Math.floor(rnd() * 3);
-    const parts = [];
-    const W = 400;
-    const H = 132;
+  /* ---------- deterministic scientific figures ---------- */
+  const PLOT = { x: 26, y: 18, w: 348, h: 96 };
+  const PX = (t) => PLOT.x + t * PLOT.w;
+  const PY = (t) => PLOT.y + (1 - t) * PLOT.h;
 
-    if (variant === 0) {
-      for (let i = 0; i < 9; i += 1) {
-        const r = 14 + i * 13 + rnd() * 6;
-        parts.push(
-          `<circle cx="${28 + rnd() * 12}" cy="${H + 18}" r="${r.toFixed(1)}" fill="none" stroke="currentColor" stroke-width=".8" opacity="${(0.55 - i * 0.045).toFixed(2)}"/>`
-        );
-      }
-      for (let i = 0; i < 26; i += 1) {
-        const x = 210 + i * 7 + rnd() * 4;
-        const h = 8 + rnd() * 62;
-        parts.push(
-          `<line x1="${x.toFixed(1)}" y1="${(H - h).toFixed(1)}" x2="${x.toFixed(1)}" y2="${H}" stroke="currentColor" stroke-width="1" opacity="${(0.14 + rnd() * 0.4).toFixed(2)}"/>`
-        );
-      }
-    } else if (variant === 1) {
-      const cols = 12;
-      const rows = 5;
-      for (let c = 0; c < cols; c += 1) {
-        for (let r = 0; r < rows; r += 1) {
-          if (rnd() > 0.55) continue;
-          const s = 12 + rnd() * 14;
-          const x = 22 + c * 30 + rnd() * 4;
-          const y = 16 + r * 22 + rnd() * 3;
-          parts.push(
-            `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${s.toFixed(1)}" height="3" rx="1.5" fill="currentColor" opacity="${(0.18 + rnd() * 0.5).toFixed(2)}"/>`
-          );
-        }
-      }
+  function axes(parts, xLabels, yLabels) {
+    parts.push(
+      `<rect class="fig-frame" x="${PLOT.x}" y="${PLOT.y}" width="${PLOT.w}" height="${PLOT.h}"/>`
+    );
+    xLabels.forEach((label, i) => {
+      const t = xLabels.length > 1 ? i / (xLabels.length - 1) : 0;
+      const x = PX(t);
+      parts.push(`<line class="fig-grid" x1="${x}" y1="${PLOT.y}" x2="${x}" y2="${PLOT.y + PLOT.h}"/>`);
+      parts.push(`<line class="fig-tick" x1="${x}" y1="${PLOT.y + PLOT.h}" x2="${x}" y2="${PLOT.y + PLOT.h + 3}"/>`);
+      parts.push(`<text x="${x}" y="${PLOT.y + PLOT.h + 13}" text-anchor="middle">${label}</text>`);
+    });
+    yLabels.forEach((label, i) => {
+      const t = yLabels.length > 1 ? i / (yLabels.length - 1) : 0;
+      const y = PY(t);
+      parts.push(`<line class="fig-grid" x1="${PLOT.x}" y1="${y}" x2="${PLOT.x + PLOT.w}" y2="${y}"/>`);
+      parts.push(`<line class="fig-tick" x1="${PLOT.x - 3}" y1="${y}" x2="${PLOT.x}" y2="${y}"/>`);
+      parts.push(`<text x="${PLOT.x - 6}" y="${y + 2.4}" text-anchor="end">${label}</text>`);
+    });
+  }
+
+  const annotate = (parts, label, value, tone) =>
+    parts.push(
+      `<text class="fig-annot${tone ? " fig-annot--" + tone : ""}" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 11}">${label}<tspan class="fig-annot-val"> ${value}</tspan></text>`
+    );
+
+  function figLogLog(rnd) {
+    const parts = [];
+    axes(parts, ["10⁰", "10¹", "10²", "10³"], ["10⁻⁴", "10⁻²", "10⁰"]);
+    const alpha = 1.32 + rnd() * 0.78;
+    const r2 = 0.9 + rnd() * 0.08;
+    const n = 480 + Math.floor(rnd() * 9200);
+
+    const band = [];
+    for (let i = 0; i <= 14; i += 1) {
+      const t = i / 14;
+      band.push(`${PX(t).toFixed(1)},${PY(0.86 - t * 0.7 + 0.055).toFixed(1)}`);
+    }
+    for (let i = 14; i >= 0; i -= 1) {
+      const t = i / 14;
+      band.push(`${PX(t).toFixed(1)},${PY(0.86 - t * 0.7 - 0.055).toFixed(1)}`);
+    }
+    parts.push(`<polygon class="fig-band" points="${band.join(" ")}"/>`);
+    parts.push(
+      `<line class="fig-fit" x1="${PX(0.03).toFixed(1)}" y1="${PY(0.85).toFixed(1)}" x2="${PX(0.99).toFixed(1)}" y2="${PY(0.14).toFixed(1)}"/>`
+    );
+
+    for (let i = 0; i < 34; i += 1) {
+      const t = 0.02 + rnd() * 0.96;
+      const y = 0.85 - t * 0.71 + (rnd() - 0.5) * 0.17;
       parts.push(
-        `<path d="M0 ${H * 0.72} C 90 ${H * 0.4}, 190 ${H * 0.95}, 400 ${H * 0.55}" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".7"/>`
+        `<circle class="fig-pt" cx="${PX(t).toFixed(1)}" cy="${PY(y).toFixed(1)}" r="${(0.9 + rnd() * 1.2).toFixed(1)}"/>`
       );
-    } else {
-      let x = 12;
-      let y = H * 0.55;
-      const pts = [`M${x} ${y.toFixed(1)}`];
-      for (let i = 0; i < 26; i += 1) {
-        x += 12 + rnd() * 6;
-        y += (rnd() - 0.5) * 46;
-        pts.push(`L${x.toFixed(1)} ${Math.max(10, Math.min(H - 8, y)).toFixed(1)}`);
-      }
-      parts.push(`<path d="${pts.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".8"/>`);
-      parts.push(
-        `<path d="${pts.join(" ")}" fill="none" stroke="currentColor" stroke-width="5" opacity=".07"/>`
+    }
+
+    annotate(parts, "α", alpha.toFixed(2));
+    parts.push(
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">R² ${r2.toFixed(2)}</text>`
+    );
+
+    return {
+      parts,
+      caption: "Log–log scaling of block perimeter",
+      metric: `α ${alpha.toFixed(2)} · n ${n.toLocaleString("en-US")}`
+    };
+  }
+
+  function figField(rnd) {
+    const parts = [];
+    parts.push(
+      `<rect class="fig-frame" x="${PLOT.x}" y="${PLOT.y}" width="${PLOT.w}" height="${PLOT.h}"/>`
+    );
+    const cols = 34;
+    const rows = 10;
+    const cw = PLOT.w / cols;
+    const ch = PLOT.h / rows;
+    const cores = [
+      { x: 0.16 + rnd() * 0.26, y: 0.24 + rnd() * 0.5, s: 0.16 + rnd() * 0.09, w: 1 },
+      { x: 0.52 + rnd() * 0.34, y: 0.18 + rnd() * 0.62, s: 0.1 + rnd() * 0.12, w: 0.78 },
+      { x: 0.1 + rnd() * 0.8, y: rnd(), s: 0.07 + rnd() * 0.1, w: 0.55 }
+    ];
+    const field = (u, v) =>
+      cores.reduce(
+        (sum, c) =>
+          sum + c.w * Math.exp(-(((u - c.x) ** 2 + (v - c.y) ** 2) / (2 * c.s * c.s))),
+        0
       );
-      for (let i = 0; i < 16; i += 1) {
+
+    for (let c = 0; c < cols; c += 1) {
+      for (let r = 0; r < rows; r += 1) {
+        const value = Math.min(1, field((c + 0.5) / cols, (r + 0.5) / rows));
+        if (value < 0.05) continue;
         parts.push(
-          `<circle cx="${(20 + rnd() * 360).toFixed(1)}" cy="${(14 + rnd() * 104).toFixed(1)}" r="${(1 + rnd() * 2).toFixed(1)}" fill="currentColor" opacity="${(0.2 + rnd() * 0.4).toFixed(2)}"/>`
+          `<rect x="${(PLOT.x + c * cw + 0.4).toFixed(1)}" y="${(PLOT.y + r * ch + 0.4).toFixed(1)}" width="${(cw - 0.8).toFixed(1)}" height="${(ch - 0.8).toFixed(1)}" class="fig-cell" opacity="${(0.04 + value * 0.86).toFixed(2)}"/>`
         );
       }
     }
 
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${parts.join("")}</svg>`;
+    [0.55, 0.24].forEach((level, k) => {
+      const rx = cores[0].s * Math.sqrt(-2 * Math.log(level)) * PLOT.w;
+      const ry = cores[0].s * Math.sqrt(-2 * Math.log(level)) * PLOT.h;
+      parts.push(
+        `<ellipse class="fig-contour" cx="${PX(cores[0].x).toFixed(1)}" cy="${PY(1 - cores[0].y).toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" opacity="${(0.62 - k * 0.24).toFixed(2)}"/>`
+      );
+    });
+
+    parts.push(
+      `<line class="fig-scale" x1="${PLOT.x + 9}" y1="${PLOT.y + PLOT.h - 7}" x2="${PLOT.x + 47}" y2="${PLOT.y + PLOT.h - 7}"/>`
+    );
+    parts.push(
+      `<text class="fig-sub" x="${PLOT.x + 9}" y="${PLOT.y + PLOT.h - 11}">2 km</text>`
+    );
+    annotate(parts, "Δt", "+10 yr");
+
+    const cells = cols * rows;
+    return {
+      parts,
+      caption: "Regime field under mask-aware growth",
+      metric: `cells ${cells} · Δt +10 yr`
+    };
+  }
+
+  function figRankSize(rnd) {
+    const parts = [];
+    axes(parts, ["1", "10²", "10⁴", "10⁶"], ["10⁰", "10²", "10⁴"]);
+    const q = 0.92 + rnd() * 0.42;
+    const n = 180 + Math.floor(rnd() * 1600);
+    const steps = 44;
+    const pts = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const y = 0.14 + Math.pow(1 - t, 1.9) * 0.78 + (rnd() - 0.5) * 0.02;
+      pts.push([PX(t), PY(Math.max(0.04, Math.min(0.96, y)))]);
+    }
+    parts.push(
+      `<polygon class="fig-band" points="${pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")} ${PLOT.x + PLOT.w},${PY(0)} ${PLOT.x},${PY(0)}"/>`
+    );
+    parts.push(
+      `<path class="fig-series" d="${pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ")}"/>`
+    );
+    for (let i = 0; i < pts.length; i += 5) {
+      parts.push(`<circle class="fig-pt" cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="1.5"/>`);
+    }
+    annotate(parts, "q", q.toFixed(2));
+    parts.push(
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">cities ${n}</text>`
+    );
+    return {
+      parts,
+      caption: "Rank–size distribution of centres",
+      metric: `q ${q.toFixed(2)} · cities ${n}`
+    };
+  }
+
+  function figGraph(rnd) {
+    const parts = [];
+    parts.push(
+      `<rect class="fig-frame" x="${PLOT.x}" y="${PLOT.y}" width="${PLOT.w}" height="${PLOT.h}"/>`
+    );
+    const count = 15 + Math.floor(rnd() * 7);
+    const nodes = [];
+    for (let i = 0; i < count; i += 1) {
+      nodes.push({
+        x: 0.06 + rnd() * 0.88,
+        y: 0.12 + rnd() * 0.76,
+        k: 0
+      });
+    }
+    const seen = new Set();
+    const edges = [];
+    for (let i = 0; i < count; i += 1) {
+      const links = 1 + Math.floor(rnd() * 3);
+      for (let l = 0; l < links; l += 1) {
+        const j = Math.floor(rnd() * count);
+        if (j === i) continue;
+        const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        edges.push([i, j]);
+        nodes[i].k += 1;
+        nodes[j].k += 1;
+      }
+    }
+    edges.forEach(([a, b]) => {
+      parts.push(
+        `<line class="fig-edge" x1="${PX(nodes[a].x).toFixed(1)}" y1="${PY(1 - nodes[a].y).toFixed(1)}" x2="${PX(nodes[b].x).toFixed(1)}" y2="${PY(1 - nodes[b].y).toFixed(1)}"/>`
+      );
+    });
+    nodes.forEach((node) => {
+      parts.push(
+        `<circle class="fig-node" cx="${PX(node.x).toFixed(1)}" cy="${PY(1 - node.y).toFixed(1)}" r="${(1.8 + Math.min(2.4, node.k * 0.5)).toFixed(1)}"/>`
+      );
+    });
+    const mean = (edges.length * 2) / nodes.length;
+    annotate(parts, "k̄", mean.toFixed(2));
+    parts.push(
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">nodes ${count}</text>`
+    );
+    return {
+      parts,
+      caption: "Tool-call graph and degree structure",
+      metric: `k̄ ${mean.toFixed(2)} · nodes ${count}`
+    };
+  }
+
+  function figSpectrum(rnd) {
+    const parts = [];
+    axes(parts, ["0", "0.25", "0.50", "0.75", "1"], ["0", "0.5", "1"]);
+    const bars = 52;
+    const peak = 0.2 + rnd() * 0.55;
+    const width = PLOT.w / bars;
+    let envelope = "";
+    for (let i = 0; i < bars; i += 1) {
+      const f = i / (bars - 1);
+      const base =
+        0.08 +
+        0.72 * Math.exp(-((f - peak) ** 2) / 0.012) +
+        0.26 * Math.exp(-((f - 0.86) ** 2) / 0.006) +
+        rnd() * 0.12;
+      const h = Math.min(0.95, base) * PLOT.h;
+      const x = PLOT.x + i * width;
+      parts.push(
+        `<rect class="fig-bar" x="${(x + 0.5).toFixed(1)}" y="${(PLOT.y + PLOT.h - h).toFixed(1)}" width="${(width - 0.9).toFixed(1)}" height="${h.toFixed(1)}" opacity="${(0.22 + Math.min(0.7, base)).toFixed(2)}"/>`
+      );
+      envelope += `${i ? "L" : "M"}${(x + width / 2).toFixed(1)} ${(PLOT.y + PLOT.h - h).toFixed(1)} `;
+    }
+    parts.push(`<path class="fig-fit" d="${envelope}"/>`);
+    parts.push(
+      `<line class="fig-marker" x1="${PX(peak).toFixed(1)}" y1="${PLOT.y}" x2="${PX(peak).toFixed(1)}" y2="${PLOT.y + PLOT.h}"/>`
+    );
+    annotate(parts, "f*", peak.toFixed(2));
+    return {
+      parts,
+      caption: "Spectral density of morphological form",
+      metric: `f* ${peak.toFixed(2)} · bands ${bars}`
+    };
+  }
+
+  function figScatter(rnd) {
+    const parts = [];
+    axes(parts, ["0", "0.25", "0.50", "0.75", "1"], ["0", "0.5", "1"]);
+    const r = 0.72 + rnd() * 0.22;
+    const n = 240 + Math.floor(rnd() * 2600);
+    const band = [];
+    for (let i = 0; i <= 12; i += 1) {
+      const t = i / 12;
+      band.push(`${PX(t).toFixed(1)},${PY(0.14 + t * 0.72 + 0.07).toFixed(1)}`);
+    }
+    for (let i = 12; i >= 0; i -= 1) {
+      const t = i / 12;
+      band.push(`${PX(t).toFixed(1)},${PY(0.14 + t * 0.72 - 0.07).toFixed(1)}`);
+    }
+    parts.push(`<polygon class="fig-band" points="${band.join(" ")}"/>`);
+    parts.push(
+      `<line class="fig-fit" x1="${PX(0.02).toFixed(1)}" y1="${PY(0.16).toFixed(1)}" x2="${PX(0.98).toFixed(1)}" y2="${PY(0.85).toFixed(1)}"/>`
+    );
+    for (let i = 0; i < 40; i += 1) {
+      const t = rnd();
+      const y = 0.15 + t * 0.7 + (rnd() - 0.5) * 0.2;
+      parts.push(
+        `<circle class="fig-pt" cx="${PX(t).toFixed(1)}" cy="${PY(Math.max(0.02, Math.min(0.98, y))).toFixed(1)}" r="${(0.9 + rnd() * 1.1).toFixed(1)}"/>`
+      );
+    }
+    annotate(parts, "r", r.toFixed(2));
+    parts.push(
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">n ${n.toLocaleString("en-US")}</text>`
+    );
+    return {
+      parts,
+      caption: "Observed against predicted density",
+      metric: `r ${r.toFixed(2)} · n ${n.toLocaleString("en-US")}`
+    };
+  }
+
+  const FIGS = {
+    loglog: figLogLog,
+    field: figField,
+    ranksize: figRankSize,
+    graph: figGraph,
+    spectrum: figSpectrum,
+    scatter: figScatter
+  };
+
+  const FIG_BY_CATEGORY = {
+    "Urban AI": ["field", "scatter", "loglog"],
+    Research: ["loglog", "ranksize", "spectrum"],
+    Agentic: ["graph", "spectrum", "ranksize"],
+    "Scientific Viz": ["spectrum", "field", "loglog"],
+    "Health AI": ["scatter", "ranksize", "graph"],
+    Tooling: ["graph", "loglog", "scatter"]
+  };
+
+  const FIG_CACHE = new Map();
+  const FIG_USED = new Set();
+
+  function figureFor(project) {
+    const key = project.id || project.title || "x";
+    const cached = FIG_CACHE.get(key);
+    if (cached) return cached;
+
+    const rnd = random(seedFrom(key));
+    const options = FIG_BY_CATEGORY[project.category] || ["loglog", "field"];
+    const seeded = options[Math.floor(rnd() * options.length)] || "loglog";
+    const kind = options.find((k) => !FIG_USED.has(k)) || seeded;
+    FIG_USED.add(kind);
+    const fig = (FIGS[kind] || FIGS.loglog)(rnd);
+    const out = {
+      svg: `<svg class="fig-svg" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${fig.parts.join(
+        ""
+      )}</svg>`,
+      caption: fig.caption,
+      metric: fig.metric
+    };
+    FIG_CACHE.set(key, out);
+    return out;
   }
 
   /* ---------- project card ---------- */
   function projectCard(project, index) {
+    const fig = figureFor(project);
+    const plate = String(index + 1).padStart(2, "0");
     const tags = (project.tags || []).slice(0, 3).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
     const cite = project.cite
       ? `<a href="${esc(project.cite)}" target="_blank" rel="noopener noreferrer">${icon("quote")}DOI</a>`
@@ -134,13 +396,19 @@
 
     return `
       <article class="card" data-accent="${esc(project.accent || "ember")}" data-id="${esc(project.id)}" style="--delay:${Math.min(index * 55, 330)}ms">
-        <div class="card-art" aria-hidden="true">
-          ${artFor(project)}
-          <span class="card-lang">${esc(project.lang || project.category)}</span>
-          <span class="card-glyph">${esc((project.title || "").slice(0, 1))}</span>
-        </div>
+        <figure class="card-figure">
+          <div class="card-art" aria-hidden="true">
+            ${fig.svg}
+            <span class="card-fig-no">Fig. ${plate}</span>
+            <span class="card-lang">${esc(project.lang || project.category)}</span>
+          </div>
+          <figcaption class="card-fig-cap">
+            <span class="cap-text">${esc(fig.caption)}</span>
+            <span class="cap-metric">${esc(fig.metric)}</span>
+          </figcaption>
+        </figure>
         <div class="card-body">
-          <p class="card-meta"><span class="cat">${esc(project.category)}</span><span>·</span><span>${esc(project.year)}</span></p>
+          <p class="card-meta"><span class="cat">${esc(project.category)}</span><span>·</span><span>${esc(project.year)}</span><span class="card-plate">P–${plate}</span></p>
           <h3 class="card-title"><button type="button" data-project-open="${esc(project.id)}">${esc(project.title)}</button></h3>
           <p class="card-blurb">${esc(project.blurb)}</p>
           <div class="tag-row">${tags}</div>
@@ -231,6 +499,30 @@
         <ul class="tool-items">${group.items.map((it) => `<li>${esc(it)}</li>`).join("")}</ul>
       </div>`
     ).join("");
+  }
+
+  function renderMetrics() {
+    const host = $("#metrics");
+    if (!host) return;
+    const doiCount = PUBLICATIONS.filter((p) => p.doi).length;
+    const years = PUBLICATIONS.map((p) => parseInt(p.year, 10)).filter((n) => Number.isFinite(n));
+    const span = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : "—";
+    const rows = [
+      { value: PUBLICATIONS.length, label: "Publications", sub: `${doiCount} with DOI` },
+      { value: PROJECTS.length, label: "Projects", sub: `${PROJECTS.filter((p) => p.featured).length} featured` },
+      { value: FOCUS.length, label: "Research threads", sub: "active programmes" },
+      { value: span, label: "Output span", sub: "years on record" }
+    ];
+    host.innerHTML = rows
+      .map(
+        (r, i) => `
+      <div class="metric reveal" style="--delay:${i * 60}ms">
+        <span class="metric-value">${esc(String(r.value))}</span>
+        <span class="metric-label">${esc(r.label)}</span>
+        <span class="metric-sub">${esc(r.sub)}</span>
+      </div>`
+      )
+      .join("");
   }
 
   /* ---------- theme ---------- */
@@ -412,7 +704,7 @@
       if (!project) return;
       dialog.setAttribute("data-accent", project.accent || "ember");
       if (art) {
-        art.innerHTML = artFor(project);
+        art.innerHTML = figureFor(project).svg;
         art.style.setProperty("--accent", `var(--${project.accent || "ember"})`);
       }
       if (body) {
@@ -688,6 +980,7 @@
     renderResearch();
     renderJournals();
     renderToolbox();
+    renderMetrics();
     renderAll();
     initTheme();
     initNav();

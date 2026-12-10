@@ -575,69 +575,161 @@ body::after {
 
 .orcid-chip:hover { color: var(--ink); border-color: #a6ce39; }
 
-/* portrait */
+/* portrait: instrument plate */
 .portrait {
   position: relative;
   justify-self: end;
-  width: min(320px, 100%);
+  width: min(344px, 100%);
+  isolation: isolate;
+}
+
+.portrait::before {
+  content: "";
+  position: absolute;
+  inset: -16% -13% -12%;
+  z-index: -2;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 38% 32%, color-mix(in oklab, var(--ember) 40%, transparent), transparent 72%),
+    radial-gradient(closest-side at 74% 42%, color-mix(in oklab, var(--cyan) 34%, transparent), transparent 70%),
+    radial-gradient(closest-side at 34% 80%, color-mix(in oklab, var(--violet) 32%, transparent), transparent 72%);
+  filter: blur(30px) saturate(1.15);
+  opacity: 0.72;
+  animation: halo-breathe 11s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: calc(var(--radius-lg) + 2px);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in oklab, var(--ember) 95%, transparent) 38deg,
+    color-mix(in oklab, var(--ember) 30%, transparent) 96deg,
+    transparent 150deg,
+    color-mix(in oklab, var(--cyan) 85%, transparent) 208deg,
+    color-mix(in oklab, var(--violet) 80%, transparent) 268deg,
+    transparent 330deg
+  );
+  animation: orbit 16s linear infinite;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .portrait-frame {
   position: relative;
+  padding: 5px;
   border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow), 0 0 0 1px var(--rule-strong);
   overflow: hidden;
-  border: 1px solid var(--rule-strong);
-  background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .portrait-frame img {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  filter: saturate(0.92) contrast(1.04);
-  transition: filter 0.6s var(--ease), transform 0.9s var(--ease);
+  border-radius: calc(var(--radius-lg) - 4px);
+  filter: saturate(0.9) contrast(1.05);
+  transition: filter 0.7s var(--ease), transform 1s var(--ease);
 }
 
 .portrait:hover .portrait-frame img {
-  filter: saturate(1.05) contrast(1.02);
-  transform: scale(1.03);
+  filter: saturate(1.06) contrast(1.03);
+  transform: scale(1.028);
+}
+
+.portrait-frame::before {
+  content: "";
+  position: absolute;
+  inset: 1.15rem;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(currentColor 0 0) 0 0 / 15px 1px no-repeat,
+    linear-gradient(currentColor 0 0) 0 0 / 1px 15px no-repeat,
+    linear-gradient(currentColor 0 0) 100% 0 / 15px 1px no-repeat,
+    linear-gradient(currentColor 0 0) 100% 0 / 1px 15px no-repeat,
+    linear-gradient(currentColor 0 0) 0 100% / 15px 1px no-repeat,
+    linear-gradient(currentColor 0 0) 0 100% / 1px 15px no-repeat,
+    linear-gradient(currentColor 0 0) 100% 100% / 15px 1px no-repeat,
+    linear-gradient(currentColor 0 0) 100% 100% / 1px 15px no-repeat;
+  color: rgba(255, 255, 255, 0.85);
+  opacity: 0.62;
+  transition: inset 0.7s var(--ease), opacity 0.7s var(--ease);
+}
+
+.portrait:hover .portrait-frame::before {
+  inset: 0.85rem;
+  opacity: 0.95;
 }
 
 .portrait-frame::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 45%, rgba(7, 7, 10, 0.55));
+  inset: 5px;
+  border-radius: calc(var(--radius-lg) - 4px);
+  background: linear-gradient(180deg, transparent 52%, rgba(7, 7, 10, 0.5));
   pointer-events: none;
 }
 
 [data-theme="light"] .portrait-frame::after {
-  background: linear-gradient(180deg, transparent 55%, rgba(20, 19, 15, 0.35));
+  background: linear-gradient(180deg, transparent 58%, rgba(20, 19, 15, 0.32));
 }
 
 .portrait-badge {
   position: absolute;
-  left: 0.7rem;
-  bottom: 0.7rem;
-  right: 0.7rem;
+  left: 1.05rem;
+  bottom: 1.05rem;
+  right: 1.05rem;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: 0.45rem;
   padding: 0.5rem 0.7rem;
-  border-radius: 10px;
-  background: rgba(10, 10, 15, 0.62);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(10, 10, 15, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #f3f1ea;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   letter-spacing: 0.04em;
 }
 
 .portrait-badge strong { color: #fff; font-weight: 500; }
+
+.portrait-plate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.portrait-plate span:first-child { color: color-mix(in oklab, var(--ember) 75%, var(--ink)); }
+
+@keyframes orbit {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes halo-breathe {
+  0%, 100% { opacity: 0.6; transform: scale(0.98); }
+  50% { opacity: 0.85; transform: scale(1.04); }
+}
 
 /* ---------- marquee ---------- */
 .marquee {
@@ -684,6 +776,76 @@ body::after {
 
 @keyframes slide {
   to { transform: translateX(-50%); }
+}
+
+/* ---------- record metrics ---------- */
+.metrics-band {
+  border-bottom: 1px solid var(--rule);
+  background: color-mix(in oklab, var(--surface) 55%, transparent);
+}
+
+.metrics-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem clamp(1rem, 4vw, 3rem) 0;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.metrics-rail span:first-child { color: color-mix(in oklab, var(--ember) 78%, var(--ink)); }
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 0 clamp(1rem, 4vw, 3rem) 0.2rem;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.85rem 1.1rem 1rem 0;
+  border-top: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+}
+
+.metric:last-child { border-right: 0; }
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: clamp(1.45rem, 3vw, 1.95rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.metric-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.metric-sub {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+@media (max-width: 720px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric:nth-child(2n) { border-right: 0; }
+  .metrics-rail span:last-child { display: none; }
 }
 
 /* ---------- focus ---------- */
@@ -797,53 +959,228 @@ body::after {
 .card[data-accent="violet"] { --accent: var(--violet); }
 .card[data-accent="ember"] { --accent: var(--ember); }
 
+/* ---------- project cards: figure plates ---------- */
+.card-figure {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface-2);
+}
+
 .card-art {
   position: relative;
-  height: 132px;
+  aspect-ratio: 8 / 3;
   border-bottom: 1px solid var(--rule);
   background:
-    radial-gradient(120% 120% at 15% 0%, color-mix(in oklab, var(--accent) 20%, transparent), transparent 60%),
+    radial-gradient(120% 130% at 12% -10%, color-mix(in oklab, var(--accent) 17%, transparent), transparent 62%),
     var(--surface-2);
   overflow: hidden;
 }
 
-.card-art svg {
+.card-art::after {
+  content: "";
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 34px 34px;
+  opacity: 0.5;
+  mask-image: radial-gradient(120% 100% at 50% 0%, #000, transparent 78%);
+  -webkit-mask-image: radial-gradient(120% 100% at 50% 0%, #000, transparent 78%);
+}
+
+.card-art > svg.fig-svg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   color: var(--accent);
-  opacity: 0.85;
-  transition: transform 0.8s var(--ease), opacity 0.5s var(--ease);
+  opacity: 0.92;
+  transition: opacity 0.5s var(--ease), transform 0.9s var(--ease);
 }
 
-.card:hover .card-art svg { transform: scale(1.06); opacity: 1; }
+.card:hover .card-art > svg.fig-svg { opacity: 1; transform: scale(1.03); }
 
-.card-glyph {
+.card-fig-no {
   position: absolute;
-  right: 0.9rem;
-  bottom: -0.35rem;
-  font-family: var(--font-display);
-  font-size: 3.4rem;
-  line-height: 1;
-  color: color-mix(in oklab, var(--accent) 70%, var(--ink));
+  z-index: 2;
+  left: 0.62rem;
+  top: 0.52rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--accent) 82%, var(--ink));
   opacity: 0.9;
-  letter-spacing: -0.04em;
 }
 
 .card-lang {
   position: absolute;
-  right: 0.7rem;
-  top: 0.7rem;
+  z-index: 2;
+  right: 0.62rem;
+  top: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-2);
   border: 1px solid var(--rule);
-  border-radius: 5px;
-  padding: 0.14rem 0.4rem;
-  background: color-mix(in oklab, var(--bg) 70%, transparent);
+  border-radius: 4px;
+  padding: 0.12rem 0.36rem;
+  background: color-mix(in oklab, var(--bg) 68%, transparent);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.card-fig-cap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.46rem 0.72rem;
+  font-family: var(--font-mono);
+  font-size: 0.59rem;
+  line-height: 1.4;
+  letter-spacing: 0.015em;
+  color: var(--ink-3);
+}
+
+.cap-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cap-metric {
+  flex: none;
+  letter-spacing: 0.04em;
+  color: color-mix(in oklab, var(--accent) 72%, var(--ink-2));
+}
+
+.card-plate {
+  margin-left: auto;
+  letter-spacing: 0.1em;
+  color: color-mix(in oklab, var(--accent) 55%, var(--ink-3));
+}
+
+/* ---------- scientific figure primitives ---------- */
+.fig-svg { display: block; }
+
+.fig-svg text {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  fill: currentColor;
+  fill-opacity: 0.55;
+}
+
+.fig-frame {
+  fill: color-mix(in oklab, var(--bg) 62%, transparent);
+  stroke: currentColor;
+  stroke-opacity: 0.16;
+  stroke-width: 1;
+}
+
+.fig-grid {
+  stroke: currentColor;
+  stroke-opacity: 0.09;
+  stroke-width: 1;
+}
+
+.fig-tick {
+  stroke: currentColor;
+  stroke-opacity: 0.34;
+  stroke-width: 1;
+}
+
+.fig-annot {
+  font-size: 8px !important;
+  letter-spacing: 0.02em;
+  fill-opacity: 0.6;
+}
+
+.fig-annot-val {
+  font-weight: 700;
+  fill-opacity: 1;
+  fill: color-mix(in oklab, var(--accent) 88%, var(--ink));
+}
+
+.fig-sub { fill-opacity: 0.42; }
+.fig-svg text.fig-sub { fill-opacity: 0.42; }
+
+.fig-band {
+  fill: currentColor;
+  fill-opacity: 0.11;
+  stroke: currentColor;
+  stroke-opacity: 0.16;
+  stroke-width: 0.6;
+}
+
+.fig-fit {
+  fill: none;
+  stroke: color-mix(in oklab, var(--accent) 88%, var(--ink));
+  stroke-width: 1.3;
+  stroke-opacity: 0.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fig-pt {
+  fill: currentColor;
+  fill-opacity: 0.62;
+  stroke: none;
+}
+
+.fig-series {
+  fill: none;
+  stroke: color-mix(in oklab, var(--accent) 85%, var(--ink));
+  stroke-width: 1.5;
+  stroke-opacity: 0.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fig-cell {
+  fill: currentColor;
+  stroke: none;
+}
+
+.fig-contour {
+  fill: none;
+  stroke: color-mix(in oklab, var(--accent) 80%, var(--ink));
+  stroke-opacity: 0.55;
+  stroke-width: 0.9;
+  stroke-dasharray: 3 2;
+}
+
+.fig-scale {
+  stroke: currentColor;
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+}
+
+.fig-edge {
+  stroke: currentColor;
+  stroke-opacity: 0.3;
+  stroke-width: 0.8;
+}
+
+.fig-node {
+  fill: currentColor;
+  fill-opacity: 0.75;
+}
+
+.fig-bar {
+  fill: currentColor;
+  stroke: none;
+}
+
+.fig-marker {
+  stroke: color-mix(in oklab, var(--accent) 85%, var(--ink));
+  stroke-opacity: 0.9;
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
 }
 
 .card-body {
@@ -1488,7 +1825,7 @@ dialog::backdrop {
 .drawer-close svg { width: 15px; height: 15px; }
 
 .drawer-art {
-  height: 150px;
+  aspect-ratio: 8 / 3;
   border-bottom: 1px solid var(--rule);
   background:
     radial-gradient(120% 120% at 20% 0%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 62%),
@@ -1497,7 +1834,7 @@ dialog::backdrop {
   overflow: hidden;
 }
 
-.drawer-art svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--accent); }
+.drawer-art svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--accent); opacity: 0.95; }
 
 .drawer-body { padding: 1.4rem 1.4rem 2.4rem; display: grid; gap: 1rem; }
 
@@ -1604,6 +1941,60 @@ dialog::backdrop {
 
 @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---------- plate refinements ---------- */
+.section-head {
+  border-top: 1px solid var(--rule);
+  padding-top: clamp(1.1rem, 2.2vw, 1.7rem);
+}
+
+.pub-list { counter-reset: pub; }
+
+.pub-row {
+  position: relative;
+  counter-increment: pub;
+}
+
+.pub-row::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ember);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.45s var(--ease);
+}
+
+.pub-row:hover::after { transform: scaleY(1); }
+
+.pub-year { font-variant-numeric: tabular-nums; }
+
+.pub-year::before {
+  content: counter(pub, decimal-leading-zero);
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  color: color-mix(in oklab, var(--ember) 72%, var(--ink-3));
+}
+
+.focus-card { position: relative; }
+
+.focus-card::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--accent, var(--ember)) 85%, transparent), transparent 72%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease);
+}
+
+.focus-card:hover::after { transform: scaleX(1); }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1020px) {
