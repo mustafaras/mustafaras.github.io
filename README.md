@@ -33,7 +33,7 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/app.js           # rendering, palette, drawer, filters, theme, language switch
 │   ├── js/instrument.js    # measurement layer: hero rig, plates, ticker, counters, 404 panel
 │   ├── img/                # portrait, per-language OG cards, manifest icons
-│   └── fonts/              # self-hosted WOFF2 subsets (latin, latin-ext, greek) — OFL
+│   └── fonts/              # self-hosted WOFF2 subsets (latin, latin-ext, greek) + OFL.txt
 ├── robots.txt              # crawler rules + sitemap pointer
 ├── sitemap.xml             # generated — do not edit by hand
 ├── site.webmanifest        # name, icons, theme colour for install / mobile
@@ -289,6 +289,18 @@ always resolved to `"dark"` and the cycle stuck on `blueprint` after one press. 
 current `data-theme`, and `dark → blueprint → light → dark` was confirmed by keyboard and by the
 header button, with the choice surviving navigation.
 
+Re-measured against the deployed site, not the local server:
+
+| Page | CLS at 390 px | CLS at 1440 px | HTML, gzip |
+| --- | --- | --- | --- |
+| `/` | 0.0000 | 0.0047 | 6.3 KB |
+| `/work.html` | 0.0167 | 0.0079 | 4.6 KB |
+| `/p/aura/` | 0.0190 | 0.0005 | 4.4 KB |
+| `/tr/p/cytoatlas-pro-3d/` | 0.0197 | 0.0020 | 4.6 KB |
+
+The HTML figures are the transfer size of one document with `Accept-Encoding: gzip`; CSS, JS and the
+one or two font subsets a page needs are counted in [Budget](#budget).
+
 ### Fonts are first-party now
 
 `assets/fonts/` holds nine WOFF2 subsets — Instrument Sans and JetBrains Mono as variable faces,
@@ -296,7 +308,14 @@ Instrument Serif as static roman and italic — covering Latin, Latin-Extended a
 subset is what makes `σ`, `Δ` and `α` render in the notation stamps instead of falling back to a
 system font; Latin-Extended is what Turkish `ğ ş İ Ğ Ş` need. They are declared with `unicode-range`
 in `main.css` and referenced with stylesheet-relative paths, so one declaration serves the root,
-`/tr/`, `/de/` and the deep pages. All three families are SIL OFL, so redistribution is licensed.
+`/tr/`, `/de/` and the deep pages.
+
+All three families are licensed under the **SIL Open Font License 1.1**, which requires the licence
+text and the copyright notice to travel with the files. Both are in
+[`assets/fonts/OFL.txt`](assets/fonts/OFL.txt): one block per family with the notice copied verbatim
+from the upstream `OFL.txt` in `google/fonts` (`ofl/instrumentsans`, `ofl/instrumentserif`,
+`ofl/jetbrainsmono`), followed by the complete, unedited licence text. The three upstream copies are
+the same text; only the FAQ sentence wraps differently in the JetBrains Mono one.
 
 - 148 KB on disk for all nine; a page downloads only the subsets it uses (76 KB Latin, +27 KB
   Latin-Extended on Turkish, +6.8 KB Greek), and they are cached across pages.
