@@ -701,6 +701,240 @@
       .join("");
   }
 
+  /* ---------- distributions (archive page) ----------
+     Both readings are counted from the published arrays every time the page
+     loads, so a bar can only show what data.js actually contains. Change a
+     publication year and the chart follows; nothing here is typed in. */
+  function barChart(items, options) {
+    const locale = tr("numberLocale", "en-GB");
+    const n = Math.max(items.length, 1);
+    const max = Math.max.apply(null, items.map((d) => d.value).concat([1]));
+    const num = (t) => Math.round(max * t).toLocaleString(locale);
+
+    /* Two lines maximum: a wrapped field name stays inside its own column
+       instead of bleeding into the neighbour in German or Turkish. */
+    const wrap = (text, limit) => {
+      const lines = [];
+      String(text)
+        .split(/\s+/)
+        .filter(Boolean)
+        .forEach((word) => {
+          const last = lines[lines.length - 1];
+          if (last && (last + " " + word).length <= limit) lines[lines.length - 1] = last + " " + word;
+          else lines.push(word);
+        });
+      return lines.slice(0, 2);
+    };
+
+    if (options.horizontal) {
+      /* Field names run down the left, so long words (Gesundheits-KI,
+         görselleştirme) get a full row instead of a squeezed column. */
+      const width = 440;
+      const rowH = 26;
+      const barH = 11;
+      const pad = { l: 104, r: 30, t: 10, b: 36 };
+      const plotW = width - pad.l - pad.r;
+      const base = pad.t + n * rowH;
+      const height = base + pad.b;
+
+      const grid = [0, 0.5, 1]
+        .map((t) => {
+          const x = pad.l + t * plotW;
+          return (
+            `<line class="dist-gridline" x1="${x}" x2="${x}" y1="${pad.t}" y2="${base}"/>` +
+            `<text class="dist-tick" x="${x}" y="${base + 13}" text-anchor="middle">${num(t)}</text>`
+          );
+        })
+        .join("");
+
+      const rows = items
+        .map((d, i) => {
+          const w = max ? (d.value / max) * plotW : 0;
+          const y = pad.t + i * rowH + (rowH - barH) / 2;
+          const lines = wrap(d.label, 16);
+          const labels = lines
+            .map(
+              (line, k) =>
+                `<text class="dist-label" x="${pad.l - 8}" y="${(y + barH / 2 + 3 - (lines.length - 1) * 6 + k * 12).toFixed(
+                  2
+                )}" text-anchor="end">${esc(line)}</text>`
+            )
+            .join("");
+          return (
+            `<g class="dist-bar-item" style="--i:${i}"><title>${esc(d.label)}: ${d.value.toLocaleString(
+              locale
+            )}</title><rect class="dist-bar" x="${pad.l}" y="${y.toFixed(2)}" width="${w.toFixed(
+              2
+            )}" height="${barH}" rx="1.5"/>` +
+            `<text class="dist-value" x="${(pad.l + w + 5).toFixed(2)}" y="${(y + barH / 2 + 3).toFixed(
+              2
+            )}" text-anchor="start">${d.value.toLocaleString(locale)}</text>${labels}</g>`
+          );
+        })
+        .join("");
+
+      return (
+        `<svg class="dist-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(options.alt)}" preserveAspectRatio="xMidYMid meet">` +
+        `<title>${esc(options.title)}</title>` +
+        `<line class="dist-axis" x1="${pad.l}" x2="${pad.l}" y1="${pad.t}" y2="${base}"/>` +
+        `<line class="dist-axis" x1="${pad.l}" x2="${pad.l + plotW}" y1="${base}" y2="${base}"/>` +
+        grid +
+        rows +
+        `<text class="dist-axis-name" x="${pad.l + plotW}" y="${base + 27}" text-anchor="end">${esc(
+          options.xName
+        )}</text>` +
+        `</svg>`
+      );
+    }
+
+    const width = 440;
+    const height = 196;
+    const pad = { l: 28, r: 10, t: 16, b: 46 };
+    const plotW = width - pad.l - pad.r;
+    const base = height - pad.b;
+    const step = plotW / n;
+    const barW = Math.min(46, step * 0.62);
+
+    const grid = [0, 0.5, 1]
+      .map((t) => {
+        const y = base - t * (base - pad.t);
+        return (
+          `<line class="dist-gridline" x1="${pad.l}" x2="${pad.l + plotW}" y1="${y}" y2="${y}"/>` +
+          `<text class="dist-tick" x="${pad.l - 6}" y="${y + 3}" text-anchor="end">${num(t)}</text>`
+        );
+      })
+      .join("");
+
+    const bars = items
+      .map((d, i) => {
+        const h = max ? (d.value / max) * (base - pad.t) : 0;
+        const x = pad.l + i * step + (step - barW) / 2;
+        const lines = wrap(d.label, 13);
+        const labels = lines
+          .map(
+            (line, k) =>
+              `<text class="dist-label" x="${(x + barW / 2).toFixed(2)}" y="${base + 14 + k * 10}" text-anchor="middle">${esc(
+                line
+              )}</text>`
+          )
+          .join("");
+        return (
+          `<g class="dist-bar-item" style="--i:${i}"><title>${esc(d.label)}: ${d.value.toLocaleString(
+            locale
+          )}</title><rect class="dist-bar" x="${x.toFixed(2)}" y="${(base - h).toFixed(2)}" width="${barW.toFixed(
+            2
+          )}" height="${h.toFixed(2)}" rx="1.5"/>` +
+          `<text class="dist-value" x="${(x + barW / 2).toFixed(2)}" y="${(base - h - 6).toFixed(
+            2
+          )}" text-anchor="middle">${d.value.toLocaleString(locale)}</text>${labels}</g>`
+        );
+      })
+      .join("");
+
+    return (
+      `<svg class="dist-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(options.alt)}" preserveAspectRatio="xMidYMid meet">` +
+      `<title>${esc(options.title)}</title>` +
+      `<line class="dist-axis" x1="${pad.l}" x2="${pad.l}" y1="${pad.t}" y2="${base}"/>` +
+      `<line class="dist-axis" x1="${pad.l}" x2="${pad.l + plotW}" y1="${base}" y2="${base}"/>` +
+      grid +
+      bars +
+      `<text class="dist-axis-name" x="${pad.l + plotW}" y="${base + 38}" text-anchor="end">${esc(
+        options.xName
+      )}</text>` +
+      `</svg>`
+    );
+  }
+
+  function renderDistributions() {
+    const section = $("#distributions");
+    if (!section) return;
+    const host = section.querySelector(".container") || section;
+
+    const c = STRINGS.charts || {};
+    const years = new Map();
+    PUBLICATIONS.forEach((p) => {
+      const year = String(p.year == null ? "" : p.year).trim();
+      if (year) years.set(year, (years.get(year) || 0) + 1);
+    });
+    const pubItems = Array.from(years.keys())
+      .sort()
+      .map((year) => ({ label: year, value: years.get(year) }));
+
+    const cats = new Map();
+    PROJECTS.forEach((p) => {
+      if (p.category) cats.set(p.category, (cats.get(p.category) || 0) + 1);
+    });
+    const catItems = Array.from(cats.keys())
+      .sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b), tr("locale", "en-GB")))
+      .map((key) => ({ label: categoryLabel(key), value: cats.get(key) }));
+
+    const list = (items) => items.map((d) => `${d.label}: ${d.value}`).join(", ");
+    const stamp = `${tr("figLabel", "Fig.")} · ${c.computed || "computed at load"}`;
+
+    host.innerHTML = `
+      <div class="section-head">
+        <div>
+          <p class="section-index">${esc(c.title || "Distribution of output")}</p>
+          <h2 class="display">${esc(c.title || "Distribution of output")}</h2>
+        </div>
+        <p>${esc(c.lead || "")}</p>
+      </div>
+      <div class="dist-grid">
+        <figure class="dist-fig">
+          <figcaption class="dist-head">
+            <span>${esc(c.pub || "Publications per year")}</span>
+            <span class="dist-n">n = ${esc(fmtNumber(PUBLICATIONS.length))}</span>
+          </figcaption>
+          ${barChart(pubItems, {
+            title: c.pub || "Publications per year",
+            alt: fill(c.pubAlt || "Bar chart, publications per year: {list}.", { list: list(pubItems) }),
+            xName: c.year || "year"
+          })}
+          <p class="dist-stamp">${esc(stamp)}</p>
+        </figure>
+        <figure class="dist-fig">
+          <figcaption class="dist-head">
+            <span>${esc(c.cat || "Projects per field")}</span>
+            <span class="dist-n">n = ${esc(fmtNumber(PROJECTS.length))}</span>
+          </figcaption>
+          ${barChart(catItems, {
+            title: c.cat || "Projects per field",
+            alt: fill(c.catAlt || "Bar chart, projects per field: {list}.", { list: list(catItems) }),
+            xName: c.count || "projects",
+            horizontal: true
+          })}
+          <p class="dist-stamp">${esc(stamp)}</p>
+        </figure>
+      </div>`;
+
+    section.hidden = false;
+    if (!reduceMotion) {
+      requestAnimationFrame(() => section.classList.add("is-drawn"));
+    } else {
+      section.classList.add("is-drawn");
+    }
+  }
+
+  /* Scrolls a project card into view and marks it, clearing an active filter
+     first so a hidden card can still be reached from the palette. */
+  function focusCard(id) {
+    const card = document.querySelector('.card[data-id="' + String(id).replace(/"/g, "") + '"]');
+    if (!card) return false;
+    if (card.hidden) {
+      const search = $("#project-search");
+      if (search) {
+        search.value = "";
+        search.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      const all = document.querySelector('.chip[data-cat="All"]');
+      if (all) all.click();
+    }
+    card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    card.classList.add("is-flash");
+    window.setTimeout(() => card.classList.remove("is-flash"), 2400);
+    return true;
+  }
+
   /* ---------- theme ----------
      Three themes, cycled light -> dark -> blueprint. The inline bootstrap in
      each <head> applies the stored value before first paint (no FOUC); it
@@ -1008,6 +1242,14 @@
       },
       {
         group: "actions",
+        label: P.searchArchive || "Search the archive",
+        hint: P.searchArchiveHint || "title, tag, blurb",
+        icon: "search",
+        out: () => "--query=" + (input.value.trim() || "*"),
+        run: () => searchArchive(input.value.trim())
+      },
+      {
+        group: "actions",
         label: P.toggleTheme || "Toggle theme",
         hint: P.toggleThemeHint || "light / dark",
         icon: "moon",
@@ -1045,11 +1287,16 @@
       label: pick(p.title),
       hint: categoryLabel(p.category),
       icon: "layout",
-      out: "--filter=" + p.category,
+      out: "--card=" + p.id,
+      /* Titles, tags, blurbs and the field are all searchable, in the active
+         language only, so a Turkish visitor never matches English copy. */
+      search: normalize(
+        [pick(p.title), pick(p.blurb), categoryLabel(p.category), p.lang, p.year]
+          .concat(pick(p.tags) || [])
+          .join(" ")
+      ),
       run: () => {
-        const trigger = document.querySelector(`[data-project-open="${p.id}"]`);
-        if (trigger && $("#project-drawer")) trigger.click();
-        else location.href = site(`work.html?project=${encodeURIComponent(p.id)}`);
+        if (!focusCard(p.id)) location.href = site("work.html") + "?focus=" + encodeURIComponent(p.id);
       }
     }));
 
@@ -1097,7 +1344,9 @@
       const q = normalize(query.trim());
       filtered = !q
         ? all
-        : all.filter((item) => normalize(`${item.label} ${item.hint} ${item.group}`).includes(q));
+        : all.filter((item) =>
+            normalize(`${item.label} ${item.hint} ${item.search || ""} ${item.group}`).includes(q)
+          );
       active = 0;
       paint();
     }
@@ -1158,13 +1407,27 @@
         openPalette();
         return;
       }
-      if (event.key === "/" && !typing && !dialog.open) {
+      if (event.key === "/" && !typing && !dialog.open && !document.querySelector("#keys-panel")?.open) {
         event.preventDefault();
         openPalette();
       }
     });
 
     if (new URLSearchParams(location.search).get("palette") === "1") openPalette();
+  }
+
+  /* Fills the archive search when it is on this page, otherwise hands the term
+     to the archive over the URL so the result is a real, shareable link. */
+  function searchArchive(query) {
+    const field = $("#project-search");
+    if (field) {
+      field.value = query;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+      field.focus({ preventScroll: true });
+      return;
+    }
+    location.href = site("work.html") + (query ? "?q=" + encodeURIComponent(query) : "");
   }
 
   /* ---------- work page ---------- */
@@ -1259,6 +1522,128 @@
     });
 
     apply(false);
+
+    const focus = params.get("focus");
+    if (focus && !focusCard(focus)) apply(false);
+  }
+
+  /* ---------- keyboard help ----------
+     Built in JS rather than in each of the 54 documents; it only ever lists
+     bindings that are actually attached below, so the sheet cannot lie. */
+  function initKeys() {
+    const K = STRINGS.keys || {};
+    if (document.querySelector("#keys-panel")) return;
+
+    const rows = [
+      [navigator.platform?.toLowerCase().includes("mac") ? "⌘ K" : "Ctrl K", K.palette, K.paletteHint],
+      ["/", K.search, K.searchHint],
+      ["?", K.help, K.helpHint],
+      ["t", K.theme, K.themeHint],
+      ["g h", K.home, K.homeHint]
+    ];
+
+    const panel = document.createElement("dialog");
+    panel.id = "keys-panel";
+    panel.className = "keys-panel";
+    panel.setAttribute("aria-labelledby", "keys-title");
+    panel.innerHTML = `
+      <div class="keys-inner">
+        <header class="keys-head">
+          <h2 id="keys-title">${esc(K.title || "Keyboard")}</h2>
+          <button type="button" class="keys-close" aria-label="${esc(K.close || "Close")}">${icon("close")}</button>
+        </header>
+        <p class="keys-lead">${esc(K.lead || "")}</p>
+        <dl class="keys-list">${rows
+          .filter((row) => row[1])
+          .map(
+            (row) =>
+              `<div class="keys-row"><dt><kbd>${esc(row[0])}</kbd></dt><dd>${esc(row[1])}<span>${esc(
+                row[2] || ""
+              )}</span></dd></div>`
+          )
+          .join("")}</dl>
+      </div>`;
+    document.body.appendChild(panel);
+
+    panel.addEventListener("click", (event) => {
+      if (event.target === panel || event.target.closest(".keys-close")) panel.close();
+    });
+
+    let gPressed = 0;
+    document.addEventListener("keydown", (event) => {
+      const typing =
+        /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") ||
+        document.activeElement?.isContentEditable;
+      if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === "?" || (event.key === "&" && event.shiftKey)) {
+        event.preventDefault();
+        panel.open ? panel.close() : panel.showModal();
+        return;
+      }
+      if (event.key === "Escape" && panel.open) {
+        panel.close();
+        return;
+      }
+      if (panel.open || document.querySelector("#palette")?.open) return;
+
+      if (event.key === "t" || event.key === "T") {
+        event.preventDefault();
+        applyTheme(THEME_NEXT[themeOf()]);
+        return;
+      }
+      if (event.key === "g" || event.key === "G") {
+        gPressed = Date.now();
+        return;
+      }
+      if ((event.key === "h" || event.key === "H") && Date.now() - gPressed < 1200) {
+        event.preventDefault();
+        location.href = site("index.html");
+      }
+    });
+  }
+
+  /* ---------- language suggestion ----------
+     One quiet line when the browser asks for a language this page is not in.
+     It proposes, it never redirects, and saying no is remembered. */
+  function initLangHint() {
+    /* The target language is named in the reader's own language ("Almanca",
+       not "Deutsch"); the endonym is only a fallback. */
+    const names = STRINGS.langExonyms || STRINGS.langNames || {};
+    const wanted = (navigator.languages || [navigator.language || ""])
+      .map((tag) => String(tag).slice(0, 2).toLowerCase())
+      .find((code) => names[code] && code !== LANG);
+    if (!wanted) return;
+
+    try {
+      if (localStorage.getItem("mrs-lang-hint") === "off") return;
+    } catch (error) {
+      /* storage blocked: show it, the visitor can still dismiss this once */
+    }
+
+    const link = document.querySelector(`[data-lang-switch="${wanted}"]`);
+    const main = document.querySelector("main");
+    if (!link || !main) return;
+
+    const bar = document.createElement("div");
+    bar.className = "lang-hint";
+    bar.innerHTML = `
+      <p><a href="${esc(link.getAttribute("href"))}" hreflang="${esc(wanted)}" lang="${esc(
+        wanted
+      )}">${esc(fill(STRINGS.langHint || "This page is also available in {lang}.", { lang: names[wanted] }))}</a></p>
+      <button type="button" class="lang-hint-close" aria-label="${esc(
+        STRINGS.keys?.close || "Close"
+      )}">${icon("close")}</button>`;
+    main.parentNode.insertBefore(bar, main);
+
+    bar.querySelector(".lang-hint-close").addEventListener("click", () => {
+      bar.remove();
+      try {
+        localStorage.setItem("mrs-lang-hint", "off");
+      } catch (error) {
+        /* nothing to remember, the bar is already gone */
+      }
+    });
   }
 
   /* ---------- language preference ---------- */
@@ -1328,6 +1713,7 @@
     renderToolbox();
     renderRestricted();
     renderMetrics();
+    renderDistributions();
     renderAll();
     initLang();
     initTheme();
@@ -1338,6 +1724,8 @@
     initDrawer();
     initPalette();
     initWork();
+    initKeys();
+    initLangHint();
     initSpotlight();
     initReveal();
   }

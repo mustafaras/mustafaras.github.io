@@ -225,6 +225,45 @@ JSON-LD is inlined in each page head: `Person` + `WebSite` on the front pages, p
 `CollectionPage` on the archives. `sameAs` lists only the three profiles that really are in
 `SITE.links` (GitHub, LinkedIn, ORCID); nothing is invented for the sake of a rich result.
 
+## Distributions, search and keyboard
+
+The archive page carries two readings that are computed from `data.js` on every load
+(`renderDistributions()` in `app.js`): publications per year and projects per field. Nothing is
+typed in — the bars, the axis labels and the `aria-label` list all come from the arrays, so adding
+a publication or changing a project category updates the chart with no further edit. The
+publication chart is vertical (four short year labels); the field chart is horizontal, because
+German and Turkish field names do not fit six columns without clipping.
+
+| Surface | Trigger | Where |
+| --- | --- | --- |
+| Archive search | `/`, the palette's *Search the archive* command, or `?q=` | `app: initKeys()`, `searchArchive()`, `initWork()` |
+| Search from a project card | `?focus=<project id>` (palette project commands, deep pages) | `app: focusCard()` |
+| Keyboard help | `?` opens, `Esc` closes; lists only keys that are really bound | `app: initKeys()` (`#keys-panel`) |
+| Theme cycle | `t` or the header button — light → dark → blueprint, remembered in `localStorage` | `app: initKeys()`, `applyTheme()` |
+| Front page | `g` then `h` within 1.2 s | `app: initKeys()` |
+| Language suggestion | one line above `main` when `navigator.languages` asks for another published language; dismissible, remembered as `mrs-lang-hint` | `app: initLangHint()` |
+
+Two rules held while building these:
+
+- The suggestion **never redirects**. It is a link to the same page in the other language
+  (`index.html` ↔ `tr/index.html`, `work.html` ↔ `de/work.html`), and saying no is remembered, so
+  shared links and search results always land where they point.
+- The target language is named in the reader's own language (`Almanca`, not `Deutsch`; `German`,
+  not `Deutsch`) via `UI.<lang>.langExonyms`.
+
+### Measured
+
+| Check | Result |
+| --- | --- |
+| Chart values vs arrays, three languages | 2023: 2, 2024: 2, 2025: 4, 2026: 3 · Urban AI 3, Research 1, Agentic 2, Scientific Viz 4, Health AI 4, Tooling 2 — all match |
+| SVG text overflow / overlap (`getBBox`) | 0 of 58 labels outside the viewBox, 0 overlaps, all three languages |
+| Console errors, 6 pages × 2 widths | 0 |
+| `scrollWidth == clientWidth`, 390 px and 1440 px | true on all six pages |
+| Reduced motion | bars painted at once, `transition-duration: 1e-05s`, no drawing animation |
+| Keyboard round-trip | `?` opens / `Esc` closes, `t` cycles light→dark→blueprint and survives navigation, `g h` from `/tr/work.html` → `/tr/index.html` |
+| Wire (gzip, archive page) | HTML 4.3 KB + CSS 15.9 KB + `app.js` 17.8 KB + `data.js` 22.2 KB = **60.2 KB** (budget 90 KB) |
+| Cost of this round | CSS +1.1 KB, JS +5.0 KB, HTML +0.02 KB gzip — no libraries, no images |
+
 ## Implemented items
 
 Everything below is live on all three languages and both page types. Item ids are kept so a later
@@ -300,6 +339,7 @@ Measured against the previous round: CSS `+20.9 KB`, JS `+34.7 KB` (`instrument.
 plus `app.js`/`data.js` edits), HTML `+1.9 KB` — **+58.9 KB raw, +16.6 KB over the wire** with gzip,
 which is what GitHub Pages serves. No libraries, no fonts, no images were added; `instrument.js` is a
 single `defer` script and every generated surface is sized before paint (no layout shift).
+The archive round is measured in [Distributions, search and keyboard](#distributions-search-and-keyboard).
 
 ## Local preview
 
