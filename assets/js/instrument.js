@@ -407,26 +407,49 @@
   }
 
   /* ---------- M-2: count the real metrics up ---------- */
+  /* The n-counters run once, when the record band first comes into view, from
+     the counts the page already computed from its own arrays. */
   function counters() {
+    var band = qs("#metrics");
     var nodes = qsa("#metrics .metric-value");
-    if (!nodes.length) return;
-    if (REDUCE.matches) return;
+    if (!band || !nodes.length || REDUCE.matches) return;
+
+    var items = [];
     nodes.forEach(function (node) {
       var raw = (node.textContent || "").trim();
       if (!/^\d+$/.test(raw)) return;                 // ranges like 2023–2026 stay as they are
-      var target = parseInt(raw, 10);
-      var t0 = 0;
-      node.textContent = "0";
-      function step(now) {
-        if (!t0) t0 = now;
-        var k = clamp((now - t0) / 700, 0, 1);
-        var eased = 1 - Math.pow(1 - k, 3);
-        node.textContent = String(Math.round(target * eased));
-        if (k < 1) window.requestAnimationFrame(step);
-        else node.textContent = raw;
-      }
-      window.requestAnimationFrame(step);
+      items.push({ node: node, raw: raw, target: parseInt(raw, 10) });
     });
+    if (!items.length) return;
+
+    var fired = false;
+    function run() {
+      if (fired) return;
+      fired = true;
+      items.forEach(function (item) {
+        var t0 = 0;
+        function step(now) {
+          if (!t0) t0 = now;
+          var k = clamp((now - t0) / 500, 0, 1);
+          var eased = 1 - Math.pow(1 - k, 3);
+          item.node.textContent = String(Math.round(item.target * eased));
+          if (k < 1) window.requestAnimationFrame(step);
+          else item.node.textContent = item.raw;
+        }
+        window.requestAnimationFrame(step);
+      });
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      run();
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      run();
+      io.disconnect();
+    }, { threshold: 0.4 });
+    io.observe(band);
   }
 
   /* ---------- M-4: ticker built from the site's own keywords ---------- */
@@ -447,29 +470,238 @@
     track.setAttribute("data-ticker", label);
   }
 
-  /* ---------- I-1: method / notation strip ---------- */
+  /* ---------- I-1: method / notation ledger ----------
+     One full-width row per expression. The id, the tag, the equation and the
+     file the string comes from all read on a shared baseline; the whole row is
+     the link to that expression on the formula sheet. */
   function notation() {
     var methods = window.METHODS || [];
     var stack = qs("#stack");
     if (!methods.length || !stack) return;
     var host = qs(".container", stack) || stack;
     var box = mk("div", "notation");
-    /* m.html is prerendered KaTeX (build time, no runtime maths library);
-       the tag stays in English because those are the manuscript's words. */
+
+    var rows = methods
+      .map(function (m, i) {
+        /* m.html is prerendered KaTeX, produced at build time by
+           tools/build_math.js from the manuscript's own LaTeX. */
+        return (
+          '<li class="ledger-row" style="--i:' + i + '">' +
+          '<a class="ledger-link" href="' + M.esc(M.site("math.html") + "#" + m.id) + '">' +
+          '<span class="lr-meta"><span class="lr-id">' + M.esc(m.num || m.id) + "</span>" +
+          '<span class="lr-tag">' + M.esc(M.pick(m.tag)) + "</span></span>" +
+          '<span class="lr-math"><span class="eq">' + m.html + "</span></span>" +
+          '<span class="lr-read"><span class="lr-name">' + M.esc(M.pick(m.name)) + "</span>" +
+          '<span class="lr-note">' + M.esc(M.pick(m.note)) + "</span>" +
+          '<span class="lr-prov">' + M.esc(m.prov || "") + "</span></span>" +
+          "</a></li>"
+        );
+      })
+      .join("");
+
     box.innerHTML =
+      '<canvas class="gs-field" width="96" height="96" aria-hidden="true"></canvas>' +
+      '<div class="notation-inner">' +
       '<p class="notation-head"><span>' + M.esc(t("notation", "Method / notation")) +
       "</span><span>·</span><span>n = " + num(methods.length) + "</span>" +
+      '<span class="gs-caption">Gray–Scott · F = 0.0367 · k = 0.0649 · 96² · 2 steps/frame</span>' +
       '<a class="notation-more" href="' + M.esc(M.site("math.html")) + '">' +
       M.esc(t("stripLink", "Full formula sheet →")) + "</a></p>" +
       '<p class="notation-lead">' + M.esc(t("notationLead", "")) + "</p>" +
-      '<div class="notation-grid">' +
-      methods.map(function (m) {
-        return '<article class="eq-card"><p class="eq-head"><span>' + M.esc(m.id) + "</span>" +
-          '<span class="eq-tag" lang="en">' + M.esc(M.pick(m.tag)) + "</span></p>" +
-          '<p class="eq">' + m.html + "</p>" +
-          '<p class="eq-sub">' + M.esc(M.pick(m.name)) + " · " + M.esc(M.pick(m.note)) + "</p></article>";
-      }).join("") + "</div>";
+      '<p class="gs-note">' + M.esc(t("fieldNote", "")) + "</p>" +
+      '<ol class="ledger">' + rows + "</ol>" +
+      "</div>";
     host.appendChild(box);
+
+    var rowNodes = qsa(".ledger-row", box);
+    ledgerReveal(box, rowNodes);
+    fitLedger(box);
+    field(box);
+
+    /* The first fit runs before the KaTeX faces arrive, so the fallback
+       metrics under-estimate the width; fit again once they are loaded. */
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(function () { fitLedger(box); });
+    }
+
+    var pending = 0;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(pending);
+      pending = window.setTimeout(function () { fitLedger(box); }, 140);
+    });
+  }
+
+  /* One-shot scan reveal: nothing here re-runs and the observer is dropped as
+     soon as the last row has been seen. */
+  function ledgerReveal(box, rows) {
+    if (!rows.length) return;
+    function show() { rows.forEach(function (row) { row.classList.add("is-in"); }); }
+    if (REDUCE.matches || !("IntersectionObserver" in window)) {
+      show();
+      return;
+    }
+    /* Observe the block, not the rows: a single fast scroll or an anchor jump
+       can cross a row between two frames, and a one-shot observer would leave
+       it invisible for good. The per-row stagger lives in CSS (--i). */
+    var io = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      show();
+      io.disconnect();
+    }, { threshold: 0.02, rootMargin: "0px 0px -6% 0px" });
+    io.observe(qs(".ledger", box) || box);
+  }
+
+  /* Steps a row's equation down through --eq-scale until it fits the column,
+     so nothing scrolls sideways at phone width. The floor keeps the maths
+     legible; a row that still does not fit keeps its own scroll. */
+  var EQ_FLOOR = 0.55;
+
+  function fitLedger(box) {
+    qsa(".lr-math", box).forEach(function (cell) {
+      var eq = qs(".eq", cell);
+      if (!eq) return;
+      cell.style.setProperty("--eq-scale", "1");
+      var available = cell.clientWidth;
+      var natural = eq.scrollWidth;
+      if (!available || !natural) return;
+      var scale = available / natural;
+      cell.style.setProperty("--eq-scale", String(Math.max(EQ_FLOOR, Math.min(1, scale))));
+      cell.classList.toggle("is-scroll", natural * Math.max(EQ_FLOOR, Math.min(1, scale)) > available + 1);
+    });
+  }
+
+  /* ---------- Gray–Scott demonstration field ----------
+     A live 96×96 reaction–diffusion field behind the ledger. It is decorative
+     and labelled as a demonstration: it is not the manuscript's model. */
+  function field(box) {
+    var canvas = qs(".gs-field", box);
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    var N = 96;
+    var F = 0.0367;
+    var K = 0.0649;
+    var DA = 1.0;
+    var DB = 0.5;
+    var DT = 1.0;
+    var A = new Float32Array(N * N);
+    var B = new Float32Array(N * N);
+    var A2 = new Float32Array(N * N);
+    var B2 = new Float32Array(N * N);
+    var i;
+    for (i = 0; i < N * N; i++) A[i] = 1;
+
+    /* Seed squares of B; the pattern grows from these, wraps toroidally. */
+    for (var seed = 0; seed < 14; seed++) {
+      var cx = (Math.random() * N) | 0;
+      var cy = (Math.random() * N) | 0;
+      for (var dy = -2; dy <= 2; dy++) {
+        for (var dx = -2; dx <= 2; dx++) {
+          B[((cy + dy + N) % N) * N + ((cx + dx + N) % N)] = 1;
+        }
+      }
+    }
+
+    function step() {
+      for (var y = 0; y < N; y++) {
+        var up = (y === 0 ? N - 1 : y - 1) * N;
+        var dn = (y === N - 1 ? 0 : y + 1) * N;
+        var row = y * N;
+        for (var x = 0; x < N; x++) {
+          var l = x === 0 ? N - 1 : x - 1;
+          var r = x === N - 1 ? 0 : x + 1;
+          var k = row + x;
+          var a = A[k];
+          var b = B[k];
+          var lapA =
+            (A[row + l] + A[row + r] + A[up + x] + A[dn + x]) * 0.2 +
+            (A[up + l] + A[up + r] + A[dn + l] + A[dn + r]) * 0.05 - a;
+          var lapB =
+            (B[row + l] + B[row + r] + B[up + x] + B[dn + x]) * 0.2 +
+            (B[up + l] + B[up + r] + B[dn + l] + B[dn + r]) * 0.05 - b;
+          var reaction = a * b * b;
+          A2[k] = a + (DA * lapA - reaction + F * (1 - a)) * DT;
+          B2[k] = b + (DB * lapB + reaction - (F + K) * b) * DT;
+        }
+      }
+      var swap = A; A = A2; A2 = swap;
+      swap = B; B = B2; B2 = swap;
+    }
+
+    var img = ctx.createImageData(N, N);
+    var rgb = [255, 107, 53];
+
+    function readAccent() {
+      var value = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      var hex = /^#([0-9a-f]{6})$/i.exec(value);
+      if (!hex) return;
+      var n = parseInt(hex[1], 16);
+      rgb[0] = (n >> 16) & 255;
+      rgb[1] = (n >> 8) & 255;
+      rgb[2] = n & 255;
+    }
+
+    function draw() {
+      var d = img.data;
+      for (var p = 0; p < N * N; p++) {
+        var v = B[p];
+        var alpha = v < 0.02 ? 0 : v > 0.34 ? 255 : ((v - 0.02) / 0.32) * 255;
+        d[p * 4] = rgb[0];
+        d[p * 4 + 1] = rgb[1];
+        d[p * 4 + 2] = rgb[2];
+        d[p * 4 + 3] = alpha | 0;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    readAccent();
+    new MutationObserver(readAccent).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"]
+    });
+
+    if (REDUCE.matches) {
+      window.setTimeout(function () {
+        for (var w = 0; w < 400; w++) step();
+        draw();
+      }, 0);
+      return;
+    }
+
+    var MIN = 1000 / 30;
+    var raf = 0;
+    var last = 0;
+    var onScreen = false;
+
+    function frame(ts) {
+      raf = window.requestAnimationFrame(frame);
+      if (ts - last < MIN) return;
+      last = ts;
+      step();
+      step();
+      draw();
+    }
+
+    function sync() {
+      if (onScreen && !document.hidden) {
+        if (!raf) raf = window.requestAnimationFrame(frame);
+      } else if (raf) {
+        window.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    }
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        onScreen = entries[0].isIntersecting;
+        sync();
+      }, { rootMargin: "100px 0px" }).observe(box);
+    } else {
+      onScreen = true;
+    }
+    document.addEventListener("visibilitychange", sync);
+    sync();
   }
 
   /* ---------- R-1: redaction bars and stamps on restricted rows ---------- */

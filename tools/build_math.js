@@ -432,9 +432,12 @@ function methodsPayload() {
     if (!eq) throw new Error("strip entry " + entry.id + " has no equation");
     return {
       id: eq.id,
+      num: NUMBERS[eq.id],
       tag: entry.tag,
       name: eq.title,
       note: eq.note,
+      /* file and label the string actually comes from, shown on the row */
+      prov: path.basename(eq.source.path) + " \u00b7 " + eq.source.label,
       html: render(eq.tex, false)
     };
   });

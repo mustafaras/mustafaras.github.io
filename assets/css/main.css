@@ -2967,11 +2967,44 @@ body.grid-fading::after {
   color: color-mix(in oklab, var(--accent) 60%, var(--ink-3));
 }
 
-/* ---------- I-1: notation strip ---------- */
+/* ---------- I-1: notation ledger ----------
+   One expression per full-width row: id and tag in the left column, the
+   equation in the middle, the reading and the file it is set from on the
+   right. Hairlines only — no boxes, no fills, no radius. */
 .notation {
+  /* Ledger-local inks: the secondary grey and the accent are mixed toward
+     the higher-contrast neighbour so small type still clears 4.5:1 over the
+     live field, not merely over the flat page. */
+  --ledger-ink: color-mix(in oklab, var(--ink-3) 56%, var(--ink-2));
+  --ledger-accent: var(--accent);
+  position: relative;
+  isolation: isolate;
   margin-top: clamp(1.4rem, 3vw, 2.2rem);
-  padding-top: 1rem;
+  padding-top: 0.55rem;
   border-top: 1px solid var(--rule);
+}
+
+/* The demonstration field sits behind the rows, faded out at both ends and
+   never at full strength, so text keeps its contrast. */
+.gs-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0.2;
+  image-rendering: pixelated;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 74%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 74%, transparent);
+}
+
+[data-theme="light"] .gs-field { opacity: 0.08; }
+[data-theme="blueprint"] .gs-field { opacity: 0.12; }
+
+[data-theme="light"] .notation {
+  --ledger-ink: color-mix(in oklab, var(--ink-3) 52%, var(--ink-2));
+  --ledger-accent: color-mix(in oklab, var(--accent) 74%, #000);
 }
 
 .notation-head {
@@ -2979,7 +3012,7 @@ body.grid-fading::after {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.6rem;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.45rem;
   font-family: var(--font-mono);
   font-size: 0.58rem;
   letter-spacing: 0.16em;
@@ -2987,12 +3020,33 @@ body.grid-fading::after {
   color: var(--ink-3);
 }
 
+.gs-caption {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--ledger-accent) 40%, var(--ledger-ink));
+}
+
 .notation-lead {
-  max-width: 68ch;
-  margin-bottom: 0.9rem;
+  max-width: 78ch;
+  margin-bottom: 0.3rem;
   color: var(--ink-2);
   font-size: var(--step--1);
-  line-height: 1.7;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.gs-note {
+  max-width: 200ch;
+  margin-bottom: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  color: var(--ledger-ink);
+  text-wrap: pretty;
 }
 
 .notation-more {
@@ -3010,48 +3064,212 @@ body.grid-fading::after {
   border-bottom-color: currentColor;
 }
 
-.notation-grid {
+.ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ledger-row {
+  position: relative;
+  border-top: 1px solid var(--rule);
+}
+
+/* The accent line that runs across the row's top rule once, on first sight. */
+.ledger-row::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto 0;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.ledger-row.is-in::before {
+  animation: ledger-sweep 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+@keyframes ledger-sweep {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ledger-row {
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 320ms ease-out,
+      transform 320ms ease-out;
+    transition-delay: calc(var(--i) * 60ms);
+  }
+
+  .ledger-row.is-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ledger-link {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: 9rem minmax(0, 1fr) 27rem;
+  align-items: baseline;
+  column-gap: clamp(1rem, 2.4vw, 2rem);
+  padding: 0.46rem 0 0.5rem;
+  color: inherit;
+  text-decoration: none;
 }
 
-.eq-card {
-  padding: 0.7rem 0.8rem;
+.ledger-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lr-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.lr-id {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  color: var(--ledger-accent);
+}
+
+.lr-tag {
+  max-width: 100%;
+  padding: 0.08rem 0.32rem 0.12rem;
   border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--surface) 60%, transparent);
-}
-
-.eq-card .eq-id {
+  border-radius: 2px;
   font-family: var(--font-mono);
-  font-size: 0.52rem;
-  letter-spacing: 0.16em;
+  font-size: 0.47rem;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--ledger-ink);
 }
 
-.eq-card .eq-name {
-  margin: 0.15rem 0 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.eq {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  line-height: 1.75;
-  color: var(--ink);
+.lr-math {
+  min-width: 0;
+  font-size: calc(clamp(0.88rem, 0.84rem + 0.34vw, 1.08rem) * var(--eq-scale, 1));
   overflow-x: auto;
+  overflow-y: hidden;
   padding-bottom: 0.1rem;
 }
 
-.eq i { font-style: italic; color: var(--ink-2); }
-.eq sub, .eq sup { font-size: 0.66em; }
-.eq .eq-note { display: block; margin-top: 0.35rem; color: var(--ink-3); font-size: 0.6rem; }
+.lr-math .eq { display: block; }
+
+.lr-math .katex-display {
+  margin: 0;
+  text-align: left;
+}
+
+.lr-math .katex-display > .katex {
+  text-align: left;
+}
+
+.lr-math::-webkit-scrollbar { height: 2px; }
+.lr-math::-webkit-scrollbar-thumb { background: var(--rule-strong); }
+
+.lr-read {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.lr-name {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--ink-2) 88%, var(--ink));
+}
+
+.lr-note {
+  font-size: 0.72rem;
+  line-height: 1.42;
+  color: var(--ledger-ink);
+  text-wrap: pretty;
+}
+
+.lr-prov {
+  font-family: var(--font-mono);
+  font-size: 0.46rem;
+  letter-spacing: 0.03em;
+  color: var(--ledger-ink);
+  opacity: 0.92;
+}
+
+.ledger-link:hover .lr-id,
+.ledger-link:focus-visible .lr-id { color: var(--ink); }
+
+.ledger-link:hover .lr-prov,
+.ledger-link:focus-visible .lr-prov { opacity: 1; }
+
+@media (max-width: 1023px) {
+  .ledger-link {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-areas:
+      "meta math"
+      ". read";
+    row-gap: 0.5rem;
+  }
+
+  .lr-meta { grid-area: meta; }
+  .lr-math { grid-area: math; }
+  .lr-read { grid-area: read; }
+}
+
+@media (max-width: 699px) {
+  .ledger-link {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "meta"
+      "math"
+      "read";
+    row-gap: 0.45rem;
+  }
+
+  .lr-meta {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+/* ---------- instrument touches ----------
+   Section rules draw in as they enter; browsers without scroll-driven
+   animations keep the plain hairline. */
+@keyframes rule-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section { position: relative; }
+
+    .section::before {
+      content: "";
+      position: absolute;
+      inset: -1px 0 auto 0;
+      height: 1px;
+      background: var(--rule-strong);
+      transform-origin: left center;
+      animation: rule-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
 
 /* ---------- M-3: scroll parameter rail ---------- */
 .param-rail {
@@ -3158,7 +3376,6 @@ body.grid-fading::after {
   .fn-item { gap: 0.3rem 0.45rem; }
   .fn-leader { display: none; }
   .bib-btn { margin-left: 0; }
-  .notation-grid { grid-template-columns: minmax(0, 1fr); }
   .error-instrument { font-size: 0.54rem; }
 }
 
@@ -4309,11 +4526,12 @@ body.grid-fading::after {
   margin: 0;
 }
 
-.fm-eqbox .katex,
-.notation .katex {
+.fm-eqbox .katex {
   color: var(--ink);
   font-size: clamp(0.96rem, 0.9rem + 0.42vw, 1.22rem);
 }
+
+.notation .katex { color: var(--ink); }
 
 .fm-note {
   font-size: var(--step--1);
@@ -4556,4 +4774,50 @@ body.grid-fading::after {
   .fm-card .fm-eqbox { background-size: 100% 1px; }
 
   .fm-card.is-flash { animation: none; box-shadow: 0 0 0 1px var(--accent); }
+}
+
+/* ---------- ledger and field: still, print and forced colours ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ledger-row::before { display: none; }
+  .section::before { display: none; }
+}
+
+@media print {
+  .gs-field,
+  .gs-caption,
+  .gs-note,
+  .ledger-row::before,
+  .section::before { display: none !important; }
+
+  .ledger-row {
+    opacity: 1 !important;
+    transform: none !important;
+    border-top-color: #c2c2c2 !important;
+  }
+
+  .ledger { border-bottom-color: #c2c2c2 !important; }
+  .notation { border-top-color: #c2c2c2 !important; }
+  .lr-id { color: #000 !important; }
+  .lr-tag { border-color: #c2c2c2 !important; color: #333 !important; }
+  .lr-name { color: #000 !important; }
+  .lr-note,
+  .lr-prov { color: #333 !important; }
+}
+
+@media (forced-colors: active) {
+  .gs-field,
+  .gs-caption,
+  .gs-note { display: none !important; }
+
+  .notation,
+  .ledger,
+  .ledger-row,
+  .lr-tag { border-color: CanvasText !important; }
+
+  .ledger-row::before { background: CanvasText !important; }
+  .lr-id,
+  .lr-name,
+  .lr-note,
+  .lr-prov { color: CanvasText !important; }
+  .ledger-link:focus-visible { outline: 2px solid Highlight; }
 }

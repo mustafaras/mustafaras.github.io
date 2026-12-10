@@ -1381,7 +1381,9 @@ window.INSTRUMENT = {
     checksum: "content checksum",
     notation: "Method / notation",
     notationLead:
-      "Five expressions from the growth-forecasting manuscript, rendered from its own LaTeX: the base operator with its two extensions, the three-class target and the normalisation step. Nothing on this strip is typed by hand.",
+      "Five expressions from the growth-forecasting manuscript, rendered from its own LaTeX: the base operator with its two extensions, the three-class target and the normalisation step. Every row is set from the source file named on it; nothing here is typed by hand.",
+    fieldNote:
+      "Demonstration field, not a result: the reaction–diffusion pattern behind the ledger is generated in this browser with Gray–Scott kinetics and is not the manuscript's parameterisation.",
     stripLink: "Full formula sheet →",
     repro: { code: "code", data: "data", seed: "seed" },
     ticker: "keyword · projects carrying it",
@@ -1431,7 +1433,9 @@ window.INSTRUMENT = {
     checksum: "içerik sağlaması",
     notation: "Yöntem / gösterim",
     notationLead:
-      "Büyüme öngörüsü elyazmasından beş ifade, kendi LaTeX'iyle dizildi: temel operatör ve iki uzantısı, üç sınıflı hedef ile normalleştirme adımı. Bu şeritte hiçbir ifade elle yazılmadı.",
+      "Büyüme öngörüsü elyazmasından beş ifade, kendi LaTeX'iyle dizildi: temel operatör ve iki uzantısı, üç sınıflı hedef ile normalleştirme adımı. Her satır, üzerinde adı yazan kaynak dosyadan dizildi; burada hiçbir ifade elle yazılmadı.",
+    fieldNote:
+      "Gösterim alanı, sonuç değil: defterin arkasındaki reaksiyon–difüzyon deseni bu tarayıcıda Gray–Scott kinetiğiyle üretilir ve elyazmasının parametrelemesi değildir.",
     stripLink: "Tam formül defteri →",
     repro: { code: "kod", data: "veri", seed: "tohum" },
     ticker: "anahtar sözcük · taşıyan proje",
@@ -1481,7 +1485,9 @@ window.INSTRUMENT = {
     checksum: "Inhalts-Prüfsumme",
     notation: "Methode / Notation",
     notationLead:
-      "Fünf Ausdrücke aus dem Manuskript zur Wachstumsprognose, aus ihrem eigenen LaTeX gesetzt: der Grundoperator mit seinen zwei Erweiterungen, das Dreiklassen-Ziel und die Normierung. Nichts auf diesem Streifen ist von Hand geschrieben.",
+      "Fünf Ausdrücke aus dem Manuskript zur Wachstumsprognose, aus ihrem eigenen LaTeX gesetzt: der Grundoperator mit seinen zwei Erweiterungen, das Dreiklassen-Ziel und die Normierung. Jede Zeile ist aus der genannten Quelldatei gesetzt; nichts davon ist von Hand geschrieben.",
+    fieldNote:
+      "Demonstrationsfeld, kein Ergebnis: Das Reaktion–Diffusions-Muster hinter dem Register entsteht in diesem Browser mit Gray–Scott-Kinetik und ist nicht die Parametrisierung des Manuskripts.",
     stripLink: "Vollständiges Formelblatt →",
     repro: { code: "Code", data: "Daten", seed: "Seed" },
     ticker: "Stichwort · Projekte damit",

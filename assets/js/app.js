@@ -897,10 +897,22 @@
       horizontal: true
     });
 
-    if (!reduceMotion) {
+    /* The bars fill once, when the section first comes into view, so the
+       first frame the reader sees is already the finished chart. */
+    const fillBars = () => {
       requestAnimationFrame(() => section.classList.add("is-drawn"));
-    } else {
+    };
+    if (reduceMotion) {
       section.classList.add("is-drawn");
+    } else if (!("IntersectionObserver" in window)) {
+      fillBars();
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting) return;
+        io.disconnect();
+        fillBars();
+      }, { threshold: 0.15 });
+      io.observe(section);
     }
   }
 
