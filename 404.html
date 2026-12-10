@@ -16,7 +16,7 @@
     document.documentElement.classList.add("js");
     try {
       var saved = localStorage.getItem("mrs-theme");
-      if (saved) document.documentElement.setAttribute("data-theme", saved);
+      if (saved && /^(light|dark|blueprint)$/.test(saved)) document.documentElement.setAttribute("data-theme", saved);
     } catch (e) {}
   })();
 </script>
@@ -58,6 +58,21 @@
         The address you followed is not on this map — no parcel, no figure, no manuscript.
         The grid is still there, though.
       </p>
+
+      <div class="error-instrument">
+        <p class="error-ref">
+          <span data-en="Error code" data-tr="Hata kodu" data-de="Fehlercode">Error code</span>
+          <span class="er-val">ERR 404 · PATH_NOT_MEASURED</span>
+        </p>
+        <p class="error-ref">
+          <span data-en="Requested path" data-tr="İstenen yol" data-de="Angeforderter Pfad">Requested path</span>
+          <span class="er-val" id="err-path">/</span>
+        </p>
+        <p class="error-ref">
+          <span data-en="Reference" data-tr="Referans" data-de="Referenz">Reference</span>
+          <span class="er-val" id="err-ref">0x00000000</span>
+        </p>
+      </div>
       <div class="hero-actions" style="justify-content:center">
         <a class="btn btn--accent" href="/" data-href-en="/" data-href-tr="/tr/" data-href-de="/de/">
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-ur"></use></svg>
@@ -92,6 +107,24 @@
     for (i = 0; i < aria.length; i++) aria[i].setAttribute("aria-label", aria[i].getAttribute("data-aria-" + code));
     var hrefs = document.querySelectorAll("[data-href-" + code + "]");
     for (i = 0; i < hrefs.length; i++) hrefs[i].setAttribute("href", hrefs[i].getAttribute("data-href-" + code));
+  })();
+</script>
+
+<script>
+  // D-1: the error panel reports the address that was actually requested and
+  // a reference checksum computed from it (FNV-1a), for every language.
+  (function () {
+    var path = location.pathname + location.search;
+    var h = 0x811c9dc5;
+    for (var i = 0; i < path.length; i++) {
+      h ^= path.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    var ref = ("0000000" + (h >>> 0).toString(16)).slice(-8);
+    var p = document.getElementById("err-path");
+    var r = document.getElementById("err-ref");
+    if (p) p.textContent = path;
+    if (r) r.textContent = "0x" + ref;
   })();
 </script>
 </body>

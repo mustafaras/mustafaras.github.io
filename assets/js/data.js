@@ -1115,3 +1115,225 @@ window.RESTRICTED = {
     }
   ]
 };
+
+/* ==========================================================================
+   Instrument layer (round 3). Strings for the measurement UI: live readout,
+   register lines, schematic plates, notation strip, palette output, themes.
+   Kept in its own object so the page copy above stays untouched.
+   Every value that a reader can see is { en, tr, de }.
+   ========================================================================== */
+window.INSTRUMENT = {
+  en: {
+    themeToLight: "Switch to light theme",
+    themeToDark: "Switch to dark theme",
+    themeToBlueprint: "Switch to blueprint theme",
+    themeNow: "theme",
+    readout: "Live readout",
+    clock: "Ankara time",
+    coords: "Coordinates",
+    orcidCheck: "ORCID check digit",
+    pointer: "Pointer",
+    register: "Register",
+    units: {
+      threads: "threads",
+      featured: "featured",
+      records: "records",
+      papers: "papers",
+      groups: "groups",
+      closed: "closed lines",
+      inboxes: "inboxes"
+    },
+    normScale: "normalized 0–1",
+    yearUnit: "yr",
+    seed: "seed",
+    marks: "marks",
+    schematic: "schematic · generative signature",
+    sketchAria: "Schematic generative signature for {name}: a seeded curve, not measured data.",
+    redacted: "redacted",
+    stamp: "restricted",
+    lastComputed: "last computed",
+    scroll: "scroll",
+    bibtex: "BibTeX",
+    bibtexCopied: "BibTeX copied to clipboard",
+    footnote: "DOI record",
+    backToRef: "back to reference",
+    reproTitle: "Reproducibility",
+    errTitle: "Measurement error",
+    errCode: "ERR 404 · no reading at this path",
+    errRef: "reference",
+    errPath: "requested path",
+    checksum: "content checksum",
+    notation: "Method / notation",
+    notationLead:
+      "The formal machinery, written out: growth, spatial autocorrelation, scaling and calibration. Each expression names a step that the software in the toolbox actually runs.",
+    repro: { code: "code", data: "data", seed: "seed" },
+    ticker: "keyword · projects carrying it",
+    plateAxis: "axis",
+    scale: "scale",
+    plate: "Plate"
+  },
+  tr: {
+    themeToLight: "Açık temaya geç",
+    themeToDark: "Koyu temaya geç",
+    themeToBlueprint: "Plan temaya geç",
+    themeNow: "tema",
+    readout: "Canlı okuma",
+    clock: "Ankara saati",
+    coords: "Koordinatlar",
+    orcidCheck: "ORCID sağlama basamağı",
+    pointer: "İmleç",
+    register: "Kayıt",
+    units: {
+      threads: "hat",
+      featured: "seçili",
+      records: "kayıt",
+      papers: "yayın",
+      groups: "grup",
+      closed: "kapalı hat",
+      inboxes: "adres"
+    },
+    normScale: "normalize 0–1",
+    yearUnit: "yıl",
+    seed: "tohum",
+    marks: "işaret",
+    schematic: "şematik · üretken imza",
+    sketchAria: "{name} için şematik üretken imza: tohumlanmış bir eğri, ölçülmüş veri değil.",
+    redacted: "gizlenmiş",
+    stamp: "kısıtlı",
+    lastComputed: "son hesaplama",
+    scroll: "kaydırma",
+    bibtex: "BibTeX",
+    bibtexCopied: "BibTeX panoya kopyalandı",
+    footnote: "DOI kaydı",
+    backToRef: "kaynağa dön",
+    reproTitle: "Yeniden üretilebilirlik",
+    errTitle: "Ölçüm hatası",
+    errCode: "ERR 404 · bu yolda okuma yok",
+    errRef: "referans",
+    errPath: "istenen yol",
+    checksum: "içerik sağlaması",
+    notation: "Yöntem / gösterim",
+    notationLead:
+      "Biçimsel düzenek, açık yazımla: büyüme, mekânsal özilişki, ölçeklenme ve kalibrasyon. Her ifade, araç kutusundaki yazılımın gerçekten çalıştırdığı bir adımı adlandırır.",
+    repro: { code: "kod", data: "veri", seed: "tohum" },
+    ticker: "anahtar sözcük · taşıyan proje",
+    plateAxis: "eksen",
+    scale: "ölçek",
+    plate: "Plaka"
+  },
+  de: {
+    themeToLight: "Zum hellen Thema wechseln",
+    themeToDark: "Zum dunklen Thema wechseln",
+    themeToBlueprint: "Zum Blaupausen-Thema wechseln",
+    themeNow: "Thema",
+    readout: "Live-Ablesung",
+    clock: "Ankara-Zeit",
+    coords: "Koordinaten",
+    orcidCheck: "ORCID-Prüfziffer",
+    pointer: "Cursor",
+    register: "Register",
+    units: {
+      threads: "Stränge",
+      featured: "ausgewählt",
+      records: "Einträge",
+      papers: "Beiträge",
+      groups: "Gruppen",
+      closed: "geschlossene Linien",
+      inboxes: "Adressen"
+    },
+    normScale: "normiert 0–1",
+    yearUnit: "a",
+    seed: "Seed",
+    marks: "Marken",
+    schematic: "schematisch · generative Signatur",
+    sketchAria: "Schematische generative Signatur für {name}: eine gesetzte Kurve, keine Messdaten.",
+    redacted: "geschwärzt",
+    stamp: "gesperrt",
+    lastComputed: "zuletzt berechnet",
+    scroll: "Scroll",
+    bibtex: "BibTeX",
+    bibtexCopied: "BibTeX in die Zwischenablage kopiert",
+    footnote: "DOI-Datensatz",
+    backToRef: "zurück zur Referenz",
+    reproTitle: "Reproduzierbarkeit",
+    errTitle: "Messfehler",
+    errCode: "ERR 404 · kein Messwert auf diesem Pfad",
+    errRef: "Referenz",
+    errPath: "angeforderter Pfad",
+    checksum: "Inhalts-Prüfsumme",
+    notation: "Methode / Notation",
+    notationLead:
+      "Der Formalismus, ausgeschrieben: Wachstum, räumliche Autokorrelation, Skalierung und Kalibrierung. Jeder Ausdruck benennt einen Schritt, den die Software im Werkzeugkasten tatsächlich ausführt.",
+    repro: { code: "Code", data: "Daten", seed: "Seed" },
+    ticker: "Stichwort · Projekte damit",
+    plateAxis: "Achse",
+    scale: "Maßstab",
+    plate: "Tafel"
+  }
+};
+
+/* Notation strip. The expressions are the standard published forms; only the
+   labels are translated. eq uses a compact _{…} / ^{…} syntax that the
+   renderer turns into SVG sub/superscripts. */
+window.METHODS = [
+  {
+    id: "M-01",
+    tag: "reaction–diffusion",
+    eq: "∂u/∂t = D_u ∇²u − u v² + F(1 − u)",
+    name: {
+      en: "Reaction–diffusion",
+      tr: "Tepkime–difüzyon",
+      de: "Reaktions–Diffusion"
+    },
+    note: {
+      en: "Mask-aware growth of urban form over time.",
+      tr: "Kentsel formun maske duyarlı büyümesi.",
+      de: "Maskenbewusstes Wachstum urbaner Form über die Zeit."
+    }
+  },
+  {
+    id: "M-02",
+    tag: "Moran's I",
+    eq: "I = (n / S_0) · Σ_i Σ_j w_ij (x_i − x̄)(x_j − x̄) / Σ_i (x_i − x̄)²",
+    name: {
+      en: "Spatial autocorrelation",
+      tr: "Mekânsal özilişki",
+      de: "Räumliche Autokorrelation"
+    },
+    note: {
+      en: "Moran's I over a spatial weights matrix.",
+      tr: "Mekânsal ağırlık matrisi üzerinden Moran I.",
+      de: "Moran's I über eine räumliche Gewichtsmatrix."
+    }
+  },
+  {
+    id: "M-03",
+    tag: "rank–size",
+    eq: "ln N(r) = ln N_0 − α ln r",
+    name: {
+      en: "Rank–size scaling",
+      tr: "Sıra–boyut ölçeklenmesi",
+      de: "Rang–Größen-Skalierung"
+    },
+    note: {
+      en: "Tail exponent of the centre-size distribution.",
+      tr: "Merkez–boyut dağılımının kuyruk üssü.",
+      de: "Tail-Exponent der Zentren-Größenverteilung."
+    }
+  },
+  {
+    id: "M-04",
+    tag: "calibration",
+    eq: "σ̂ = √( Σ_i (y_i − ŷ_i)² / (n − 1) )",
+    name: {
+      en: "Calibration",
+      tr: "Kalibrasyon",
+      de: "Kalibrierung"
+    },
+    note: {
+      en: "Residual scale of predicted against observed density.",
+      tr: "Öngörülen ve gözlenen yoğunluğun artık ölçeği.",
+      de: "Residualskala von prognostizierter und beobachteter Dichte."
+    }
+  }
+];

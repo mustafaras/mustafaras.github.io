@@ -28,7 +28,7 @@
     document.documentElement.classList.add("js");
     try {
       var saved = localStorage.getItem("mrs-theme");
-      if (saved) document.documentElement.setAttribute("data-theme", saved);
+      if (saved && /^(light|dark|blueprint)$/.test(saved)) document.documentElement.setAttribute("data-theme", saved);
     } catch (e) {}
   })();
 </script>
@@ -406,5 +406,6 @@
 
 <script src="../assets/js/data.js" defer></script>
 <script src="../assets/js/app.js" defer></script>
+<script src="../assets/js/instrument.js" defer></script>
 </body>
 </html>

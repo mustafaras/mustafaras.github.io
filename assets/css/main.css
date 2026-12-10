@@ -1327,12 +1327,12 @@ body::after {
   align-items: start;
   padding: 1.15rem 0.5rem;
   border-bottom: 1px solid var(--rule);
-  transition: background 0.35s var(--ease), padding 0.35s var(--ease);
+  transition: background 0.35s var(--ease), transform 0.35s var(--ease);
 }
 
 .pub-row:hover {
   background: color-mix(in oklab, var(--surface) 75%, transparent);
-  padding-inline: 0.9rem;
+  transform: translateX(0.4rem);
 }
 
 .pub-year {
@@ -2020,15 +2020,17 @@ main#main { counter-reset: register; }
   position: absolute;
   left: 0;
   bottom: 0;
-  width: clamp(2.6rem, 6vw, 4.6rem);
+  width: clamp(3.4rem, 8vw, 6rem);
   height: 2px;
   border-radius: 2px;
   opacity: 0.7;
   background: linear-gradient(90deg, var(--ember), var(--violet) 55%, var(--cyan));
-  transition: width 0.6s var(--ease), opacity 0.6s var(--ease);
+  transform: scaleX(0.72);
+  transform-origin: left center;
+  transition: transform 0.6s var(--ease), opacity 0.6s var(--ease);
 }
 
-.section:hover .section-head .display::after { width: clamp(3.4rem, 8vw, 6rem); }
+.section:hover .section-head .display::after { transform: scaleX(1); }
 
 /* metrics band: hairline spectrum over the record */
 .metrics-band { position: relative; }
@@ -2268,6 +2270,766 @@ main#main { counter-reset: register; }
   .section-head::after { bottom: -0.9rem; }
 }
 
+
+/* ==========================================================================
+   Instrument layer (A/B/C/D) — measurement furniture, not decoration.
+   Every label here reads a value the page actually has.
+   ========================================================================== */
+
+/* ---------- B-1 third theme: blueprint / plotter ---------- */
+[data-theme="blueprint"] {
+  --bg: #061523;
+  --bg-soft: #08203a;
+  --surface: #0a2a45;
+  --surface-2: #0d3352;
+  --ink: #e9f3ff;
+  --ink-2: #aec9e4;
+  --ink-3: #85a4c0;
+  --rule: rgba(150, 205, 255, 0.24);
+  --rule-strong: rgba(163, 216, 255, 0.42);
+  --ember: #7fd4ff;
+  --cyan: #a7f0e2;
+  --violet: #b3c0ff;
+  --accent: #7fd4ff;
+  --accent-soft: rgba(127, 212, 255, 0.16);
+  --shadow: 0 30px 80px -40px rgba(0, 8, 20, 0.95);
+}
+
+[data-theme="blueprint"] body::before {
+  background:
+    radial-gradient(50vw 40vw at 10% 4%, rgba(127, 212, 255, 0.14), transparent 62%),
+    radial-gradient(46vw 38vw at 88% 6%, rgba(179, 192, 255, 0.1), transparent 60%),
+    radial-gradient(50vw 42vw at 68% 84%, rgba(167, 240, 226, 0.08), transparent 64%);
+  filter: blur(3px);
+}
+
+[data-theme="blueprint"] body::after {
+  opacity: 0.55;
+  background-size: 32px 32px;
+  mask-image: radial-gradient(120vw 100vh at 50% 0%, #000 20%, transparent 88%);
+  -webkit-mask-image: radial-gradient(120vw 100vh at 50% 0%, #000 20%, transparent 88%);
+}
+
+[data-theme="blueprint"] .theme-toggle {
+  color: var(--accent);
+  border-color: var(--rule-strong);
+}
+
+[data-theme="blueprint"] .card,
+[data-theme="blueprint"] .contact,
+[data-theme="blueprint"] .identity {
+  box-shadow: inset 0 0 0 1px rgba(127, 212, 255, 0.06);
+}
+
+/* ---------- T-1 / T-2: numerals and baseline rhythm ---------- */
+.card-meta,
+.metric-value,
+.pub-year,
+.fig-axis,
+.fig-svg text,
+.register,
+.palette-out,
+.plate-cap,
+.ticker-unit,
+.param-rail,
+.footer-signature,
+.error-ref,
+.hero-readout,
+.restricted-id {
+  font-variant-numeric: tabular-nums;
+}
+
+.section-head .display,
+.card-title,
+.hero h1 {
+  text-wrap: balance;
+}
+
+.section-head > p,
+.card-blurb,
+.pub-title,
+.hero-lede {
+  text-wrap: pretty;
+}
+
+/* numeric ruler labels under the plates (S-2): normalized 0–1, no invented unit */
+.fig-ruler {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+
+.fig-ruler span { position: relative; padding-top: 0.3rem; }
+.fig-ruler span::before {
+  content: "";
+  position: absolute;
+  inset-inline: 50% auto;
+  top: 0;
+  width: 1px;
+  height: 3px;
+  background: var(--rule-strong);
+}
+
+/* ---------- H-1 … H-5: hero instrument ---------- */
+.hero { isolation: isolate; }
+
+.hero-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.55;
+  mix-blend-mode: screen;
+}
+
+.hero-field.is-fallback {
+  background:
+    radial-gradient(36vw 26vw at 78% 22%, color-mix(in oklab, var(--cyan) 22%, transparent), transparent 70%),
+    radial-gradient(30vw 22vw at 22% 78%, color-mix(in oklab, var(--ember) 18%, transparent), transparent 72%);
+  opacity: 0.5;
+}
+
+.hero-instrument {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  color: var(--ink-3);
+}
+
+/* corner crop marks (H-1) */
+.hero-instrument .hi-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--rule-strong);
+  opacity: 0.75;
+}
+
+.hero-instrument .hi-corner.tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.hero-instrument .hi-corner.tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+.hero-instrument .hi-corner.bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+.hero-instrument .hi-corner.br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+
+/* edge ticks: one per 1/24 of the frame */
+.hero-instrument .hi-ticks {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(90deg, var(--rule-strong) 0 1px, transparent 1px calc(100% / 24)),
+    repeating-linear-gradient(0deg, var(--rule-strong) 0 1px, transparent 1px calc(100% / 12));
+  background-size: 100% 4px, 4px 100%;
+  background-position: top left, top left;
+  background-repeat: repeat-x, repeat-y;
+  opacity: 0.35;
+  mask-image: linear-gradient(90deg, #000, transparent 12%, transparent 88%, #000);
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent 12%, transparent 88%, #000);
+}
+
+/* aperture vignette + scan lines (H-4) */
+.hero-instrument .hi-aperture {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 4px),
+    radial-gradient(72% 60% at 50% 45%, transparent 42%, rgba(0, 0, 0, 0.34) 100%);
+}
+
+[data-theme="light"] .hero-instrument .hi-aperture {
+  background:
+    repeating-linear-gradient(0deg, rgba(20, 19, 15, 0.02) 0 1px, transparent 1px 4px),
+    radial-gradient(72% 60% at 50% 45%, transparent 46%, rgba(20, 19, 15, 0.08) 100%);
+}
+
+/* crosshair follows the pointer inside the hero (H-3) */
+.hero-instrument .hi-cross {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.2s var(--ease);
+}
+
+.hero-instrument .hi-cross::before,
+.hero-instrument .hi-cross::after {
+  content: "";
+  position: absolute;
+  background: color-mix(in oklab, var(--accent) 55%, transparent);
+}
+
+.hero-instrument .hi-cross::before { left: var(--cx, 50%); top: 0; bottom: 0; width: 1px; }
+.hero-instrument .hi-cross::after { top: var(--cy, 50%); left: 0; right: 0; height: 1px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .hero.is-tracking .hero-instrument .hi-cross { opacity: 0.7; }
+}
+
+/* live readout column (H-2) */
+.hero-readout {
+  position: absolute;
+  right: 0;
+  bottom: 0.4rem;
+  z-index: 2;
+  display: grid;
+  gap: 0.22rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--bg-soft) 88%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  min-width: 12.5rem;
+}
+
+.hero-readout .ro-row { display: flex; justify-content: space-between; gap: 0.9rem; }
+.hero-readout .ro-val { color: var(--ink); }
+.hero-readout .ro-key { color: var(--ink-3); }
+.hero-readout .ro-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}
+
+/* grid fade with scroll (H-5) */
+body.grid-fading::after {
+  opacity: calc(0.35 - var(--grid-fade, 0) * 0.28);
+}
+
+[data-theme="blueprint"] body.grid-fading::after {
+  opacity: calc(0.55 - var(--grid-fade, 0) * 0.4);
+}
+
+/* ---------- T-4: register line above every section head ---------- */
+.register {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.7rem;
+  margin-bottom: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.register::before {
+  content: "";
+  width: 1.5rem;
+  height: 1px;
+  background: var(--rule-strong);
+}
+
+.register .rg-id { color: var(--accent); }
+.register .rg-sep { opacity: 0.45; }
+
+/* ---------- S-1 / S-3: plate scale bar and parameter stamp ---------- */
+.card-figure { position: relative; }
+
+.plate-scale {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.plate-scale .ps-bar {
+  position: relative;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 4px;
+  border-left: 1px solid var(--ink-3);
+  border-right: 1px solid var(--ink-3);
+  border-bottom: 1px solid var(--ink-3);
+}
+
+.plate-scale .ps-bar::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 2px;
+  background: var(--ink-3);
+}
+
+.section-param {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.rg-sym { text-transform: none; letter-spacing: 0.04em; }
+.ticker-unit .tk-sym,
+.ticker-item .tk-sym,
+.sig-hex { text-transform: none; letter-spacing: 0.06em; }
+.param-rail i { font-style: normal; text-transform: none; }
+
+/* case-sensitive axis variables: never let a locale uppercase them */
+.fig-svg text,
+.card-figure svg text { text-transform: none; }
+.section-param .sp-sigma { color: var(--ink-2); }
+.section-param .sp-sep { opacity: 0.4; }
+
+/* B-3: spectrum accent as a hairline data line */
+.section-head::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -2px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--ember), var(--violet), var(--cyan));
+  opacity: 0.5;
+  mask-image: linear-gradient(90deg, #000, #000 34%, transparent 92%);
+  -webkit-mask-image: linear-gradient(90deg, #000, #000 34%, transparent 92%);
+}
+
+/* ---------- C-2 / C-4: plate corners, axis names, grain ---------- */
+.plate-mark {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.55rem;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  opacity: 0.6;
+  background:
+    linear-gradient(var(--rule-strong), var(--rule-strong)) center / 9px 1px no-repeat,
+    linear-gradient(var(--rule-strong), var(--rule-strong)) center / 1px 9px no-repeat;
+}
+
+.fig-axis {
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  fill: var(--ink-3);
+  opacity: 0.72;
+}
+
+.card-art > .pgrain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.11;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* ---------- C-1 / C-5: honest schematic labels ---------- */
+.card-fig-cap .cap-text::before { content: none; }
+
+.card-fig-cap .cap-metric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+/* M-1: draw the figure lines once, when they first become visible */
+.fig-line,
+.fig-fit,
+.fig-series {
+  stroke-dasharray: var(--dash, 620);
+  stroke-dashoffset: var(--dash, 620);
+}
+
+.is-drawn .fig-line,
+.is-drawn .fig-fit,
+.is-drawn .fig-series {
+  animation: plate-draw 1.1s var(--ease) forwards;
+}
+
+@keyframes plate-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- I-4: reproducibility badges ---------- */
+.repro-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.repro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.repro::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border: 1px solid currentColor;
+  background: color-mix(in oklab, currentColor 30%, transparent);
+}
+
+/* ---------- drawer plate caption ---------- */
+.plate-cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 0.8rem;
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ---------- T-3 / I-2: footnote refs, DOI records, BibTeX ---------- */
+.fn-ref {
+  margin-left: 0.22rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.fn-ref a { text-decoration: none; }
+.fn-ref a:hover { text-decoration: underline; }
+
+.fn-list {
+  margin: clamp(1rem, 2vw, 1.4rem) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fn;
+  border-top: 1px solid var(--rule);
+}
+
+.fn-item {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  counter-increment: fn;
+}
+
+.fn-item::before {
+  content: counter(fn) ".";
+  min-width: 1.1rem;
+  color: var(--accent);
+}
+
+.fn-doi { color: var(--ink-2); }
+
+.fn-leader {
+  flex: 1 1 2rem;
+  min-width: 1.5rem;
+  height: 1px;
+  align-self: center;
+  background-image: radial-gradient(circle, var(--ink-3) 0.7px, transparent 0.8px);
+  background-size: 5px 1px;
+  background-repeat: repeat-x;
+  opacity: 0.6;
+}
+
+.fn-src { color: var(--ink-3); }
+
+.bib-btn {
+  margin-left: auto;
+  padding: 0.16rem 0.42rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.bib-btn:hover,
+.bib-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+.fn-back {
+  color: var(--ink-3);
+  text-decoration: none;
+  font-size: 0.62rem;
+}
+
+.fn-back:hover { color: var(--accent); }
+
+/* ---------- R-1: restricted rows, redaction and stamp ---------- */
+.redact {
+  display: inline-block;
+  margin-top: 0.3rem;
+  color: var(--ink-3);
+  opacity: 0.5;
+  letter-spacing: 0.16em;
+  font-size: 0.62rem;
+  user-select: none;
+}
+
+.restricted-stamp {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.08rem 0.3rem;
+  border: 1px solid color-mix(in oklab, var(--ember) 55%, transparent);
+  border-radius: 2px;
+  color: color-mix(in oklab, var(--ember) 85%, var(--ink));
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* ---------- D-2: palette output lines ---------- */
+.palette-text { display: grid; gap: 0.1rem; min-width: 0; }
+
+.palette-out {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.palette-item.is-active .palette-out { color: color-mix(in oklab, var(--accent) 70%, var(--ink-2)); }
+
+/* ---------- M-4: ticker with real unit labels ---------- */
+.ticker-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.ticker-unit {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--accent) 60%, var(--ink-3));
+}
+
+/* ---------- I-1: notation strip ---------- */
+.notation {
+  margin-top: clamp(1.4rem, 3vw, 2.2rem);
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.notation-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.notation-lead {
+  max-width: 68ch;
+  margin-bottom: 0.9rem;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  line-height: 1.7;
+}
+
+.notation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.eq-card {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--surface) 60%, transparent);
+}
+
+.eq-card .eq-id {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.eq-card .eq-name {
+  margin: 0.15rem 0 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.eq {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.75;
+  color: var(--ink);
+  overflow-x: auto;
+  padding-bottom: 0.1rem;
+}
+
+.eq i { font-style: italic; color: var(--ink-2); }
+.eq sub, .eq sup { font-size: 0.66em; }
+.eq .eq-note { display: block; margin-top: 0.35rem; color: var(--ink-3); font-size: 0.6rem; }
+
+/* ---------- M-3: scroll parameter rail ---------- */
+.param-rail {
+  position: fixed;
+  right: 0.55rem;
+  top: 50%;
+  z-index: 30;
+  display: grid;
+  gap: 0.55rem;
+  justify-items: end;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.param-rail .pr-track {
+  width: 1px;
+  height: 34vh;
+  background: var(--rule);
+  position: relative;
+}
+
+.param-rail .pr-thumb {
+  position: absolute;
+  left: -1px;
+  width: 3px;
+  background: var(--accent);
+  height: 12%;
+  top: 0;
+}
+
+/* ---------- B-2: topo contours ---------- */
+.topo {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(340px, 42vw);
+  height: auto;
+  pointer-events: none;
+  opacity: 0.22;
+  color: var(--ink-3);
+}
+
+.topo path { fill: none; stroke: currentColor; stroke-width: 0.75; }
+
+/* ---------- D-1: 404 measurement-error panel ---------- */
+.error-instrument {
+  display: grid;
+  gap: 0.3rem;
+  margin: 1.4rem 0 1.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--ember);
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--surface) 55%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  text-align: left;
+}
+
+.error-ref { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.error-ref .er-val { color: var(--ink); letter-spacing: 0.04em; text-transform: none; }
+
+/* ---------- D-3: footer measurement signature ---------- */
+.footer-signature {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin-top: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  opacity: 0.8;
+}
+
+/* ---------- M-2: counters do not jitter the layout ---------- */
+.metric-value { font-variant-numeric: tabular-nums; }
+
+/* ---------- responsive: instrument furniture off at phone width ---------- */
+@media (max-width: 900px) {
+  .param-rail { display: none; }
+  .topo { width: min(240px, 52vw); }
+}
+
+@media (max-width: 620px) {
+  .register { font-size: 0.52rem; letter-spacing: 0.12em; gap: 0.35rem 0.5rem; }
+  .hero-readout {
+    position: static;
+    margin-top: 1.1rem;
+    min-width: 0;
+    font-size: 0.52rem;
+  }
+  .hero-instrument .hi-ticks { opacity: 0.22; }
+  .topo { display: none; }
+  .plate-scale { font-size: 0.48rem; }
+  .fn-item { gap: 0.3rem 0.45rem; }
+  .fn-leader { display: none; }
+  .bib-btn { margin-left: 0; }
+  .notation-grid { grid-template-columns: minmax(0, 1fr); }
+  .error-instrument { font-size: 0.54rem; }
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2282,6 +3044,13 @@ main#main { counter-reset: register; }
   .js .reveal { opacity: 1; transform: none; }
   .marquee-track { animation: none; }
   body::before { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-field { display: none; }
+  .fig-line, .fig-fit, .fig-series { stroke-dashoffset: 0; animation: none !important; }
+  .hero.is-tracking .hero-instrument .hi-cross { opacity: 0; }
+  .is-drawn .fig-line, .is-drawn .fig-fit, .is-drawn .fig-series { animation: none !important; }
 }
 
 /* ---------- print ---------- */
@@ -2300,8 +3069,109 @@ main#main { counter-reset: register; }
   .drawer,
   .palette { display: none !important; }
 
+  .hero-field,
+  .hero-instrument,
+  .hero-field ~ .topo,
+  .topo,
+  .param-rail,
+  .px-read,
+  .pgrain,
+  .plate-scale,
+  .card-art svg,
+  .footer-signature { display: none !important; }
+
   body { background: #fff; color: #000; }
   .card, .contact, .identity, .toolbox { break-inside: avoid; border-color: #ccc; }
   .js .reveal { opacity: 1; transform: none; }
   a { text-decoration: underline; }
 }
+
+/* ---------- instrument.js companions ---------- */
+.plate-scale .ps-sep { opacity: 0.35; }
+
+.hero-readout .ro-head {
+  letter-spacing: 0.18em;
+  color: var(--ink-3);
+  font-size: 0.5rem;
+  margin-bottom: 0.1rem;
+}
+
+.px-read {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+}
+
+.card-art.is-probing .px-read { opacity: 1; }
+
+.px-read .px-dot {
+  position: absolute;
+  left: var(--px, 50%);
+  top: var(--py, 50%);
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+}
+
+.px-read::before,
+.px-read::after {
+  content: "";
+  position: absolute;
+  background: color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+.px-read::before { left: var(--px, 50%); top: 0; bottom: 0; width: 1px; }
+.px-read::after { top: var(--py, 50%); left: 0; right: 0; height: 1px; }
+
+.px-read .px-num {
+  position: absolute;
+  left: calc(var(--px, 50%) + 10px);
+  top: calc(var(--py, 50%) + 7px);
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+  letter-spacing: 0.08em;
+  color: color-mix(in oklab, var(--accent) 70%, var(--ink));
+  white-space: nowrap;
+}
+
+.eq-head .eq-tag {
+  text-transform: none;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.eq-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.eq-sub {
+  margin-top: 0.45rem;
+  font-size: 0.68rem;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+@media (max-width: 900px) {
+  .px-read .px-num { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-read { transition: none; }
+}
+
+/* the portrait halo bleeds 13% past its plate; clip it at the hero edge so it
+   never extends the document's scrollable width */
+.hero { overflow-x: clip; }

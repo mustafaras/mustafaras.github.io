@@ -25,10 +25,12 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   └── work.html           # DE archive
 ├── 404.html                # custom not-found page (one root file, language picked from the path)
 ├── assets/
-│   ├── css/main.css        # design system, layout, themes, responsive, print
+│   ├── css/main.css        # design system, layout, themes, instrument layer, responsive, print
 │   ├── js/data.js          # ← ALL CONTENT LIVES HERE (all three languages)
 │   ├── js/app.js           # rendering, palette, drawer, filters, theme, language switch
+│   ├── js/instrument.js    # measurement layer: hero rig, plates, ticker, counters, 404 panel
 │   └── img/avatar.jpg      # portrait
+├── .gitignore              # keeps test artefacts (`.playwright-mcp/`) out of the repo
 ├── .nojekyll               # serve files as-is (skip Jekyll)
 └── README.md
 ```
@@ -156,6 +158,82 @@ from the hero, the publications panel, the contact block and the footer. When a 
 added to ORCID, add a matching row to `PUBLICATIONS` here — the ORCID record remains the
 canonical list, this page is the readable view of it.
 
+## Implemented items
+
+Everything below is live on all three languages and both page types. Item ids are kept so a later
+round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst" means
+`assets/js/instrument.js`, "app" means `assets/js/app.js`.
+
+### A · Instrument layer
+
+| Id | Item | Where |
+| -- | ---- | ----- |
+| H-1 | Corner crop marks + edge axis ticks on the hero frame | `inst: heroInstrument()` (`.hero-instrument`, `.hi-crop`, `.hi-ticks`) |
+| H-2 | Live column: Ankara clock (`Intl`, `Europe/Istanbul`), coordinates, ORCID check digit | `inst: heroInstrument()`; digit is **computed** (`app: orcidCheck()`, ISO 7064 MOD 11‑2) from `SITE.orcid` |
+| H-3 | Crosshair cursor + live x/y read-out | `inst: heroInstrument()` (`.hero-crosshair`), gated by `(hover:hover) and (pointer:fine)`, off under reduced‑motion |
+| H-4 | Aperture vignette + fine scan lines | CSS `.hero-field`, `.hero::after` — hairline gradients only, no image |
+| H-5 | Fine cartesian grid that fades with scroll | CSS `body::after` + `inst: scrollFurniture()` (`body.grid-fading`, rAF + throttled) |
+| T-1 | Tabular numerals + small‑caps section ids | CSS `.register`, `.rg-id`, `font-variant-numeric: tabular-nums` |
+| T-4 | Register line `id · date · unit` above each section | `inst: registerLine()`; the date is the file's real `document.lastModified`, the counts are the live array lengths |
+| S-1 | `Fig. 01` numbering + scale bar under the caption | `app: figureFor()` (`.card-fig-no` uses `INSTRUMENT.<lang>.figLabel`), `inst: plateScales()` |
+| S-2 | Numeric ruler labels on a normalised 0–1 scale | `inst: plateScales()` — `0 · 0.5 · 1`, no invented units |
+| S-3 | `σ` residue stamp + sub-section parameters (`n`, `Δt`, `α`) | `inst: sectionMeta()`, `METHODS` in `data.js` |
+| B-3 | Spectrum accents as hairline data lines | CSS `.section-head .display::after` (transform-animated, no layout thrash) |
+| R-1 | Redaction bar `████` + `RESTRICTED` stamp on restricted rows | CSS `.redact`, `.restricted-stamp`; rows still come from `window.RESTRICTED` (no names, links, DOIs or numbers) |
+| D-1 | 404 "measurement error" panel: code, path, reference | static panel in `404.html` (`ERR 404 · PATH_NOT_MEASURED`) + `inst: errorPanel()` |
+| D-2 | Mono command output lines in the palette | `app: palette()` (`out` token → `.palette-out`), e.g. `› run --section=work` |
+| D-3 | Footer measurement signature / content checksum | `inst: signature()` — FNV‑1a over the visible text, plus `last computed` from `document.lastModified` |
+
+### B · Lab-grade
+
+| Id | Item | Where |
+| -- | ---- | ----- |
+| C-1 | Deterministic sparkline per card, seeded from the project id | `app: figureFor()` / `axes()` — labelled *schematic · generative signature*, never passed off as data |
+| C-2 | Plate corner marks, plate caption, `log r` / `log N` axis labels | `app: projectCard()` (`.plate-mark`), `axes()` (`.fig-axis`), drawer `.plate-cap` |
+| C-3 | Crosshair + normalised read-out on hover | `inst: plateCursor()` (`.px-read`), same hover/fine-pointer gate |
+| C-4 | Static grain texture | `inst: grain()` — inline `feTurbulence`, very low opacity |
+| M-1 | `stroke-dashoffset` draw animation, once, on visibility | `inst: drawOnce()`, disabled under reduced‑motion |
+| M-2 | Counters that count to the real totals (16, 11, 6, 4 …) | `inst: counters()` over `.metric-value[data-count]` |
+| M-4 | Ticker with unit labels instead of a marquee | `inst: ticker()` — keywords + real units (`n = 6`, `2026-12-10`) |
+| I-3 | "last computed" stamp | `inst: STAMP` from `document.lastModified`, never a hard-coded date |
+| I-4 | Reproducibility badges (code / data / seed) | `app: projectCard()` (`.repro-row`), only for links that actually exist |
+| B-2 | Static topographic contour lines | `inst: topo()` (`aria-hidden` SVG) |
+
+### C · Editorial scientific
+
+| Id | Item | Where |
+| -- | ---- | ----- |
+| T-2 | Baseline rhythm + optical alignment | CSS body/heading scale, `text-wrap: balance` / `pretty` |
+| T-3 | Footnote superscripts + leader-dot reference rows, real DOIs only | `app: renderJournals()` (`.fn-ref`, `.fn-list`) |
+| I-1 | Methods/notation strip with the actual equations | `window.METHODS` in `data.js` + `inst: notation()`, `eq()` — inline SVG, no KaTeX |
+| I-2 | DOI/ORCID chips + BibTeX copy | `app: bibtexFor()`, `.bib-btn`, toast uses `INSTRUMENT.<lang>.bibtexCopied`; every field comes from `PUBLICATIONS` |
+| M-3 | Scroll-driven parameter read-out (`t`, `Δ`) | `inst: scrollFurniture()` (`.param-rail`) — values are the real scroll ratio |
+| B-1 | Third theme: blueprint/plotter | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → blueprint, stored in `localStorage` |
+
+### D · Experimental
+
+| Id | Item | Where |
+| -- | ---- | ----- |
+| B-4 | WebGL curl-noise hero field, no library | `inst: heroField()` — inline shader, `prefers-reduced-motion`, DPR cap, `deviceMemory` gate, tab-visibility pause; `.is-fallback` gradient when WebGL is unavailable |
+| C-5 | No invented charts | `app: figureFor()` always emits the schematic plate and says so in the caption and `aria-label` |
+| H-3 | Crosshair cursor | see A · H-3 |
+
+### Honesty rules (keep them when editing)
+
+- Every number that is rendered is either a real array length, a real date from
+  `document.lastModified`, a computed check digit, or the scroll ratio. There are no placeholder
+  years, invented metrics or fake measurement units.
+- Card artwork is a *seeded schematic*, not data. The caption, the `aria-label` and `C-5` all say
+  so; do not relabel it as a chart.
+- `window.RESTRICTED` stays anonymous (see [Restricted work](#restricted-work)).
+
+### Budget
+
+Measured against the previous round: CSS `+20.9 KB`, JS `+34.7 KB` (`instrument.js` 23.5 KB new
+plus `app.js`/`data.js` edits), HTML `+1.9 KB` — **+58.9 KB raw, +16.6 KB over the wire** with gzip,
+which is what GitHub Pages serves. No libraries, no fonts, no images were added; `instrument.js` is a
+single `defer` script and every generated surface is sized before paint (no layout shift).
+
 ## Local preview
 
 ```powershell
@@ -231,9 +309,14 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
-- **Measurement layer**: each section carries a mono register stamp (`σ` + ordinal), a ruler strip
-  of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements only,
-  no images, no extra markup, no layout shift at 390 px.
+- **Themes**: three cycles — light (warm paper), dark (near-black) and blueprint (dark navy with
+  plotter grid). Stored in `localStorage` under `mrs-theme`; a tiny inline `<head>` script applies
+  it before paint so there is no flash.
+- **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler
+  strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
+  only, no images, no extra markup, no layout shift at 390 px. The hero rig (crop marks, ticks,
+  crosshair, WebGL field) is decorative and `pointer-events: none`; it is off under
+  `prefers-reduced-motion`, on touch-only devices and when WebGL is unavailable.
 - **Turkish copy**: academic register, consistent terminology (urban complexity → *kentsel
   karmaşıklık*, figure plate → *figür plakası*, space syntax → *mekân dizimi*, agentic AI →
   *etmen tabanlı YZ*). Proper nouns (ORCID, DOI, journal titles, AESOP, MONACO, Ankara) are

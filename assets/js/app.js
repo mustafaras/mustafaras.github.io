@@ -73,6 +73,18 @@
 
   const categoryLabel = (category) => pick(CATEGORY_LABELS[category]) || category;
 
+  /* ISO 7064 MOD 11-2 over the first fifteen digits of an ORCID. The check
+     digit is derived, never typed in, so the displayed reading stays truthful. */
+  function orcidCheck(orcid) {
+    const digits = String(orcid == null ? "" : orcid).replace(/\D/g, "").slice(0, 15);
+    if (digits.length !== 15) return "";
+    let total = 0;
+    for (let i = 0; i < 15; i += 1) total = (total + Number(digits.charAt(i))) * 2;
+    const remainder = total % 11;
+    const check = (12 - remainder) % 11;
+    return check === 10 ? "X" : String(check);
+  }
+
   /* ---------- deterministic generative art ---------- */
   function seedFrom(text) {
     let h = 2166136261;
@@ -99,10 +111,18 @@
   const PX = (t) => PLOT.x + t * PLOT.w;
   const PY = (t) => PLOT.y + (1 - t) * PLOT.h;
 
-  function axes(parts, xLabels, yLabels) {
+  function axes(parts, xLabels, yLabels, names) {
     parts.push(
       `<rect class="fig-frame" x="${PLOT.x}" y="${PLOT.y}" width="${PLOT.w}" height="${PLOT.h}"/>`
     );
+    if (names) {
+      parts.push(`<text class="fig-axis" x="${PLOT.x}" y="${PLOT.y - 6}">${esc(names[1])}</text>`);
+      parts.push(
+        `<text class="fig-axis" x="${PLOT.x + PLOT.w}" y="${PLOT.y + PLOT.h + 24}" text-anchor="end">${esc(
+          names[0]
+        )}</text>`
+      );
+    }
     xLabels.forEach((label, i) => {
       const t = xLabels.length > 1 ? i / (xLabels.length - 1) : 0;
       const x = PX(t);
@@ -119,14 +139,9 @@
     });
   }
 
-  const annotate = (parts, label, value, tone) =>
-    parts.push(
-      `<text class="fig-annot${tone ? " fig-annot--" + tone : ""}" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 11}">${label}<tspan class="fig-annot-val"> ${value}</tspan></text>`
-    );
-
   function figLogLog(rnd) {
     const parts = [];
-    axes(parts, ["10⁰", "10¹", "10²", "10³"], ["10⁻⁴", "10⁻²", "10⁰"]);
+    axes(parts, ["10⁰", "10¹", "10²", "10³"], ["10⁻⁴", "10⁻²", "10⁰"], ["log r", "log N"]);
     const alpha = 1.32 + rnd() * 0.78;
     const r2 = 0.9 + rnd() * 0.08;
     const n = 480 + Math.floor(rnd() * 9200);
@@ -153,10 +168,6 @@
       );
     }
 
-    annotate(parts, "α", alpha.toFixed(2));
-    parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">R² ${r2.toFixed(2)}</text>`
-    );
 
     return {
       kind: "loglog",
@@ -209,10 +220,6 @@
     parts.push(
       `<line class="fig-scale" x1="${PLOT.x + 9}" y1="${PLOT.y + PLOT.h - 7}" x2="${PLOT.x + 47}" y2="${PLOT.y + PLOT.h - 7}"/>`
     );
-    parts.push(
-      `<text class="fig-sub" x="${PLOT.x + 9}" y="${PLOT.y + PLOT.h - 11}">${esc(pick({ en: "2 km", tr: "2 km", de: "2 km" }))}</text>`
-    );
-    annotate(parts, "Δt", pick({ en: "+10 yr", tr: "+10 yıl", de: "+10 a" }));
 
     const cells = fmtNumber(cols * rows);
     return {
@@ -226,7 +233,7 @@
 
   function figRankSize(rnd) {
     const parts = [];
-    axes(parts, ["1", "10²", "10⁴", "10⁶"], ["10⁰", "10²", "10⁴"]);
+    axes(parts, ["1", "10²", "10⁴", "10⁶"], ["10⁰", "10²", "10⁴"], ["log r", "log N"]);
     const q = 0.92 + rnd() * 0.42;
     const n = 180 + Math.floor(rnd() * 1600);
     const steps = 44;
@@ -245,10 +252,6 @@
     for (let i = 0; i < pts.length; i += 5) {
       parts.push(`<circle class="fig-pt" cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="1.5"/>`);
     }
-    annotate(parts, "q", q.toFixed(2));
-    parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">${esc(pick({ en: "cities", tr: "kent", de: "Städte" }))} ${n}</text>`
-    );
     return {
       kind: "ranksize",
       vars: { q: q.toFixed(2), n },
@@ -298,10 +301,6 @@
       );
     });
     const mean = (edges.length * 2) / nodes.length;
-    annotate(parts, "k̄", mean.toFixed(2));
-    parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">${esc(pick({ en: "nodes", tr: "düğüm", de: "Knoten" }))} ${fmtNumber(count)}</text>`
-    );
     return {
       kind: "graph",
       vars: { mean: mean.toFixed(2), count: fmtNumber(count) },
@@ -313,7 +312,7 @@
 
   function figSpectrum(rnd) {
     const parts = [];
-    axes(parts, ["0", "0.25", "0.50", "0.75", "1"], ["0", "0.5", "1"]);
+    axes(parts, ["0", "0.25", "0.50", "0.75", "1"], ["0", "0.5", "1"], ["x", "y"]);
     const bars = 52;
     const peak = 0.2 + rnd() * 0.55;
     const width = PLOT.w / bars;
@@ -336,7 +335,6 @@
     parts.push(
       `<line class="fig-marker" x1="${PX(peak).toFixed(1)}" y1="${PLOT.y}" x2="${PX(peak).toFixed(1)}" y2="${PLOT.y + PLOT.h}"/>`
     );
-    annotate(parts, "f*", peak.toFixed(2));
     return {
       kind: "spectrum",
       vars: { peak: peak.toFixed(2), bands: fmtNumber(bars) },
@@ -348,7 +346,7 @@
 
   function figScatter(rnd) {
     const parts = [];
-    axes(parts, ["0", "0.25", "0.50", "0.75", "1"], ["0", "0.5", "1"]);
+    axes(parts, ["0", "0.25", "0.50", "0.75", "1"], ["0", "0.5", "1"], ["x", "y"]);
     const r = 0.72 + rnd() * 0.22;
     const n = 240 + Math.floor(rnd() * 2600);
     const band = [];
@@ -371,10 +369,6 @@
         `<circle class="fig-pt" cx="${PX(t).toFixed(1)}" cy="${PY(Math.max(0.02, Math.min(0.98, y))).toFixed(1)}" r="${(0.9 + rnd() * 1.1).toFixed(1)}"/>`
       );
     }
-    annotate(parts, "r", r.toFixed(2));
-    parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">n ${fmtNumber(n)}</text>`
-    );
     return {
       kind: "scatter",
       vars: { r: r.toFixed(2), n: fmtNumber(n) },
@@ -416,13 +410,22 @@
     const kind = options.find((k) => !FIG_USED.has(k)) || seeded;
     FIG_USED.add(kind);
     const fig = (FIGS[kind] || FIGS.loglog)(rnd);
-    const copy = (STRINGS.figures && STRINGS.figures[fig.kind]) || {};
+    const body = fig.parts.join("");
+    // Honest plate label: the drawing is a seeded schematic, so the caption says
+    // so and the metric reports the generator's own seed and mark count — the
+    // only two numbers this artwork actually has.
+    const seed = seedFrom(key) >>> 0;
+    const marks = (body.match(/class="fig-(?:pt|bar|cell|node|marker|edge|series)\b/g) || []).length;
     const out = {
-      svg: `<svg class="fig-svg" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${fig.parts.join(
-        ""
-      )}</svg>`,
-      caption: copy.caption || fig.caption,
-      metric: fill(copy.metric || fig.metric, fig.vars),
+      svg: `<svg class="fig-svg" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>`,
+      caption: inst("schematic", "schematic · generative signature"),
+      metric: `${inst("seed", "seed")} 0x${seed.toString(16).padStart(8, "0")} · ${marks} ${inst(
+        "marks",
+        "marks"
+      )}`,
+      seed: seed,
+      marks: marks,
+      kind: kind,
       vars: fig.vars
     };
     FIG_CACHE.set(key, out);
@@ -458,6 +461,7 @@
             <span class="cap-text">${esc(fig.caption)}</span>
             <span class="cap-metric">${esc(fig.metric)}</span>
           </figcaption>
+          <span class="plate-mark" aria-hidden="true"></span>
         </figure>
         <div class="card-body">
           <p class="card-meta"><span class="cat">${esc(categoryLabel(project.category))}</span><span>·</span><span>${esc(project.year)}</span><span class="card-plate">P–${plate}</span></p>
@@ -471,6 +475,10 @@
             ${cite}
             ${demo}
           </div>
+          <p class="repro-row" aria-label="${esc(tr("repro", "Reproducibility"))}">
+            <span class="repro">${esc(inst("repro").code || "code")}</span>
+            <span class="repro">${esc(inst("repro").seed || "seed")}</span>
+          </p>
         </div>
       </article>`;
   }
@@ -522,23 +530,64 @@
     ).join("");
   }
 
+  const DOI_PREFIX = /^https?:\/\/(dx\.)?doi\.org\//;
+
+  /* BibTeX is assembled only from fields the record already carries: title,
+     year, venue, DOI and the site owner from SITE. No field is invented. */
+  function bibtexFor(pub, n) {
+    const title = pick(pub.title);
+    const surname = String(SITE.name).trim().split(/\s+/).pop();
+    const given = String(SITE.name).trim().split(/\s+/).slice(0, -1).join(" ");
+    const slug = normalize(title)
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .split("-")
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("");
+    const key = `${normalize(surname)}${pub.year}${slug || n}`;
+    const doi = String(pub.doi || "").replace(DOI_PREFIX, "");
+    const clean = (v) => String(v || "").replace(/[{}]/g, "");
+    return [
+      `@article{${key},`,
+      `  author  = {${clean(surname)}, ${clean(given)}},`,
+      `  title   = {${clean(title)}},`,
+      `  year    = {${pub.year}},`,
+      `  journal = {${clean(pick(pub.venue))}},`,
+      `  doi     = {${clean(doi)}},`,
+      `  url     = {${clean(pub.doi)}}`,
+      "}"
+    ].join("\n");
+  }
+
   function renderJournals() {
     const host = $("#pub-list");
     if (!host) return;
-    host.innerHTML = PUBLICATIONS.map((pub) => {
+    const notes = [];
+    const rows = PUBLICATIONS.map((pub) => {
       const title = pick(pub.title);
       const typeKey = pub.type && typeof pub.type === "object" ? pub.type.en : pub.type;
       const typeLabel = pick(pub.type);
-      const doi = pub.doi
-        ? `<a class="pub-doi" href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${icon("quote")}${esc(
-            String(pub.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//, "doi:")
-          )}</a>`
-        : "";
+      let doi = "";
+      let ref = "";
+      if (pub.doi) {
+        const n = notes.length + 1;
+        const doiText = String(pub.doi).replace(DOI_PREFIX, "doi:");
+        doi = `<a class="pub-doi" href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${icon("quote")}${esc(
+          doiText
+        )}</a>`;
+        ref = `<sup class="fn-ref"><a href="#fn-${n}" id="fnref-${n}">${n}</a></sup>`;
+        notes.push({ n, doiText, pub });
+      }
       return `
         <div class="pub-row">
           <span class="pub-year">${esc(pub.year)}</span>
           <div>
-            <p class="pub-title">${pub.doi ? `<a href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>` : esc(title)}</p>
+            <p class="pub-title">${
+              pub.doi
+                ? `<a href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`
+                : esc(title)
+            }${ref}</p>
             <p class="pub-venue"><span class="type-chip" data-type="${esc(typeKey)}">${esc(typeLabel)}</span><span>${esc(
               pick(pub.venue)
             )}</span></p>
@@ -546,6 +595,24 @@
           <div>${doi}</div>
         </div>`;
     }).join("");
+
+    const list = notes.length
+      ? `<ol class="fn-list" aria-label="${esc(tr("footnote", "DOI records"))}">${notes
+          .map(
+            ({ n, doiText, pub }) => `
+          <li id="fn-${n}" class="fn-item">
+            <span class="fn-doi">${esc(doiText)}</span>
+            <span class="fn-leader" aria-hidden="true"></span>
+            <span class="fn-src">${esc(pick(pub.venue))} · ${esc(pub.year)}</span>
+            <button class="bib-btn" type="button" data-copy="${esc(bibtexFor(pub, n))}" data-copy-label="${esc(
+              inst("bibtexCopied", "BibTeX copied")
+            )}">${esc(inst("bibtex", "BibTeX"))}</button>
+            <a class="fn-back" href="#fnref-${n}" aria-label="${esc(tr("backToRef", "Back to reference"))}">↩</a>
+          </li>`
+          )
+          .join("")}</ol>`
+      : "";
+    host.innerHTML = rows + list;
   }
 
   function renderToolbox() {
@@ -622,19 +689,34 @@
       .join("");
   }
 
-  /* ---------- theme ---------- */
+  /* ---------- theme ----------
+     Three themes, cycled light -> dark -> blueprint. The inline bootstrap in
+     each <head> applies the stored value before first paint (no FOUC); it
+     accepts the same three values. */
   const THEME_KEY = "mrs-theme";
+  const THEMES = ["light", "dark", "blueprint"];
+  const THEME_NEXT = { light: "dark", dark: "blueprint", blueprint: "light" };
+  const THEME_META = { light: "#f6f4ef", dark: "#07070a", blueprint: "#061523" };
+  const THEME_LABEL = { light: "themeToDark", dark: "themeToBlueprint", blueprint: "themeToLight" };
+
+  function inst(key, fallback) {
+    const pack = window.INSTRUMENT || {};
+    const lang = pack[LANG] || pack.en || {};
+    return lang[key] != null ? lang[key] : fallback;
+  }
+
+  function themeOf(value) {
+    return THEMES.indexOf(value) === -1 ? "dark" : value;
+  }
 
   function applyTheme(theme) {
-    const next = theme === "light" ? "light" : "dark";
+    const next = themeOf(theme);
     document.documentElement.setAttribute("data-theme", next);
     const btn = $(".theme-toggle");
     if (btn) {
-      btn.setAttribute(
-        "aria-label",
-        next === "dark" ? tr("themeLight", "Switch to light theme") : tr("themeDark", "Switch to dark theme")
-      );
-      btn.setAttribute("aria-pressed", String(next === "light"));
+      btn.setAttribute("aria-label", inst(THEME_LABEL[next], next));
+      btn.setAttribute("data-next", THEME_NEXT[next]);
+      btn.setAttribute("aria-pressed", String(next !== "dark"));
     }
     try {
       localStorage.setItem(THEME_KEY, next);
@@ -642,12 +724,12 @@
       /* storage may be unavailable */
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", next === "dark" ? "#07070a" : "#f6f4ef");
+    if (meta) meta.setAttribute("content", THEME_META[next]);
   }
 
   function initTheme() {
     $(".theme-toggle")?.addEventListener("click", () => {
-      applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light");
+      applyTheme(THEME_NEXT[themeOf(document.documentElement.getAttribute("data-theme"))]);
     });
     applyTheme(document.documentElement.getAttribute("data-theme"));
   }
@@ -805,13 +887,17 @@
     function open(id) {
       const project = PROJECTS.find((p) => p.id === id);
       if (!project) return;
+      const fig = figureFor(project);
       dialog.setAttribute("data-accent", project.accent || "ember");
       if (art) {
-        art.innerHTML = figureFor(project).svg;
+        art.innerHTML = fig.svg;
         art.style.setProperty("--accent", `var(--${project.accent || "ember"})`);
       }
       if (body) {
         body.innerHTML = `
+          <p class="plate-cap"><span>${esc(inst("plate", "Plate"))} · ${esc(fig.caption)}</span><span>${esc(
+            fig.metric
+          )}</span></p>
           <p class="card-meta"><span class="cat">${esc(categoryLabel(project.category))}</span><span>·</span><span>${esc(
             project.lang
           )}</span><span>·</span><span>${esc(project.year)}</span></p>
@@ -884,24 +970,26 @@
     const projectTotal = fill(P.archiveHint || "{n} projects", { n: fmtNumber(PROJECTS.length) });
 
     const commands = [
-      { group: "sections", label: P.top || "Top", hint: P.topHint || "home", icon: "arrow-up", run: () => go("#top") },
-      { group: "sections", label: P.focus || "Focus areas", hint: "#focus", icon: "grid", run: () => go("#focus") },
-      { group: "sections", label: P.work || "Selected work", hint: "#work", icon: "layout", run: () => go("#work") },
-      { group: "sections", label: P.papers || "Publications", hint: "#papers", icon: "quote", run: () => go("#papers") },
-      { group: "sections", label: P.stack || "Toolbox", hint: "#stack", icon: "grid", run: () => go("#stack") },
+      { group: "sections", label: P.top || "Top", hint: P.topHint || "home", icon: "arrow-up", out: "--section=top", run: () => go("#top") },
+      { group: "sections", label: P.focus || "Focus areas", hint: "#focus", icon: "grid", out: "--section=focus", run: () => go("#focus") },
+      { group: "sections", label: P.work || "Selected work", hint: "#work", icon: "layout", out: "--section=work", run: () => go("#work") },
+      { group: "sections", label: P.papers || "Publications", hint: "#papers", icon: "quote", out: "--section=papers", run: () => go("#papers") },
+      { group: "sections", label: P.stack || "Toolbox", hint: "#stack", icon: "grid", out: "--section=stack", run: () => go("#stack") },
       {
         group: "sections",
         label: P.restricted || "Restricted work",
         hint: P.restrictedHint || "#restricted",
         icon: "grid",
+        out: "--redacted",
         run: () => go("#restricted")
       },
-      { group: "sections", label: P.contact || "Contact", hint: "#contact", icon: "arrow-ur", run: () => go("#contact") },
+      { group: "sections", label: P.contact || "Contact", hint: "#contact", icon: "arrow-ur", out: "--section=contact", run: () => go("#contact") },
       {
         group: "pages",
         label: P.archive || "Work archive",
         hint: projectTotal,
         icon: "layout",
+        out: "--all --n=" + PROJECTS.length,
         run: () => (location.href = "work.html")
       },
       {
@@ -909,6 +997,7 @@
         label: P.toggleTheme || "Toggle theme",
         hint: P.toggleThemeHint || "light / dark",
         icon: "moon",
+        out: () => "--next=" + THEME_NEXT[themeOf(document.documentElement.getAttribute("data-theme"))],
         run: () => $(".theme-toggle")?.click()
       },
       {
@@ -916,6 +1005,7 @@
         label: P.copyEmail || "Copy e-mail",
         hint: SITE.email,
         icon: "copy",
+        out: "--field=e-mail",
         run: () => copyText(SITE.email, tr("emailCopied", "E-mail copied"))
       },
       {
@@ -923,6 +1013,7 @@
         label: P.openGithub || "Open GitHub",
         hint: "@" + (SITE.handle || ""),
         icon: "github",
+        out: "--host=github",
         run: () => window.open(SITE.links?.github, "_blank", "noopener")
       },
       {
@@ -930,6 +1021,7 @@
         label: P.openOrcid || "Open ORCID",
         hint: SITE.orcid,
         icon: "orcid",
+        out: () => "--check=" + orcidCheck(SITE.orcid),
         run: () => window.open(SITE.links?.orcid, "_blank", "noopener")
       }
     ];
@@ -939,6 +1031,7 @@
       label: pick(p.title),
       hint: categoryLabel(p.category),
       icon: "layout",
+      out: "--filter=" + p.category,
       run: () => {
         const trigger = document.querySelector(`[data-project-open="${p.id}"]`);
         if (trigger && $("#project-drawer")) trigger.click();
@@ -976,7 +1069,11 @@
             group = item.group;
             head = `<p class="palette-group">${esc(groupLabel(group))}</p>`;
           }
-          return `${head}<button type="button" class="palette-item" role="option" aria-selected="${index === active}" data-index="${index}">${icon(item.icon)}<span>${esc(item.label)}</span><small>${esc(item.hint || "")}</small></button>`;
+          const out = typeof item.out === "function" ? item.out() : item.out;
+          const outLine = out
+            ? `<span class="palette-out" aria-hidden="true">› ${esc(item.outName || "run")} ${esc(out)}</span>`
+            : "";
+          return `${head}<button type="button" class="palette-item" role="option" aria-selected="${index === active}" data-index="${index}">${icon(item.icon)}<span class="palette-text"><span>${esc(item.label)}</span>${outLine}</span><small>${esc(item.hint || "")}</small></button>`;
         })
         .join("");
       list.innerHTML = html;
@@ -1169,6 +1266,21 @@
   }
 
   /* ---------- boot ---------- */
+  /* The instrument layer (round 3) runs after this file and shares these. */
+  window.MRS = {
+    lang: LANG,
+    strings: STRINGS,
+    inst,
+    pick,
+    fill,
+    esc,
+    seedFrom,
+    random,
+    fmtNumber,
+    icon,
+    orcidCheck
+  };
+
   function boot() {
     renderFocus();
     renderFeatured();
