@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>This street does not exist — Mustafa Raşit Şahin</title>
+<title data-en="This street does not exist — Mustafa Raşit Şahin" data-tr="Böyle bir sokak yok — Mustafa Raşit Şahin">This street does not exist — Mustafa Raşit Şahin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#07070a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff6b35'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='19' fill='%230a0a0f' text-anchor='middle'%3Em%3C/text%3E%3C/svg%3E">
@@ -34,12 +34,12 @@
 
 <header class="site-header">
   <div class="container nav">
-    <a class="brand" href="/" aria-label="Mustafa Raşit Şahin — home">
+    <a class="brand" href="/" aria-label="Mustafa Raşit Şahin — home" data-aria-en="Mustafa Raşit Şahin — home" data-aria-tr="Mustafa Raşit Şahin — ana sayfa">
       <span class="brand-mark" aria-hidden="true">m</span>
       <span class="brand-name">Mustafa Raşit<span class="brand-dot">.</span></span>
     </a>
     <div class="nav-actions">
-      <a class="icon-btn" href="/" aria-label="Home">
+      <a class="icon-btn" href="/" aria-label="Home" data-aria-en="Home" data-aria-tr="Ana sayfa">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"></use></svg>
       </a>
     </div>
@@ -50,24 +50,47 @@
   <div class="container">
     <div class="error-page">
       <p class="error-code">404</p>
-      <h1 class="display" style="max-width:24ch;margin-inline:auto">This street does not exist.</h1>
-      <p class="lead" style="margin-inline:auto;text-align:center">
+      <h1 class="display" style="max-width:24ch;margin-inline:auto" data-en="This street does not exist." data-tr="Böyle bir sokak yok.">This street does not exist.</h1>
+      <p class="lead" style="margin-inline:auto;text-align:center"
+         data-en="The address you followed is not on this map — no parcel, no figure, no manuscript. The grid is still there, though."
+         data-tr="İzlediğiniz adres bu haritada yok — ne parsel, ne figür, ne makale. Izgara yine de yerinde.">
         The address you followed is not on this map — no parcel, no figure, no manuscript.
         The grid is still there, though.
       </p>
       <div class="hero-actions" style="justify-content:center">
-        <a class="btn btn--accent" href="/">
+        <a class="btn btn--accent" href="/" data-href-en="/" data-href-tr="/tr/">
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-ur"></use></svg>
-          Back to the front page
+          <span data-en="Back to the front page" data-tr="Ana sayfaya dön">Back to the front page</span>
         </a>
-        <a class="btn btn--ghost" href="/work.html">
+        <a class="btn btn--ghost" href="/work.html" data-href-en="/work.html" data-href-tr="/tr/work.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-city"></use></svg>
-          Browse the archive
+          <span data-en="Browse the archive" data-tr="Arşivi tara">Browse the archive</span>
         </a>
       </div>
     </div>
   </div>
 </main>
 
+<script>
+  // GitHub Pages serves this single root 404.html for every missing path, so the
+  // language is chosen from the requested path rather than from a redirect.
+  (function () {
+    var p = location.pathname;
+    if (p.indexOf("/tr/") !== 0 && p !== "/tr") return;
+    var html = document.documentElement;
+    html.setAttribute("lang", "tr");
+    document.title = document.querySelector("title").getAttribute("data-tr");
+    var i, el;
+    var text = document.querySelectorAll("[data-tr]");
+    for (i = 0; i < text.length; i++) {
+      el = text[i];
+      el.textContent = el.getAttribute("data-tr");
+    }
+    var aria = document.querySelectorAll("[data-aria-tr]");
+    for (i = 0; i < aria.length; i++) aria[i].setAttribute("aria-label", aria[i].getAttribute("data-aria-tr"));
+    var hrefs = document.querySelectorAll("[data-href-tr]");
+    for (i = 0; i < hrefs.length; i++) hrefs[i].setAttribute("href", hrefs[i].getAttribute("data-href-tr"));
+  })();
+</script>
 </body>
 </html>

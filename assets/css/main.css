@@ -443,6 +443,38 @@ body::after {
   background: var(--surface-2);
 }
 
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid var(--rule);
+  background: var(--surface-2);
+}
+
+.lang-opt {
+  display: grid;
+  place-items: center;
+  min-width: 27px;
+  height: 100%;
+  padding: 0 0.3rem;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  transition: color 0.25s var(--ease), background 0.25s var(--ease);
+}
+
+.lang-opt:hover { color: var(--ink); }
+
+.lang-opt[aria-current="page"] {
+  color: var(--bg);
+  background: var(--ink);
+}
+
 /* ---------- hero ---------- */
 .hero {
   padding-block: clamp(2.6rem, 7vw, 5.2rem) clamp(2.4rem, 5vw, 4rem);
@@ -2048,6 +2080,9 @@ dialog::backdrop {
   .search-field input { width: 100%; }
   .drawer { width: 100vw; border-left: 0; }
   .hero-role { font-size: 0.68rem; }
+  .nav-actions > a.icon-btn { display: none; }
+  .lang-switch { height: 34px; padding: 2px; }
+  .lang-opt { min-width: 23px; padding: 0 0.22rem; font-size: 0.6rem; }
   .footer-grid { justify-content: space-between; }
   .footer-social { margin-left: 0; }
 }

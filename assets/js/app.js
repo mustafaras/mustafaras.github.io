@@ -40,6 +40,33 @@
       .replace(/ö/g, "o")
       .replace(/ç/g, "c");
 
+  /* ---------- language ----------
+     The active language is declared by <html lang>. Only the visible labels are
+     translated; category keys, filter values and publication type keys stay in
+     English because they drive figure selection, URLs and CSS. */
+  const LANG = /^tr/i.test(document.documentElement.getAttribute("lang") || "en") ? "tr" : "en";
+  const STRINGS = (window.UI && (window.UI[LANG] || window.UI.en)) || {};
+  const CATEGORY_LABELS = window.CATEGORY_LABELS || {};
+  const LANG_KEY = "mrs-lang";
+
+  const pick = (value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? value[LANG] != null
+        ? value[LANG]
+        : value.en
+      : value;
+
+  const fill = (template, vars) =>
+    String(template == null ? "" : template).replace(/\{(\w+)\}/g, (match, key) =>
+      vars && vars[key] != null ? String(vars[key]) : match
+    );
+
+  const tr = (key, fallback) => (STRINGS[key] != null ? STRINGS[key] : fallback);
+
+  const fmtNumber = (value) => Number(value).toLocaleString(tr("numberLocale", "en-GB"));
+
+  const categoryLabel = (category) => pick(CATEGORY_LABELS[category]) || category;
+
   /* ---------- deterministic generative art ---------- */
   function seedFrom(text) {
     let h = 2166136261;
@@ -126,9 +153,11 @@
     );
 
     return {
+      kind: "loglog",
+      vars: { alpha: alpha.toFixed(2), n: fmtNumber(n) },
       parts,
       caption: "Log–log scaling of block perimeter",
-      metric: `α ${alpha.toFixed(2)} · n ${n.toLocaleString("en-US")}`
+      metric: `α ${alpha.toFixed(2)} · n ${fmtNumber(n)}`
     };
   }
 
@@ -175,15 +204,17 @@
       `<line class="fig-scale" x1="${PLOT.x + 9}" y1="${PLOT.y + PLOT.h - 7}" x2="${PLOT.x + 47}" y2="${PLOT.y + PLOT.h - 7}"/>`
     );
     parts.push(
-      `<text class="fig-sub" x="${PLOT.x + 9}" y="${PLOT.y + PLOT.h - 11}">2 km</text>`
+      `<text class="fig-sub" x="${PLOT.x + 9}" y="${PLOT.y + PLOT.h - 11}">${esc(pick({ en: "2 km", tr: "2 km" }))}</text>`
     );
-    annotate(parts, "Δt", "+10 yr");
+    annotate(parts, "Δt", pick({ en: "+10 yr", tr: "+10 yıl" }));
 
-    const cells = cols * rows;
+    const cells = fmtNumber(cols * rows);
     return {
+      kind: "field",
+      vars: { cells },
       parts,
       caption: "Regime field under mask-aware growth",
-      metric: `cells ${cells} · Δt +10 yr`
+      metric: `cells ${cells} · Δt ${pick({ en: "+10 yr", tr: "+10 yıl" })}`
     };
   }
 
@@ -210,12 +241,14 @@
     }
     annotate(parts, "q", q.toFixed(2));
     parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">cities ${n}</text>`
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">${esc(pick({ en: "cities", tr: "kent" }))} ${n}</text>`
     );
     return {
+      kind: "ranksize",
+      vars: { q: q.toFixed(2), n },
       parts,
       caption: "Rank–size distribution of centres",
-      metric: `q ${q.toFixed(2)} · cities ${n}`
+      metric: `q ${q.toFixed(2)} · ${pick({ en: "cities", tr: "kent" })} ${n}`
     };
   }
 
@@ -261,12 +294,14 @@
     const mean = (edges.length * 2) / nodes.length;
     annotate(parts, "k̄", mean.toFixed(2));
     parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">nodes ${count}</text>`
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">${esc(pick({ en: "nodes", tr: "düğüm" }))} ${fmtNumber(count)}</text>`
     );
     return {
+      kind: "graph",
+      vars: { mean: mean.toFixed(2), count: fmtNumber(count) },
       parts,
       caption: "Tool-call graph and degree structure",
-      metric: `k̄ ${mean.toFixed(2)} · nodes ${count}`
+      metric: `k̄ ${mean.toFixed(2)} · ${pick({ en: "nodes", tr: "düğüm" })} ${fmtNumber(count)}`
     };
   }
 
@@ -297,9 +332,11 @@
     );
     annotate(parts, "f*", peak.toFixed(2));
     return {
+      kind: "spectrum",
+      vars: { peak: peak.toFixed(2), bands: fmtNumber(bars) },
       parts,
       caption: "Spectral density of morphological form",
-      metric: `f* ${peak.toFixed(2)} · bands ${bars}`
+      metric: `f* ${peak.toFixed(2)} · ${pick({ en: "bands", tr: "bant" })} ${fmtNumber(bars)}`
     };
   }
 
@@ -330,12 +367,14 @@
     }
     annotate(parts, "r", r.toFixed(2));
     parts.push(
-      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">n ${n.toLocaleString("en-US")}</text>`
+      `<text class="fig-sub" x="${PLOT.x + PLOT.w - 3}" y="${PLOT.y + 21}" text-anchor="end">n ${fmtNumber(n)}</text>`
     );
     return {
+      kind: "scatter",
+      vars: { r: r.toFixed(2), n: fmtNumber(n) },
       parts,
       caption: "Observed against predicted density",
-      metric: `r ${r.toFixed(2)} · n ${n.toLocaleString("en-US")}`
+      metric: `r ${r.toFixed(2)} · n ${fmtNumber(n)}`
     };
   }
 
@@ -371,12 +410,14 @@
     const kind = options.find((k) => !FIG_USED.has(k)) || seeded;
     FIG_USED.add(kind);
     const fig = (FIGS[kind] || FIGS.loglog)(rnd);
+    const copy = (STRINGS.figures && STRINGS.figures[fig.kind]) || {};
     const out = {
       svg: `<svg class="fig-svg" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${fig.parts.join(
         ""
       )}</svg>`,
-      caption: fig.caption,
-      metric: fig.metric
+      caption: copy.caption || fig.caption,
+      metric: fill(copy.metric || fig.metric, fig.vars),
+      vars: fig.vars
     };
     FIG_CACHE.set(key, out);
     return out;
@@ -386,12 +427,17 @@
   function projectCard(project, index) {
     const fig = figureFor(project);
     const plate = String(index + 1).padStart(2, "0");
-    const tags = (project.tags || []).slice(0, 3).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+    const tags = (pick(project.tags) || [])
+      .slice(0, 3)
+      .map((t) => `<span class="tag">${esc(t)}</span>`)
+      .join("");
     const cite = project.cite
       ? `<a href="${esc(project.cite)}" target="_blank" rel="noopener noreferrer">${icon("quote")}DOI</a>`
       : "";
     const demo = project.demo
-      ? `<a class="live" href="${esc(project.demo)}" target="_blank" rel="noopener noreferrer">${icon("external")}Live</a>`
+      ? `<a class="live" href="${esc(project.demo)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(
+          tr("live", "Live")
+        )}</a>`
       : "";
 
     return `
@@ -399,8 +445,8 @@
         <figure class="card-figure">
           <div class="card-art" aria-hidden="true">
             ${fig.svg}
-            <span class="card-fig-no">Fig. ${plate}</span>
-            <span class="card-lang">${esc(project.lang || project.category)}</span>
+            <span class="card-fig-no">${esc(tr("figLabel", "Fig."))} ${plate}</span>
+            <span class="card-lang">${esc(project.lang || categoryLabel(project.category))}</span>
           </div>
           <figcaption class="card-fig-cap">
             <span class="cap-text">${esc(fig.caption)}</span>
@@ -408,12 +454,14 @@
           </figcaption>
         </figure>
         <div class="card-body">
-          <p class="card-meta"><span class="cat">${esc(project.category)}</span><span>·</span><span>${esc(project.year)}</span><span class="card-plate">P–${plate}</span></p>
-          <h3 class="card-title"><button type="button" data-project-open="${esc(project.id)}">${esc(project.title)}</button></h3>
-          <p class="card-blurb">${esc(project.blurb)}</p>
+          <p class="card-meta"><span class="cat">${esc(categoryLabel(project.category))}</span><span>·</span><span>${esc(project.year)}</span><span class="card-plate">P–${plate}</span></p>
+          <h3 class="card-title"><button type="button" data-project-open="${esc(project.id)}">${esc(pick(project.title))}</button></h3>
+          <p class="card-blurb">${esc(pick(project.blurb))}</p>
           <div class="tag-row">${tags}</div>
           <div class="card-links">
-            <a href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon("github")}Source</a>
+            <a href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon("github")}${esc(
+              tr("source", "Source")
+            )}</a>
             ${cite}
             ${demo}
           </div>
@@ -429,8 +477,8 @@
       (item, i) => `
       <article class="focus-card reveal" style="--delay:${i * 70}ms">
         <span class="focus-icon">${icon(item.icon || "grid")}</span>
-        <h3>${esc(item.title)}</h3>
-        <p>${esc(item.body)}</p>
+        <h3>${esc(pick(item.title))}</h3>
+        <p>${esc(pick(item.body))}</p>
       </article>`
     ).join("");
   }
@@ -455,11 +503,13 @@
       (item, i) => `
       <article class="card reveal" style="--delay:${i * 80}ms">
         <div class="card-body">
-          <p class="card-meta"><span class="cat">${esc(item.meta)}</span></p>
-          <h3 class="card-title">${esc(item.title)}</h3>
-          <p class="card-blurb" style="-webkit-line-clamp:4">${esc(item.blurb)}</p>
+          <p class="card-meta"><span class="cat">${esc(pick(item.meta))}</span></p>
+          <h3 class="card-title">${esc(pick(item.title))}</h3>
+          <p class="card-blurb" style="-webkit-line-clamp:4">${esc(pick(item.blurb))}</p>
           <div class="card-links">
-            <a href="${esc(item.link)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(item.linkLabel || "Read")}</a>
+            <a href="${esc(item.link)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(
+              pick(item.linkLabel) || tr("read", "Read")
+            )}</a>
           </div>
         </div>
       </article>`
@@ -470,6 +520,9 @@
     const host = $("#pub-list");
     if (!host) return;
     host.innerHTML = PUBLICATIONS.map((pub) => {
+      const title = pick(pub.title);
+      const typeKey = pub.type && typeof pub.type === "object" ? pub.type.en : pub.type;
+      const typeLabel = pick(pub.type);
       const doi = pub.doi
         ? `<a class="pub-doi" href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${icon("quote")}${esc(
             String(pub.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//, "doi:")
@@ -479,8 +532,10 @@
         <div class="pub-row">
           <span class="pub-year">${esc(pub.year)}</span>
           <div>
-            <p class="pub-title">${pub.doi ? `<a href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${esc(pub.title)}</a>` : esc(pub.title)}</p>
-            <p class="pub-venue"><span class="type-chip" data-type="${esc(pub.type)}">${esc(pub.type)}</span><span>${esc(pub.venue)}</span></p>
+            <p class="pub-title">${pub.doi ? `<a href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>` : esc(title)}</p>
+            <p class="pub-venue"><span class="type-chip" data-type="${esc(typeKey)}">${esc(typeLabel)}</span><span>${esc(
+              pick(pub.venue)
+            )}</span></p>
           </div>
           <div>${doi}</div>
         </div>`;
@@ -495,8 +550,8 @@
     host.innerHTML = TOOLBOX.map(
       (group) => `
       <div class="tool-card">
-        <p class="tool-label">${esc(group.label)}</p>
-        <ul class="tool-items">${group.items.map((it) => `<li>${esc(it)}</li>`).join("")}</ul>
+        <p class="tool-label">${esc(pick(group.label))}</p>
+        <ul class="tool-items">${(pick(group.items) || []).map((it) => `<li>${esc(it)}</li>`).join("")}</ul>
       </div>`
     ).join("");
   }
@@ -507,11 +562,24 @@
     const doiCount = PUBLICATIONS.filter((p) => p.doi).length;
     const years = PUBLICATIONS.map((p) => parseInt(p.year, 10)).filter((n) => Number.isFinite(n));
     const span = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : "—";
+    const m = STRINGS.metrics || {};
     const rows = [
-      { value: PUBLICATIONS.length, label: "Publications", sub: `${doiCount} with DOI` },
-      { value: PROJECTS.length, label: "Projects", sub: `${PROJECTS.filter((p) => p.featured).length} featured` },
-      { value: FOCUS.length, label: "Research threads", sub: "active programmes" },
-      { value: span, label: "Output span", sub: "years on record" }
+      {
+        value: fmtNumber(PUBLICATIONS.length),
+        label: m.publications || "Publications",
+        sub: fill(m.publicationsSub || "{n} with DOI", { n: fmtNumber(doiCount) })
+      },
+      {
+        value: fmtNumber(PROJECTS.length),
+        label: m.projects || "Projects",
+        sub: fill(m.projectsSub || "{n} featured", { n: fmtNumber(PROJECTS.filter((p) => p.featured).length) })
+      },
+      {
+        value: fmtNumber(FOCUS.length),
+        label: m.threads || "Research threads",
+        sub: m.threadsSub || "active programmes"
+      },
+      { value: span, label: m.span || "Output span", sub: m.spanSub || "years on record" }
     ];
     host.innerHTML = rows
       .map(
@@ -533,7 +601,10 @@
     document.documentElement.setAttribute("data-theme", next);
     const btn = $(".theme-toggle");
     if (btn) {
-      btn.setAttribute("aria-label", next === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      btn.setAttribute(
+        "aria-label",
+        next === "dark" ? tr("themeLight", "Switch to light theme") : tr("themeDark", "Switch to dark theme")
+      );
       btn.setAttribute("aria-pressed", String(next === "light"));
     }
     try {
@@ -646,7 +717,7 @@
     const tick = () => {
       let time;
       try {
-        time = new Intl.DateTimeFormat("en-GB", {
+        time = new Intl.DateTimeFormat(tr("locale", "en-GB"), {
           hour: "2-digit",
           minute: "2-digit",
           timeZone: "Europe/Istanbul"
@@ -676,7 +747,7 @@
   async function copyText(text, message) {
     try {
       await navigator.clipboard.writeText(text);
-      toast(message || "Copied to clipboard");
+      toast(message || tr("copied", "Copied to clipboard"));
     } catch (err) {
       toast(text);
     }
@@ -687,7 +758,10 @@
       const btn = event.target.closest?.("[data-copy]");
       if (!btn) return;
       event.preventDefault();
-      copyText(btn.getAttribute("data-copy"), btn.getAttribute("data-copy-label") || "Copied to clipboard");
+      copyText(
+        btn.getAttribute("data-copy"),
+        btn.getAttribute("data-copy-label") || tr("copied", "Copied to clipboard")
+      );
     });
   }
 
@@ -709,14 +783,32 @@
       }
       if (body) {
         body.innerHTML = `
-          <p class="card-meta"><span class="cat">${esc(project.category)}</span><span>·</span><span>${esc(project.lang)}</span><span>·</span><span>${esc(project.year)}</span></p>
-          <h2>${esc(project.title)}</h2>
-          <p>${esc(project.detail || project.blurb)}</p>
-          <div class="tag-row">${(project.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+          <p class="card-meta"><span class="cat">${esc(categoryLabel(project.category))}</span><span>·</span><span>${esc(
+            project.lang
+          )}</span><span>·</span><span>${esc(project.year)}</span></p>
+          <h2>${esc(pick(project.title))}</h2>
+          <p>${esc(pick(project.detail || project.blurb))}</p>
+          <div class="tag-row">${(pick(project.tags) || [])
+            .map((t) => `<span class="tag">${esc(t)}</span>`)
+            .join("")}</div>
           <div class="drawer-links">
-            <a class="btn btn--ghost" href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon("github")}Source code</a>
-            ${project.demo ? `<a class="btn btn--accent" href="${esc(project.demo)}" target="_blank" rel="noopener noreferrer">${icon("external")}Open live</a>` : ""}
-            ${project.cite ? `<a class="btn btn--ghost" href="${esc(project.cite)}" target="_blank" rel="noopener noreferrer">${icon("quote")}Citation</a>` : ""}
+            <a class="btn btn--ghost" href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon(
+              "github"
+            )}${esc(tr("sourceCode", "Source code"))}</a>
+            ${
+              project.demo
+                ? `<a class="btn btn--accent" href="${esc(project.demo)}" target="_blank" rel="noopener noreferrer">${icon(
+                    "external"
+                  )}${esc(tr("openLive", "Open live"))}</a>`
+                : ""
+            }
+            ${
+              project.cite
+                ? `<a class="btn btn--ghost" href="${esc(project.cite)}" target="_blank" rel="noopener noreferrer">${icon(
+                    "quote"
+                  )}${esc(tr("citation", "Citation"))}</a>`
+                : ""
+            }
           </div>
           <p class="drawer-note">${esc(project.id)}</p>`;
       }
@@ -758,24 +850,58 @@
     const list = $("#palette-list");
     if (!dialog || !input || !list) return;
 
+    const P = STRINGS.palette || {};
+    const groupLabel = (key) => P[key] || { sections: "Sections", pages: "Pages", actions: "Actions", projects: "Projects" }[key];
+    const projectTotal = fill(P.archiveHint || "{n} projects", { n: fmtNumber(PROJECTS.length) });
+
     const commands = [
-      { group: "Sections", label: "Top", hint: "home", icon: "arrow-up", run: () => go("#top") },
-      { group: "Sections", label: "Focus areas", hint: "#focus", icon: "grid", run: () => go("#focus") },
-      { group: "Sections", label: "Selected work", hint: "#work", icon: "layout", run: () => go("#work") },
-      { group: "Sections", label: "Publications", hint: "#papers", icon: "quote", run: () => go("#papers") },
-      { group: "Sections", label: "Toolbox", hint: "#stack", icon: "grid", run: () => go("#stack") },
-      { group: "Sections", label: "Contact", hint: "#contact", icon: "arrow-ur", run: () => go("#contact") },
-      { group: "Pages", label: "Work archive", hint: "16 projects", icon: "layout", run: () => (location.href = "work.html") },
-      { group: "Actions", label: "Toggle theme", hint: "light / dark", icon: "moon", run: () => $(".theme-toggle")?.click() },
-      { group: "Actions", label: "Copy e-mail", hint: SITE.email, icon: "copy", run: () => copyText(SITE.email, "E-mail copied") },
-      { group: "Actions", label: "Open GitHub", hint: "@" + (SITE.handle || ""), icon: "github", run: () => window.open(SITE.links?.github, "_blank", "noopener") },
-      { group: "Actions", label: "Open ORCID", hint: SITE.orcid, icon: "orcid", run: () => window.open(SITE.links?.orcid, "_blank", "noopener") }
+      { group: "sections", label: P.top || "Top", hint: P.topHint || "home", icon: "arrow-up", run: () => go("#top") },
+      { group: "sections", label: P.focus || "Focus areas", hint: "#focus", icon: "grid", run: () => go("#focus") },
+      { group: "sections", label: P.work || "Selected work", hint: "#work", icon: "layout", run: () => go("#work") },
+      { group: "sections", label: P.papers || "Publications", hint: "#papers", icon: "quote", run: () => go("#papers") },
+      { group: "sections", label: P.stack || "Toolbox", hint: "#stack", icon: "grid", run: () => go("#stack") },
+      { group: "sections", label: P.contact || "Contact", hint: "#contact", icon: "arrow-ur", run: () => go("#contact") },
+      {
+        group: "pages",
+        label: P.archive || "Work archive",
+        hint: projectTotal,
+        icon: "layout",
+        run: () => (location.href = "work.html")
+      },
+      {
+        group: "actions",
+        label: P.toggleTheme || "Toggle theme",
+        hint: P.toggleThemeHint || "light / dark",
+        icon: "moon",
+        run: () => $(".theme-toggle")?.click()
+      },
+      {
+        group: "actions",
+        label: P.copyEmail || "Copy e-mail",
+        hint: SITE.email,
+        icon: "copy",
+        run: () => copyText(SITE.email, tr("emailCopied", "E-mail copied"))
+      },
+      {
+        group: "actions",
+        label: P.openGithub || "Open GitHub",
+        hint: "@" + (SITE.handle || ""),
+        icon: "github",
+        run: () => window.open(SITE.links?.github, "_blank", "noopener")
+      },
+      {
+        group: "actions",
+        label: P.openOrcid || "Open ORCID",
+        hint: SITE.orcid,
+        icon: "orcid",
+        run: () => window.open(SITE.links?.orcid, "_blank", "noopener")
+      }
     ];
 
     const projectCommands = PROJECTS.map((p) => ({
-      group: "Projects",
-      label: p.title,
-      hint: p.category,
+      group: "projects",
+      label: pick(p.title),
+      hint: categoryLabel(p.category),
       icon: "layout",
       run: () => {
         const trigger = document.querySelector(`[data-project-open="${p.id}"]`);
@@ -803,7 +929,7 @@
 
     function paint() {
       if (!filtered.length) {
-        list.innerHTML = '<p class="palette-empty">Nothing matches that.</p>';
+        list.innerHTML = `<p class="palette-empty">${esc(tr("noMatch", "Nothing matches that."))}</p>`;
         return;
       }
       let group = "";
@@ -812,7 +938,7 @@
           let head = "";
           if (item.group !== group) {
             group = item.group;
-            head = `<p class="palette-group">${esc(group)}</p>`;
+            head = `<p class="palette-group">${esc(groupLabel(group))}</p>`;
           }
           return `${head}<button type="button" class="palette-item" role="option" aria-selected="${index === active}" data-index="${index}">${icon(item.icon)}<span>${esc(item.label)}</span><small>${esc(item.hint || "")}</small></button>`;
         })
@@ -910,16 +1036,20 @@
     if (search) search.value = query;
 
     const categories = ["All"].concat(
-      Array.from(new Set(PROJECTS.map((p) => p.category))).sort((a, b) => a.localeCompare(b))
+      Array.from(new Set(PROJECTS.map((p) => p.category))).sort((a, b) =>
+        categoryLabel(a).localeCompare(categoryLabel(b), tr("locale", "en-GB"))
+      )
     );
 
     if (chips) {
       chips.innerHTML = categories
         .map(
           (cat) =>
-            `<button type="button" class="chip" data-cat="${esc(cat)}" aria-pressed="${cat === category}">${esc(cat)}${
-              cat === "All" ? ` · ${PROJECTS.length}` : ` · ${PROJECTS.filter((p) => p.category === cat).length}`
-            }</button>`
+            `<button type="button" class="chip" data-cat="${esc(cat)}" aria-pressed="${cat === category}">${esc(
+              cat === "All" ? tr("all", "All") : categoryLabel(cat)
+            )} · ${fmtNumber(
+              cat === "All" ? PROJECTS.length : PROJECTS.filter((p) => p.category === cat).length
+            )}</button>`
         )
         .join("");
     }
@@ -933,7 +1063,14 @@
         if (!project) return;
         const inCat = category === "All" || project.category === category;
         const haystack = normalize(
-          [project.title, project.blurb, project.category, project.lang, project.year, (project.tags || []).join(" ")].join(" ")
+          [
+            pick(project.title),
+            pick(project.blurb),
+            categoryLabel(project.category),
+            project.lang,
+            project.year,
+            (pick(project.tags) || []).join(" ")
+          ].join(" ")
         );
         const inQuery = !q || haystack.includes(q);
         const visible = inCat && inQuery;
@@ -941,7 +1078,11 @@
         if (visible) shown += 1;
       });
 
-      if (count) count.textContent = `${shown} / ${PROJECTS.length} projects`;
+      if (count)
+        count.textContent = fill(tr("count", "{shown} / {total} projects"), {
+          shown: fmtNumber(shown),
+          total: fmtNumber(PROJECTS.length)
+        });
       if (empty) empty.hidden = shown !== 0;
       if (chips) {
         $$(".chip", chips).forEach((chip) =>
@@ -973,6 +1114,21 @@
     apply(false);
   }
 
+  /* ---------- language preference ---------- */
+  function initLang() {
+    try {
+      localStorage.setItem(LANG_KEY, LANG);
+    } catch (error) {
+      /* storage unavailable: the static lang attribute still drives rendering */
+    }
+    document.querySelectorAll("[data-lang-switch]").forEach((link) => {
+      const code = link.getAttribute("data-lang-switch");
+      const isCurrent = code === LANG;
+      link.setAttribute("aria-current", isCurrent ? "page" : "false");
+      link.setAttribute("hreflang", code);
+    });
+  }
+
   /* ---------- boot ---------- */
   function boot() {
     renderFocus();
@@ -982,6 +1138,7 @@
     renderToolbox();
     renderMetrics();
     renderAll();
+    initLang();
     initTheme();
     initNav();
     initProgress();
