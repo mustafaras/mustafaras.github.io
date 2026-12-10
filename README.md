@@ -1,81 +1,149 @@
 # mustafaras.github.io
 
-Personal site — plain HTML, CSS and vanilla JavaScript. No build step, no framework,
-no npm install. Push a file, GitHub Pages serves it.
+Personal research site of **Mustafa Raşit Şahin** — urban morphology, spatial complexity and
+agentic AI. Live at **https://mustafaras.github.io/**.
 
-## Live
+Hand-written static HTML, CSS and vanilla JavaScript. No build step, no framework, no Jekyll
+(`.nojekyll` is present), no cookies, no analytics.
 
-https://mustafaras.github.io
+---
 
 ## Structure
 
 ```
-index.html            home: hero, focus, featured work, research, contact
-work.html             full filterable project archive
-404.html              custom not-found page
-assets/css/main.css    all styling, design tokens, dark/light themes
-assets/js/data.js      ← edit this to change content (projects, research, focus, links)
-assets/js/app.js       rendering, filters, theme, reveal animations
-assets/img/avatar.jpg  portrait
+.
+├── index.html              # front page: hero, focus, selected work, publications, toolbox, contact
+├── work.html               # filterable archive of every project
+├── 404.html                # custom not-found page
+├── assets/
+│   ├── css/main.css        # design system, layout, themes, responsive, print
+│   ├── js/data.js          # ← ALL CONTENT LIVES HERE
+│   ├── js/app.js           # rendering, palette, drawer, filters, theme
+│   └── img/avatar.jpg      # portrait
+├── .nojekyll               # serve files as-is (skip Jekyll)
+└── README.md
 ```
 
 ## Editing content
 
-Almost everything lives in `assets/js/data.js`:
+Open `assets/js/data.js`. Every page reads from it; nothing else needs editing.
 
-- `SITE` — name, email, GitHub, LinkedIn, location
-- `PROJECTS` — one object per project: `title`, `category`, `lang`, `year`, `blurb`,
-  `tags`, `repo`, `demo` (leave `""` for repo-only), `featured`, `accent`
-  (`ember` / `cyan` / `violet`)
-- `RESEARCH` — manuscripts and studies
-- `FOCUS` — the four "What I build" cards
+| Block          | What it controls                                                 |
+| -------------- | ---------------------------------------------------------------- |
+| `SITE`         | Name, e-mails, ORCID, social links, roles, keywords              |
+| `PROJECTS`     | Project cards and the archive. `featured: true` → front page grid |
+| `PUBLICATIONS` | The publication rows, newest first                               |
+| `TOOLBOX`      | Method groups shown in the stack section                         |
+| `FOCUS`        | The four focus cards (`icon`: `city`, `grid`, `agent`, `heart`)  |
+| `RESEARCH`     | Open manuscripts shown under the toolbox                         |
 
-Adding a project = appending one object. Nothing else needs to change; the home page
-shows `featured: true` entries, `work.html` shows all of them and builds the filter
-chips from the `category` values automatically.
+A project entry:
 
-## Design system
+```js
+{
+  id: "urban-growth-forecasting",         // used for deep links and generated artwork
+  title: "Urban Growth Forecasting",
+  category: "Urban AI",                   // becomes a filter chip on work.html
+  lang: "Python",
+  year: "2026",
+  blurb: "One or two sentences for the card.",
+  detail: "Longer paragraph shown in the project drawer.",
+  tags: ["Reaction–diffusion", "Calibration"],
+  repo: "https://github.com/mustafaras/urban_growth_forcasting",
+  demo: "https://mustafaras.github.io/urban_growth_forcasting/", // optional
+  cite: "https://doi.org/10.5281/zenodo.17164863",                // optional
+  featured: true,
+  accent: "ember"                         // ember | cyan | violet
+}
+```
 
-- Dark by default, light theme via the header toggle (persisted in `localStorage`,
-  respects `prefers-color-scheme` on first visit).
-- Palette: ember `#ff7a45`, cyan `#6fe3e1`, violet `#b39dff` on near-black `#08080a`.
-- Type: Instrument Serif (display) + Instrument Sans (UI) + JetBrains Mono (meta).
-- Accessibility: skip link, focus rings, `aria-pressed` filters, live result count,
-  reduced-motion support, 68px touch targets.
+A publication entry:
+
+```js
+{
+  year: "2026",
+  title: "Urban complexity: Izmir's adaptive capacity through sub-fractal difference analysis",
+  venue: "Environment and Planning B: Urban Analytics and City Science",
+  type: "Journal",                        // Journal | Paper | Talk | Poster | Chapter
+  doi: "https://doi.org/10.1177/23998083251379282"   // optional
+}
+```
+
+### ORCID
+
+The ORCID iD **0009-0001-4809-3950** is defined once in `data.js` (`SITE.orcid`) and linked
+from the hero, the publications panel, the contact block and the footer. When a new work is
+added to ORCID, add a matching row to `PUBLICATIONS` here — the ORCID record remains the
+canonical list, this page is the readable view of it.
 
 ## Local preview
 
 ```powershell
-python -m http.server 8000
-# then open http://localhost:8000
+python -m http.server 8123
 ```
 
-Opening `index.html` directly via `file://` also works — no fetch calls are used.
+Then open <http://localhost:8123/>. Opening `index.html` directly from disk also works,
+because the data file is a plain script — no `fetch`, no modules, no CORS.
 
-## Deploying
+## Deploy
 
-The repository is named `<user>.github.io`, so GitHub Pages serves the root of the
-default branch automatically:
-
-1. Push to `main`.
-2. Settings → Pages → Source: *Deploy from a branch* → `main` / `/ (root)`.
-
-Or from the CLI:
+GitHub Pages publishes `main` from the repository root on every push:
 
 ```powershell
-gh api --method POST repos/mustafaras/mustafaras.github.io/pages \
+git add -A
+git commit -m "Describe the change"
+git push
+```
+
+Pages is already enabled:
+
+```powershell
+gh api repos/mustafaras/mustafaras.github.io/pages
+```
+
+If it ever needs re-enabling (a `404` on the POST is normal when Pages is already on):
+
+```powershell
+gh api --method POST repos/mustafaras/mustafaras.github.io/pages `
   -f "source[branch]=main" -f "source[path]=/"
 ```
 
-`.nojekyll` disables Jekyll so files and folders starting with `_` are served as-is.
+## Custom domain (optional)
 
-## Custom domain
+The address `mrsts.github.io` is not available: GitHub usernames cannot contain dots, and the
+plain username `mrsts` already belongs to another account. A shorter address therefore needs a
+purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 
-A GitHub username cannot contain dots, so `m.rst.s.github.io` is not possible — the
-free address is `mustafaras.github.io`. For a dotted address, buy a domain and point it
-at Pages:
+1. Buy the domain and add these DNS records at the registrar:
 
-1. Settings → Pages → Custom domain → `mrsts.dev` (or whatever you own).
-2. At your DNS provider: `A` records to `185.199.108.153`, `185.199.109.153`,
-   `185.199.110.153`, `185.199.111.153` (or a `CNAME` for `www` → `mustafaras.github.io`).
-3. Enable *Enforce HTTPS* once the certificate is issued.
+   | Type  | Name | Value                   |
+   | ----- | ---- | ----------------------- |
+   | A     | @    | 185.199.108.153         |
+   | A     | @    | 185.199.109.153         |
+   | A     | @    | 185.199.110.153         |
+   | A     | @    | 185.199.111.153         |
+   | CNAME | www  | mustafaras.github.io.   |
+
+2. Add a file named `CNAME` at the repository root containing only the bare domain
+   (`mrsts.dev`), commit and push.
+
+3. In **Settings → Pages**, set the custom domain and wait for the DNS check, then tick
+   **Enforce HTTPS**.
+
+4. Replace the absolute URLs in the `<head>` of each page (`canonical`, `og:url`, `og:image`)
+   with the new domain.
+
+## Design notes
+
+- **Type**: Instrument Serif for display, Instrument Sans for text, JetBrains Mono for data.
+- **Colour**: one accent per theme — ember `#ff6b35` on near-black `#07070a`, deep ember on
+  warm paper `#f6f4ef`. Cyan and violet are reserved for project accents.
+- **Motion**: gated behind `.js` so content is always visible without JavaScript, and disabled
+  under `prefers-reduced-motion`.
+- **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
+  no image files, and a project's art never changes between visits.
+- **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
+
+## Licence
+
+Text and images © Mustafa Raşit Şahin. Code may be reused with attribution.
