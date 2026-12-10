@@ -132,7 +132,14 @@ window.UI = {
       openGithub: "Open GitHub",
       openOrcid: "Open ORCID",
       restricted: "Restricted work",
-      restrictedHint: "on request"
+      restrictedHint: "on request",
+      formulas: "Formula sheet",
+      formBase: "Governing form — no potential fields",
+      formBaseHint: "reaction–diffusion",
+      formA: "Governing form A — source / saturation",
+      formAHint: "potential field A",
+      formB: "Governing form B — drift / advection",
+      formBHint: "gradient drift"
     },
     charts: {
       title: "Distribution of output",
@@ -231,7 +238,14 @@ window.UI = {
       openGithub: "GitHub'ı aç",
       openOrcid: "ORCID'i aç",
       restricted: "Sınırlı çalışmalar",
-      restrictedHint: "talep üzerine"
+      restrictedHint: "talep üzerine",
+      formulas: "Formül defteri",
+      formBase: "Temel form — potansiyel alan yok",
+      formBaseHint: "tepkime–yayınım",
+      formA: "Form A — kaynak / doygunluk",
+      formAHint: "potansiyel alan A",
+      formB: "Form B — sürüklenme / taşınım",
+      formBHint: "eğim sürüklenmesi"
     },
     charts: {
       title: "Çıktının dağılımı",
@@ -330,7 +344,14 @@ window.UI = {
       openGithub: "GitHub öffnen",
       openOrcid: "ORCID öffnen",
       restricted: "Geschlossene Arbeit",
-      restrictedHint: "auf Anfrage"
+      restrictedHint: "auf Anfrage",
+      formulas: "Formelblatt",
+      formBase: "Grundform — ohne Potenzialfelder",
+      formBaseHint: "Reaktion–Diffusion",
+      formA: "Form A — Quelle / Sättigung",
+      formAHint: "Potenzialfeld A",
+      formB: "Form B — Drift / Advektion",
+      formBHint: "Gradientendrift"
     },
     charts: {
       title: "Verteilung der Ergebnisse",
@@ -1360,7 +1381,8 @@ window.INSTRUMENT = {
     checksum: "content checksum",
     notation: "Method / notation",
     notationLead:
-      "The formal machinery, written out: growth, spatial autocorrelation, scaling and calibration. Each expression names a step that the software in the toolbox actually runs.",
+      "Five expressions from the growth-forecasting manuscript, rendered from its own LaTeX: the base operator with its two extensions, the three-class target and the normalisation step. Nothing on this strip is typed by hand.",
+    stripLink: "Full formula sheet →",
     repro: { code: "code", data: "data", seed: "seed" },
     ticker: "keyword · projects carrying it",
     plateAxis: "axis",
@@ -1409,7 +1431,8 @@ window.INSTRUMENT = {
     checksum: "içerik sağlaması",
     notation: "Yöntem / gösterim",
     notationLead:
-      "Biçimsel düzenek, açık yazımla: büyüme, mekânsal özilişki, ölçeklenme ve kalibrasyon. Her ifade, araç kutusundaki yazılımın gerçekten çalıştırdığı bir adımı adlandırır.",
+      "Büyüme öngörüsü elyazmasından beş ifade, kendi LaTeX'iyle dizildi: temel operatör ve iki uzantısı, üç sınıflı hedef ile normalleştirme adımı. Bu şeritte hiçbir ifade elle yazılmadı.",
+    stripLink: "Tam formül defteri →",
     repro: { code: "kod", data: "veri", seed: "tohum" },
     ticker: "anahtar sözcük · taşıyan proje",
     plateAxis: "eksen",
@@ -1458,7 +1481,8 @@ window.INSTRUMENT = {
     checksum: "Inhalts-Prüfsumme",
     notation: "Methode / Notation",
     notationLead:
-      "Der Formalismus, ausgeschrieben: Wachstum, räumliche Autokorrelation, Skalierung und Kalibrierung. Jeder Ausdruck benennt einen Schritt, den die Software im Werkzeugkasten tatsächlich ausführt.",
+      "Fünf Ausdrücke aus dem Manuskript zur Wachstumsprognose, aus ihrem eigenen LaTeX gesetzt: der Grundoperator mit seinen zwei Erweiterungen, das Dreiklassen-Ziel und die Normierung. Nichts auf diesem Streifen ist von Hand geschrieben.",
+    stripLink: "Vollständiges Formelblatt →",
     repro: { code: "Code", data: "Daten", seed: "Seed" },
     ticker: "Stichwort · Projekte damit",
     plateAxis: "Achse",
@@ -1467,68 +1491,8 @@ window.INSTRUMENT = {
   }
 };
 
-/* Notation strip. The expressions are the standard published forms; only the
-   labels are translated. eq uses a compact _{…} / ^{…} syntax that the
-   renderer turns into SVG sub/superscripts. */
-window.METHODS = [
-  {
-    id: "M-01",
-    tag: "reaction–diffusion",
-    eq: "∂u/∂t = D_u ∇²u − u v² + F(1 − u)",
-    name: {
-      en: "Reaction–diffusion",
-      tr: "Tepkime–difüzyon",
-      de: "Reaktions–Diffusion"
-    },
-    note: {
-      en: "Mask-aware growth of urban form over time.",
-      tr: "Kentsel formun maske duyarlı büyümesi.",
-      de: "Maskenbewusstes Wachstum urbaner Form über die Zeit."
-    }
-  },
-  {
-    id: "M-02",
-    tag: "Moran's I",
-    eq: "I = (n / S_0) · Σ_i Σ_j w_ij (x_i − x̄)(x_j − x̄) / Σ_i (x_i − x̄)²",
-    name: {
-      en: "Spatial autocorrelation",
-      tr: "Mekânsal özilişki",
-      de: "Räumliche Autokorrelation"
-    },
-    note: {
-      en: "Moran's I over a spatial weights matrix.",
-      tr: "Mekânsal ağırlık matrisi üzerinden Moran I.",
-      de: "Moran's I über eine räumliche Gewichtsmatrix."
-    }
-  },
-  {
-    id: "M-03",
-    tag: "rank–size",
-    eq: "ln N(r) = ln N_0 − α ln r",
-    name: {
-      en: "Rank–size scaling",
-      tr: "Sıra–boyut ölçeklenmesi",
-      de: "Rang–Größen-Skalierung"
-    },
-    note: {
-      en: "Tail exponent of the centre-size distribution.",
-      tr: "Merkez–boyut dağılımının kuyruk üssü.",
-      de: "Tail-Exponent der Zentren-Größenverteilung."
-    }
-  },
-  {
-    id: "M-04",
-    tag: "calibration",
-    eq: "σ̂ = √( Σ_i (y_i − ŷ_i)² / (n − 1) )",
-    name: {
-      en: "Calibration",
-      tr: "Kalibrasyon",
-      de: "Kalibrierung"
-    },
-    note: {
-      en: "Residual scale of predicted against observed density.",
-      tr: "Öngörülen ve gözlenen yoğunluğun artık ölçeği.",
-      de: "Residualskala von prognostizierter und beobachteter Dichte."
-    }
-  }
-];
+/* The notation strip's five expressions used to live here as hand-written
+   ASCII, which put a term in the model that the manuscript does not contain.
+   They are now rendered from the manuscript's own LaTeX at build time and
+   shipped as assets/js/methods-prerender.js — run `node tools/build_math.js`.
+   Do not reintroduce a hand-typed equation in this file. */

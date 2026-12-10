@@ -2976,6 +2976,7 @@ body.grid-fading::after {
 
 .notation-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.6rem;
   margin-bottom: 0.7rem;
@@ -2992,6 +2993,21 @@ body.grid-fading::after {
   color: var(--ink-2);
   font-size: var(--step--1);
   line-height: 1.7;
+}
+
+.notation-more {
+  margin-left: auto;
+  padding-bottom: 1px;
+  color: var(--accent);
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+  text-transform: none;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.notation-more:hover,
+.notation-more:focus-visible {
+  border-bottom-color: currentColor;
 }
 
 .notation-grid {
@@ -3943,3 +3959,601 @@ body.grid-fading::after {
    6257 -> 5669 px), so the scrollbar and every in-page offset moved under the
    reader while scrolling. Without it the archive is 5585 px from first paint
    to last, so the win would be a paint optimisation bought with a jump. */
+
+/* ==========================================================================
+   Formula sheet (math.html) — a plate per equation, every one sourced
+   ========================================================================== */
+
+.fm-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1.1rem, 3vw, 2.4rem);
+  margin-top: clamp(1.4rem, 3vw, 2rem);
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.fm-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.fm-stat-n {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-stat-l {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* announces copy state; must stay in the tree for AT but out of the flow */
+.fm-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fm-mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+.fm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.6rem, 4vw, 3rem);
+  align-items: start;
+}
+
+/* ---------- index rail ---------- */
+.fm-rail { display: none; }
+
+.fm-rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.fm-rail-list {
+  display: grid;
+  gap: 0.1rem;
+  margin-top: 0.4rem;
+}
+
+.fm-rail-list a {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  gap: 0.35rem;
+  align-items: baseline;
+  padding: 0.3rem 0.35rem 0.3rem 0.5rem;
+  border-left: 1px solid transparent;
+  color: var(--ink-3);
+  transition: color 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+
+.fm-rail-n {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-rail-t {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.fm-rail-list a:hover,
+.fm-rail-list a:focus-visible {
+  color: var(--ink);
+  border-left-color: var(--rule-strong);
+}
+
+.fm-rail-list a[aria-current="true"] {
+  color: var(--ink);
+  border-left-color: var(--accent);
+}
+
+.fm-rail-list a[aria-current="true"] .fm-rail-n { color: var(--accent); }
+
+@media (min-width: 1100px) {
+  .fm-layout {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: clamp(2rem, 3.4vw, 3.4rem);
+  }
+
+  .fm-rail {
+    display: block;
+    position: sticky;
+    top: 6.2rem;
+    max-height: calc(100vh - 8rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.4rem;
+    scrollbar-width: thin;
+  }
+}
+
+/* ---------- group ---------- */
+.fm-group + .fm-group {
+  margin-top: clamp(3rem, 7vw, 5.5rem);
+  padding-top: clamp(2rem, 4vw, 3rem);
+  border-top: 1px solid var(--rule);
+}
+
+.fm-group-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(0.7rem, 2vw, 1.4rem);
+  align-items: start;
+  margin-bottom: clamp(1.1rem, 2.6vw, 1.8rem);
+}
+
+.fm-ordinal {
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 4vw, 2.3rem);
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  color: color-mix(in oklab, var(--accent) 62%, var(--ink-3));
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-group-title h2 { font-size: var(--step-2); }
+
+.fm-scope {
+  margin-top: 0.5rem;
+  max-width: 62ch;
+  font-size: var(--step--1);
+  line-height: 1.7;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ---------- caveat ---------- */
+.fm-caveat {
+  padding: clamp(0.85rem, 2vw, 1.15rem) clamp(0.9rem, 2vw, 1.3rem);
+  border: 1px solid var(--rule);
+  border-left: 2px solid color-mix(in oklab, var(--accent) 55%, var(--rule-strong));
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  margin-bottom: clamp(1.2rem, 3vw, 2rem);
+}
+
+.fm-caveat-head {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.45rem;
+}
+
+.fm-caveat-body {
+  font-size: var(--step--1);
+  line-height: 1.7;
+  color: var(--ink-2);
+  max-width: 70ch;
+  text-wrap: pretty;
+}
+
+.fm-caveat-body em { color: var(--ink); font-style: italic; }
+
+.fm-caveat-cite,
+.fm-caveat-access {
+  margin-top: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+  max-width: 76ch;
+}
+
+.fm-caveat-access { font-family: var(--font-body); font-size: 0.7rem; }
+
+/* ---------- equation plate ---------- */
+.fm-cards { display: grid; gap: clamp(0.75rem, 1.8vw, 1.1rem); }
+
+.fm-card {
+  position: relative;
+  min-width: 0;
+  padding: clamp(0.9rem, 2vw, 1.35rem);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--surface) 62%, transparent);
+  scroll-margin-top: 6.5rem;
+  transition: border-color 0.3s var(--ease), background 0.3s var(--ease);
+}
+
+.fm-card:hover,
+.fm-card:focus-within {
+  border-color: var(--rule-strong);
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+}
+
+.fm-card:focus { outline: none; }
+.fm-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.fm-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.fm-num {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-chip {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 0.1rem 0.42rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.fm-copy {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.53rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  transition: color 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+
+.fm-copy svg { width: 11px; height: 11px; }
+
+.fm-copy:hover,
+.fm-copy:focus-visible {
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+
+.fm-copy.is-done {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.fm-title {
+  margin-top: 0.55rem;
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+}
+
+/* the display equation: centred while it fits, scrollable when it does not */
+.fm-eqbox {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0.35rem 0 0.55rem;
+  padding-block: clamp(0.75rem, 2vw, 1.15rem);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 24% 1px;
+  transition: background-size 0.55s var(--ease);
+  scrollbar-width: thin;
+}
+
+.fm-card:hover .fm-eqbox,
+.fm-card:focus-within .fm-eqbox { background-size: 100% 1px; }
+
+/* A display equation wider than the plate scrolls inside its own box; the
+   thin accent scrollbar is the visible affordance that it does. */
+.fm-eqbox::-webkit-scrollbar {
+  height: 6px;
+}
+
+.fm-eqbox::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fm-eqbox::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--accent) 45%, transparent);
+  border-radius: 3px;
+}
+
+.fm-eqbox::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--accent) 70%, transparent);
+}
+
+.fm-eqbox > .katex-display {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+}
+
+.fm-eqbox .katex,
+.notation .katex {
+  color: var(--ink);
+  font-size: clamp(0.96rem, 0.9rem + 0.42vw, 1.22rem);
+}
+
+.fm-note {
+  font-size: var(--step--1);
+  line-height: 1.7;
+  color: var(--ink-2);
+  max-width: 74ch;
+  text-wrap: pretty;
+}
+
+/* At phone width the plate gives the equation as much room as it can without
+   dropping below the 0.9 rem floor; the long Form A/B and inverse lines still
+   scroll inside their own box rather than shrinking further or being clipped. */
+@media (max-width: 560px) {
+  .fm-card { padding-inline: 0.7rem; }
+  .fm-eqbox .katex { font-size: 0.9rem; }
+}
+
+/* ---------- provenance ---------- */
+.fm-prov {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+
+.fm-prov-glyph { width: 10px; height: 10px; flex: none; align-self: center; color: var(--accent); }
+
+.fm-prov-label {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.5rem;
+}
+
+.fm-prov-link {
+  color: var(--ink-2);
+  border-bottom: 1px solid transparent;
+  transition: color 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+
+.fm-prov-link:hover,
+.fm-prov-link:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.fm-prov-path { color: var(--ink-3); word-break: break-word; }
+
+.fm-prov-tag {
+  padding: 0 0.35rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 2px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.48rem;
+  color: var(--ink-3);
+}
+
+/* ---------- legend ---------- */
+.fm-legend {
+  margin-top: clamp(1.2rem, 3vw, 1.8rem);
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+
+.fm-legend-head {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 0.7rem;
+}
+
+.fm-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.35rem clamp(1rem, 2.4vw, 2rem);
+}
+
+.fm-legend-item {
+  display: grid;
+  grid-template-columns: minmax(2.2rem, auto) minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.fm-legend-item dt {
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.fm-legend-item dt .katex { font-size: 0.9rem; }
+
+.fm-legend-item dd {
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ---------- target flash ---------- */
+.fm-card:target {
+  border-color: var(--accent);
+}
+
+@keyframes fm-flash {
+  from { box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px var(--accent-soft); }
+  to { box-shadow: 0 0 0 1px transparent, 0 0 0 5px transparent; }
+}
+
+.fm-card.is-flash {
+  border-color: var(--accent);
+  animation: fm-flash 1.2s var(--ease) 1 forwards;
+}
+
+/* ---------- blueprint: the plate sits on a faint grid ---------- */
+[data-theme="blueprint"] .fm-card {
+  background-color: color-mix(in oklab, var(--surface) 55%, transparent);
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: 0 0;
+  box-shadow: inset 0 0 0 1px rgba(127, 212, 255, 0.05);
+}
+
+/* ---------- print: equations on paper ---------- */
+@media print {
+  .fm-rail,
+  .fm-copy,
+  .fm-live,
+  .fm-stats { display: none !important; }
+
+  .fm-layout { display: block; }
+
+  .fm-group { break-before: page; }
+  .fm-group:first-of-type { break-before: auto; }
+
+  .fm-card {
+    break-inside: avoid;
+    border-color: #c2c2c2 !important;
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    padding: 0.6rem 0 0.7rem;
+    border-radius: 0;
+  }
+
+  .fm-eqbox {
+    overflow: visible !important;
+    background-image: none !important;
+    padding-block: 0.5rem;
+  }
+
+  .fm-eqbox > .katex-display { width: auto; min-width: 0; text-align: left; }
+
+  .fm-eqbox .katex { color: #000 !important; font-size: 11pt; }
+
+  .fm-num,
+  .fm-title,
+  .fm-note,
+  .fm-prov,
+  .fm-prov-path,
+  .fm-prov-link,
+  .fm-caveat-body,
+  .fm-caveat-cite,
+  .fm-legend-item dd { color: #000 !important; }
+
+  .fm-chip,
+  .fm-prov-tag { border-color: #8a8a8a !important; }
+
+  .fm-prov { border-top-color: #c2c2c2 !important; }
+
+  .fm-caveat { break-inside: avoid; border-color: #8a8a8a !important; background: #fff !important; }
+
+  .fm-legend-item { border-bottom-color: #c2c2c2 !important; }
+
+  .fm-card.is-flash { animation: none !important; box-shadow: none !important; }
+}
+
+/* ---------- forced colors ---------- */
+@media (forced-colors: active) {
+  .fm-card,
+  .fm-caveat,
+  .fm-chip,
+  .fm-copy,
+  .fm-prov-tag,
+  .fm-rail-list a[aria-current="true"] {
+    border-color: CanvasText !important;
+  }
+
+  .fm-eqbox { background-image: none !important; }
+
+  .fm-card.is-flash,
+  .fm-card:target {
+    outline: 3px solid Highlight;
+    outline-offset: 3px;
+    border-color: CanvasText !important;
+    animation: none !important;
+  }
+
+  .fm-copy:focus-visible,
+  .fm-prov-link:focus-visible,
+  .fm-rail-list a:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+}
+
+/* ---------- more contrast ---------- */
+@media (prefers-contrast: more) {
+  .fm-card,
+  .fm-caveat,
+  .fm-chip,
+  .fm-copy { border-color: var(--rule-strong); }
+
+  .fm-prov,
+  .fm-prov-path,
+  .fm-rail-list a { color: var(--ink-2); }
+
+  .fm-legend-item dd,
+  .fm-note,
+  .fm-scope { color: var(--ink); }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .fm-card,
+  .fm-copy,
+  .fm-prov-link,
+  .fm-rail-list a,
+  .fm-eqbox { transition: none; }
+
+  .fm-card .fm-eqbox { background-size: 100% 1px; }
+
+  .fm-card.is-flash { animation: none; box-shadow: 0 0 0 1px var(--accent); }
+}

@@ -454,27 +454,22 @@
     if (!methods.length || !stack) return;
     var host = qs(".container", stack) || stack;
     var box = mk("div", "notation");
+    /* m.html is prerendered KaTeX (build time, no runtime maths library);
+       the tag stays in English because those are the manuscript's words. */
     box.innerHTML =
       '<p class="notation-head"><span>' + M.esc(t("notation", "Method / notation")) +
-      "</span><span>·</span><span>n = " + num(methods.length) + "</span></p>" +
+      "</span><span>·</span><span>n = " + num(methods.length) + "</span>" +
+      '<a class="notation-more" href="' + M.esc(M.site("math.html")) + '">' +
+      M.esc(t("stripLink", "Full formula sheet →")) + "</a></p>" +
       '<p class="notation-lead">' + M.esc(t("notationLead", "")) + "</p>" +
       '<div class="notation-grid">' +
       methods.map(function (m) {
         return '<article class="eq-card"><p class="eq-head"><span>' + M.esc(m.id) + "</span>" +
           '<span class="eq-tag" lang="en">' + M.esc(M.pick(m.tag)) + "</span></p>" +
-          '<p class="eq">' + eq(m.eq) + "</p>" +
+          '<p class="eq">' + m.html + "</p>" +
           '<p class="eq-sub">' + M.esc(M.pick(m.name)) + " · " + M.esc(M.pick(m.note)) + "</p></article>";
       }).join("") + "</div>";
     host.appendChild(box);
-  }
-
-  /* tiny renderer for the mini sub/superscript syntax used in METHODS */
-  function eq(src) {
-    return M.esc(src)
-      .replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>")
-      .replace(/_\{([^}]*)\}/g, "<sub>$1</sub>")
-      .replace(/\^([A-Za-z0-9]+)/g, "<sup>$1</sup>")
-      .replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>");
   }
 
   /* ---------- R-1: redaction bars and stamps on restricted rows ---------- */

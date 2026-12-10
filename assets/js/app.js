@@ -924,6 +924,30 @@
     return true;
   }
 
+  /* One flash, used by the formula-sheet anchors and the palette. The reflow
+     between remove and add restarts the animation when the same link is
+     followed twice. */
+  function flashCard(card) {
+    card.classList.remove("is-flash");
+    void card.offsetWidth;
+    card.classList.add("is-flash");
+    window.clearTimeout(card.fmFlash);
+    card.fmFlash = window.setTimeout(() => card.classList.remove("is-flash"), 1200);
+  }
+
+  /* Formula-sheet commands: stay here when the card is on this page,
+     otherwise open the same language's sheet at that anchor. */
+  function openFormula(id) {
+    const card = document.getElementById(id);
+    if (!card || !card.classList.contains("fm-card")) {
+      location.href = site("math.html") + "#" + id;
+      return;
+    }
+    if (location.hash !== "#" + id) location.hash = "#" + id;
+    card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    flashCard(card);
+  }
+
   /* ---------- theme ----------
      Three themes, cycled light -> dark -> blueprint. The inline bootstrap in
      each <head> applies the stored value before first paint (no FOUC); it
@@ -1279,6 +1303,24 @@
         run: () => window.open(SITE.links?.orcid, "_blank", "noopener")
       }
     ];
+
+    /* The three governing forms, straight to their cards on the sheet. */
+    const forms = [
+      ["eq-form-base", P.formBase || "Governing form — no potential fields", P.formBaseHint || "reaction–diffusion"],
+      ["eq-form-a", P.formA || "Governing form A — source / saturation", P.formAHint || "potential field A"],
+      ["eq-form-b", P.formB || "Governing form B — drift / advection", P.formBHint || "gradient drift"]
+    ];
+    forms.forEach(([id, label, hint]) => {
+      commands.push({
+        group: "pages",
+        label,
+        hint: hint + " · " + (P.formulas || "Formula sheet"),
+        icon: "quote",
+        out: "--eq=" + id,
+        run: () => openFormula(id)
+      });
+    });
+
 
     const projectCommands = PROJECTS.map((p) => ({
       group: "projects",
@@ -1675,6 +1717,7 @@
     pick,
     fill,
     esc,
+    site,
     seedFrom,
     random,
     fmtNumber,
@@ -1706,6 +1749,120 @@
     });
   }
 
+  /* ---------- formula sheet (math.html) ----------
+     Three behaviours, all progressive. Equations are pre-rendered HTML, so
+     with JS off the page is complete: the rail is a plain link list and the
+     copy buttons are inert. */
+  async function writeClipboard(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (err) {
+      /* insecure context or a denied permission: fall back below */
+    }
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;top:-1000px;opacity:0";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (err) {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
+
+  function initFormulaSheet() {
+    const cards = Array.prototype.slice.call(document.querySelectorAll(".fm-card"));
+    if (!cards.length) return;
+
+    const live = $("#fm-live");
+    const announce = (message) => {
+      if (!live) return;
+      live.textContent = "";
+      window.setTimeout(() => {
+        live.textContent = message;
+      }, 30);
+    };
+
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest?.(".fm-copy");
+      if (!btn) return;
+      event.preventDefault();
+      const label = btn.querySelector(".fm-copy-label");
+      const base = btn.getAttribute("data-label") || "";
+      const done = btn.getAttribute("data-label-done") || "Copied";
+      const fail = btn.getAttribute("data-label-fail") || "Copy failed";
+      window.clearTimeout(Number(btn.dataset.timer));
+      btn.dataset.timer = String(
+        window.setTimeout(() => {
+          btn.classList.remove("is-done");
+          if (label) label.textContent = base;
+        }, 1600)
+      );
+      writeClipboard(btn.getAttribute("data-tex") || "").then(
+        (ok) => {
+          btn.classList.toggle("is-done", ok);
+          if (label) label.textContent = ok ? done : fail;
+          announce(ok ? done : fail);
+        },
+        () => {
+          if (label) label.textContent = fail;
+          announce(fail);
+        }
+      );
+    });
+
+    /* Rail: the entry for the card nearest the middle of the viewport is the
+       current one. aria-current is the only channel, so nothing moves. */
+    const rail = $(".fm-rail");
+    const links = rail ? Array.prototype.slice.call(rail.querySelectorAll('a[href^="#"]')) : [];
+    if (links.length && "IntersectionObserver" in window) {
+      const seen = new Map();
+      const sync = () => {
+        let active = null;
+        let best = Infinity;
+        seen.forEach((top, id) => {
+          const distance = Math.abs(top);
+          if (distance < best) {
+            best = distance;
+            active = id;
+          }
+        });
+        if (!active) return;
+        links.forEach((link) => {
+          if (link.getAttribute("href") === "#" + active) link.setAttribute("aria-current", "true");
+          else link.removeAttribute("aria-current");
+        });
+      };
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) seen.set(entry.target.id, entry.boundingClientRect.top);
+            else seen.delete(entry.target.id);
+          });
+          sync();
+        },
+        { rootMargin: "-45% 0px -50% 0px", threshold: 0 }
+      );
+      cards.forEach((card) => io.observe(card));
+    }
+
+    const fromHash = () => {
+      const id = decodeURIComponent(location.hash.replace(/^#/, ""));
+      const card = id ? document.getElementById(id) : null;
+      if (card && card.classList.contains("fm-card")) flashCard(card);
+    };
+    window.addEventListener("hashchange", fromHash);
+    if (location.hash) fromHash();
+  }
+
   function boot() {
     renderPlates();
     renderFocus();
@@ -1730,6 +1887,7 @@
     initLangHint();
     initSpotlight();
     initReveal();
+    initFormulaSheet();
   }
 
   if (document.readyState === "loading") {
