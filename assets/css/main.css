@@ -2756,7 +2756,22 @@ body.grid-fading::after {
   color: var(--accent);
 }
 
-.fn-doi { color: var(--ink-2); }
+.fn-doi {
+  color: var(--ink-2);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.fn-doi:hover,
+.fn-doi:focus-visible {
+  color: var(--ember);
+  border-bottom-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fn-doi { transition: none; }
+}
 
 .fn-leader {
   flex: 1 1 2rem;

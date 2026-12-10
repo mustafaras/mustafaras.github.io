@@ -601,7 +601,7 @@
           .map(
             ({ n, doiText, pub }) => `
           <li id="fn-${n}" class="fn-item">
-            <span class="fn-doi">${esc(doiText)}</span>
+            <a class="fn-doi" href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${esc(doiText)}</a>
             <span class="fn-leader" aria-hidden="true"></span>
             <span class="fn-src">${esc(pick(pub.venue))} · ${esc(pub.year)}</span>
             <button class="bib-btn" type="button" data-copy="${esc(bibtexFor(pub, n))}" data-copy-label="${esc(
