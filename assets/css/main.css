@@ -2377,36 +2377,43 @@ main#main { counter-reset: register; }
    Every label here reads a value the page actually has.
    ========================================================================== */
 
-/* ---------- B-1 third theme: forge / hot metal ---------- */
-/* slots: ember = spark red, cyan = champagne, violet = copper */
+/* ---------- B-1 third theme: forge / sepia bronze ---------- */
+/* slots: ember = amber, cyan = copper, violet = ash rose */
 [data-theme="forge"] {
-  --bg: #0b0a09;
-  --bg-soft: #100e0d;
-  --surface: #171413;
-  --surface-2: #201b19;
-  --ink: #f7f1e6;
-  --ink-2: #d2c7b6;
-  --ink-3: #9c9081;
-  --rule: rgba(233, 190, 114, 0.2);
-  --rule-strong: rgba(233, 190, 114, 0.4);
-  --ember: #f24a36;
-  --cyan: #e9be72;
-  --violet: #c0663f;
-  --accent: #f24a36;
-  --accent-soft: rgba(242, 74, 54, 0.15);
-  --shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.92);
+  --bg: #61452e;
+  --bg-soft: #513a27;
+  --surface: #46301f;
+  --surface-2: #3d2919;
+  --ink: #fdf6e8;
+  --ink-2: #f4e8d4;
+  --ink-3: #ecdcbe;
+  --rule: rgba(246, 204, 140, 0.26);
+  --rule-strong: rgba(246, 204, 140, 0.5);
+  --ember: #f6cc8c;
+  --cyan: #cf8f62;
+  --violet: #c9a0a0;
+  --accent: #f6cc8c;
+  --accent-soft: rgba(246, 204, 140, 0.16);
+  --shadow: 0 30px 80px -40px rgba(28, 17, 8, 0.82);
+}
+
+/* the ground is the material: a bronzed umber field that darkens with depth,
+   so the theme reads as aged metal and never as another near-black surface */
+[data-theme="forge"] body {
+  background-color: #61452e;
+  background-image: linear-gradient(180deg, #6f4f33 0%, #654830 32%, #59422c 70%, #4e3826 100%);
 }
 
 [data-theme="forge"] body::before {
   background:
-    radial-gradient(50vw 40vw at 10% 4%, rgba(242, 74, 54, 0.17), transparent 62%),
-    radial-gradient(46vw 38vw at 88% 6%, rgba(233, 190, 114, 0.11), transparent 60%),
-    radial-gradient(50vw 42vw at 68% 84%, rgba(192, 102, 63, 0.1), transparent 64%);
+    radial-gradient(52vw 42vw at 8% 2%, rgba(246, 204, 140, 0.1), transparent 62%),
+    radial-gradient(46vw 38vw at 90% 4%, rgba(196, 130, 84, 0.16), transparent 60%),
+    radial-gradient(56vw 46vw at 66% 88%, rgba(52, 32, 16, 0.36), transparent 66%);
   filter: blur(3px);
 }
 
 [data-theme="forge"] body::after {
-  opacity: 0.42;
+  opacity: 0.2;
   background-size: 40px 40px;
   mask-image: radial-gradient(120vw 100vh at 50% 0%, #000 20%, transparent 88%);
   -webkit-mask-image: radial-gradient(120vw 100vh at 50% 0%, #000 20%, transparent 88%);
@@ -2417,10 +2424,13 @@ main#main { counter-reset: register; }
   border-color: var(--rule-strong);
 }
 
+/* plates are cut into the field: darker than the ground, lit by a gold bevel */
 [data-theme="forge"] .card,
 [data-theme="forge"] .contact,
 [data-theme="forge"] .identity {
-  box-shadow: inset 0 0 0 1px rgba(233, 190, 114, 0.07);
+  box-shadow:
+    inset 0 0 0 1px rgba(246, 204, 140, 0.14),
+    inset 0 1px 0 rgba(246, 204, 140, 0.2);
 }
 
 /* ---------- T-1 / T-2: numerals and baseline rhythm ---------- */
@@ -3001,7 +3011,7 @@ body.grid-fading::after {
 }
 
 [data-theme="light"] .gs-field { opacity: 0.08; }
-[data-theme="forge"] .gs-field { opacity: 0.12; }
+[data-theme="forge"] .gs-field { opacity: 0.1; }
 
 [data-theme="light"] .notation {
   --ledger-ink: color-mix(in oklab, var(--ink-3) 52%, var(--ink-2));
@@ -4109,10 +4119,10 @@ body.grid-fading::after {
   }
 
   [data-theme="forge"] {
-    --ink-2: #e2d8c8;
-    --ink-3: #c4b8a6;
-    --rule: rgba(233, 190, 114, 0.46);
-    --rule-strong: rgba(233, 190, 114, 0.7);
+    --ink-2: #fdf2df;
+    --ink-3: #f7e8cd;
+    --rule: rgba(246, 204, 140, 0.52);
+    --rule-strong: rgba(246, 204, 140, 0.8);
   }
 
   .card,
@@ -4665,7 +4675,9 @@ body.grid-fading::after {
     linear-gradient(90deg, var(--rule) 1px, transparent 1px);
   background-size: 24px 24px;
   background-position: 0 0;
-  box-shadow: inset 0 0 0 1px rgba(233, 190, 114, 0.06);
+  box-shadow:
+    inset 0 0 0 1px rgba(246, 204, 140, 0.11),
+    inset 0 1px 0 rgba(246, 204, 140, 0.16);
 }
 
 /* ---------- print: equations on paper ---------- */

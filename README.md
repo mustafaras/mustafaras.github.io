@@ -542,12 +542,16 @@ the same text; only the FAQ sentence wraps differently in the JetBrains Mono one
 
 Ratios are text/background for the four text tokens (`--ink`, `--ink-2`, `--ink-3`, accent). The
 `--ink-3` "quiet meta" token failed at 4.24:1 in the light theme; it was darkened to `#6f6b61`.
+Forge is measured against its field, which is a gradient: the figures below are for the mid-field
+`#61452e`. Read against the *brightest* stop (`#6f4f33`), which is the strictest case, the same
+tokens give 6.87 / 6.10 / 5.47 / 4.90 — still every one above AA. Full text sweeps of every page
+(1 049–1 757 elements per page, both readings) return 0 violations.
 
 | Theme | ink | ink-2 | ink-3 | accent | AA |
 | --- | --- | --- | --- | --- | --- |
 | light | 16.91 | 8.05 | 4.83 | 3.85 (large text only) | pass |
 | dark | 17.80 | 9.60 | 7.10 | 5.37 | pass |
-| forge | 17.60 | 11.86 | 6.33 | 5.47 | pass |
+| forge (sepia bronze) | 8.14 | 7.23 | 6.48 | 5.81 | pass |
 
 ### What the round actually added
 
@@ -638,7 +642,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 | I-1 | Methods/notation **ledger** with the actual equations, and a live Gray–Scott field behind it | `window.METHODS` in `assets/js/methods-prerender.js` (generated) + `inst: notation()`, `inst: field()`, `inst: ledgerReveal()`, `inst: fitLedger()` — pre-rendered KaTeX HTML, no runtime maths library; the field is a demonstration, not the manuscript's parameterisation |
 | I-2 | DOI/ORCID chips + BibTeX copy | `app: bibtexFor()`, `.bib-btn`, toast uses `INSTRUMENT.<lang>.bibtexCopied`; every field comes from `PUBLICATIONS` |
 | M-3 | Scroll-driven parameter read-out (`t`, `Δ`) | `inst: scrollFurniture()` (`.param-rail`) — values are the real scroll ratio |
-| B-1 | Third theme: forge/hot metal | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → forge, stored in `localStorage` |
+| B-1 | Third theme: forge / sepia bronze | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → forge, stored in `localStorage` |
 
 ### D · Experimental
 
@@ -738,17 +742,22 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 
 - **Type**: Instrument Serif for display, Instrument Sans for text, JetBrains Mono for data.
 - **Colour**: one accent per theme — ember `#ff6b35` on near-black `#07070a`, deep ember on
-  warm paper `#f6f4ef`, hot-rod red `#f24a36` on charred graphite `#0b0a09` (champagne `#e9be72`
-  and copper `#c0663f` fill the second and third slots). Cyan and violet are reserved for project
-  accents in the first two themes.
+  warm paper `#f6f4ef`, amber `#f6cc8c` on a sepia bronze field `#61452e` (copper `#cf8f62` and
+  ash rose `#c9a0a0` fill the second and third slots). Cyan and violet are reserved for project
+  accents in the first two themes. The third theme's field is a four-stop gradient
+  (`#6f4f33 → #654830 → #59422c → #4e3826`), so no two viewports of a page share a ground, and the
+  plates sit *darker* than the field (`#46301f`) so cards read as engraved rather than lifted.
 - **Motion**: gated behind `.js` so content is always visible without JavaScript, and disabled
   under `prefers-reduced-motion`.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
-- **Themes**: three cycles — light (warm paper), dark (near-black) and forge (charred graphite with
-  a hot-rod red and champagne gold instrument grid). Stored in `localStorage` under `mrs-theme`; a tiny inline `<head>` script applies
-  it before paint so there is no flash.
+- **Themes**: three cycles — light (warm paper), dark (near-black) and forge, a sepia bronze field
+  (`#61452e` mid, `#6f4f33` → `#4e3826` gradient) with amber instrument accents, copper secondaries
+  and engraved plates cut *below* the field. It is deliberately not another near-black: mean
+  lightness 0.33 against dark's 0.13 and light's 0.87, and 92 % of the rendered page is chromatic
+  against dark's 51 % — the third theme is a material, not a tint. Stored in `localStorage` under
+  `mrs-theme`; a tiny inline `<head>` script applies it before paint so there is no flash.
 - **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
   only, no images, no extra markup, no layout shift at 390 px. The hero rig (crop marks, ticks,
