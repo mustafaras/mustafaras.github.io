@@ -2377,50 +2377,53 @@ main#main { counter-reset: register; }
    Every label here reads a value the page actually has.
    ========================================================================== */
 
-/* ---------- B-1 third theme: forge / jewel plum ----------
+/* ---------- B-1 third theme: forge / mint emerald ----------
    The palette is the user's own: magenta #E749DA, gold #E8B71F, lavender
-   #B6A3EF, rose #CF5E8D, mint #CCE1D6. All five are used at their exact value.
-   Four of them are light (OKLab L 0.63-0.89), so the ink-scale arithmetic leaves
-   them one job only: accents on a dark field, because a light field cannot
-   carry three ink levels that each clear 4.5:1. The field is therefore the
-   palette's own hue taken deep — the magenta moved down to a plum velvet — and
-   the accents are the palette read at full strength.
+   #B6A3EF, rose #CF5E8D, mint #CCE1D6 — the green is the ground. Its OKLCH hue
+   is 163, and the field is that hue taken deep, so every pixel of the page is
+   green; mint at its exact value carries the accent slot and the ink scale,
+   gold is the spark, lavender the third slot, and magenta and rose appear only
+   where no ratio applies (auroras, hairline rules).
+   Measured against the four gradient stops: --ink 9.96 → 17.68, --ink-2
+   8.57 → 15.22, --ink-3 6.62 → 11.76, gold 5.49 → 9.74, mint 7.48 → 13.28.
    slots: ember = gold, cyan = mint, violet = lavender */
 [data-theme="forge"] {
-  --bg: #5a1958;
-  --bg-soft: #4d124c;
-  --surface: #441044;
-  --surface-2: #390b39;
-  --ink: #fbf0f8;
-  --ink-2: #efd8e8;
-  --ink-3: #dfc2d6;
-  --rule: rgba(207, 94, 141, 0.38);
-  --rule-strong: rgba(232, 183, 31, 0.55);
+  --bg: #0a3b29;
+  --bg-soft: #072d1f;
+  --surface: #062619;
+  --surface-2: #041d12;
+  --ink: #f7fdf9;
+  --ink-2: #d9f0e4;
+  --ink-3: #b3d8c6;
+  --rule: rgba(204, 225, 214, 0.23);
+  --rule-strong: rgba(232, 183, 31, 0.6);
   --ember: #e8b71f;
   --cyan: #cce1d6;
   --violet: #b6a3ef;
-  --accent: #e8b71f;
-  --accent-soft: rgba(232, 183, 31, 0.14);
-  --shadow: 0 30px 80px -40px rgba(18, 4, 22, 0.9);
+  --accent: #cce1d6;
+  --accent-soft: rgba(204, 225, 214, 0.16);
+  --shadow: 0 30px 80px -40px rgba(2, 12, 8, 0.92);
 }
 
-/* the ground is a velvet field: plum at the lit edge, wine at the base, with
-   the magenta and rose of the palette carried in the two auroras */
+/* the ground: emerald lit at the crown, falling to near-black moss at the base,
+   so no two viewports of a page share a ground */
 [data-theme="forge"] body {
-  background-color: #5a1958;
-  background-image: linear-gradient(180deg, #6a246a 0%, #5f1c5d 32%, #50134b 70%, #410b38 100%);
+  background-color: #0a3b29;
+  background-image: linear-gradient(180deg, #0d4a34 0%, #0a3b29 32%, #07291c 70%, #04170e 100%);
 }
 
+/* auroras: the mint and the lavender of the palette, held far below the text so
+   the ink scale keeps its ratios; magenta only as a trace at the edge */
 [data-theme="forge"] body::before {
   background:
-    radial-gradient(52vw 42vw at 8% 2%, rgba(231, 73, 218, 0.1), transparent 62%),
-    radial-gradient(46vw 38vw at 90% 4%, rgba(207, 94, 141, 0.09), transparent 60%),
-    radial-gradient(56vw 46vw at 66% 88%, rgba(26, 4, 26, 0.42), transparent 66%);
+    radial-gradient(52vw 42vw at 8% 2%, rgba(204, 225, 214, 0.1), transparent 62%),
+    radial-gradient(46vw 38vw at 90% 4%, rgba(182, 163, 239, 0.07), transparent 60%),
+    radial-gradient(56vw 46vw at 66% 88%, rgba(1, 10, 6, 0.5), transparent 66%);
   filter: blur(3px);
 }
 
 [data-theme="forge"] body::after {
-  opacity: 0.24;
+  opacity: 0.22;
   background-size: 40px 40px;
   mask-image: radial-gradient(120vw 100vh at 50% 0%, #000 20%, transparent 88%);
   -webkit-mask-image: radial-gradient(120vw 100vh at 50% 0%, #000 20%, transparent 88%);
@@ -2431,13 +2434,14 @@ main#main { counter-reset: register; }
   border-color: var(--rule-strong);
 }
 
-/* plates are cut into the velvet: darker than the field, lit by a gold bevel */
+/* plates are cut into the ground: darker than the field, lit by a mint hairline
+   and a gold hairline along the top edge */
 [data-theme="forge"] .card,
 [data-theme="forge"] .contact,
 [data-theme="forge"] .identity {
   box-shadow:
-    inset 0 0 0 1px rgba(232, 183, 31, 0.11),
-    inset 0 1px 0 rgba(232, 183, 31, 0.2);
+    inset 0 0 0 1px rgba(204, 225, 214, 0.12),
+    inset 0 1px 0 rgba(232, 183, 31, 0.22);
 }
 
 /* ---------- T-1 / T-2: numerals and baseline rhythm ---------- */
@@ -4126,9 +4130,9 @@ body.grid-fading::after {
   }
 
   [data-theme="forge"] {
-    --ink-2: #fbf0f8;
-    --ink-3: #f3e0ec;
-    --rule: rgba(207, 94, 141, 0.62);
+    --ink-2: #eafaf1;
+    --ink-3: #d3eddf;
+    --rule: rgba(204, 225, 214, 0.55);
     --rule-strong: rgba(232, 183, 31, 0.85);
   }
 
@@ -4683,8 +4687,8 @@ body.grid-fading::after {
   background-size: 24px 24px;
   background-position: 0 0;
   box-shadow:
-    inset 0 0 0 1px rgba(232, 183, 31, 0.09),
-    inset 0 1px 0 rgba(232, 183, 31, 0.16);
+    inset 0 0 0 1px rgba(204, 225, 214, 0.1),
+    inset 0 1px 0 rgba(232, 183, 31, 0.22);
 }
 
 /* ---------- print: equations on paper ---------- */

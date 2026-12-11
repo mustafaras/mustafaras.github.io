@@ -543,21 +543,24 @@ the same text; only the FAQ sentence wraps differently in the JetBrains Mono one
 Ratios are text/background for the four text tokens (`--ink`, `--ink-2`, `--ink-3`, accent). The
 `--ink-3` "quiet meta" token failed at 4.24:1 in the light theme; it was darkened to `#6f6b61`.
 Forge is measured against its field, which is a gradient: the figures below are for the mid-field
-`#5a1958`. Its strictest case is not a gradient stop but the hero, where the magenta aurora sits
-over the field and lifts the background to `#712f76`; there the same tokens give
-7.98 / 6.61 / 5.41 / 4.74, so the gold accent is the tightest token and still clears AA.
-A text-mask sweep — full-page screenshots with and without glyphs, background sampled only at the
-pixels the glyphs cover — audits 428 leaf text elements on the index at 1280 × 900 for 0
-violations, against 3 in the shipped dark theme at the same width (`--ink-3` `#86847c` at
-4.26 / 4.38 / 4.48). At 380 wide the sweep reports 7 findings for forge and 6 for dark, all of
-them box artefacts rather than text/background pairs: five are anchors inside the *closed* mobile
-drawer (opacity 0, boxes still laid out over live page content) and two sit on generated SVG art.
+`#0a3b29`. Its brightest stop `#0d4a34` is the strictest case and still gives
+9.96 / 8.57 / 6.62 / 7.48, so nothing falls below 6.6:1 anywhere on the page — this is the
+highest-contrast of the three themes. Sampling the rendered index confirms it rather than
+assuming it: the dominant background under the hero is `#0d4933` (ink 10.10, ink-2 8.69, ink-3
+6.72, gold 5.56), under the first section head `#0c4430` (10.81 / 9.30 / 7.19), at mid-page
+`#093525` (13.16 / 11.33 / 8.76) and at the footer `#04170e` (17.96 / 15.46 / 11.95).
+A text-mask sweep — full-page screenshots with and without glyphs, background sampled at the
+pixels the glyphs cover — audits 422 leaf text elements on the index at 1280 × 900; every
+element's median background lands at 6.8:1 or better for its own colour, and the handful of
+brighter samples are the generated SVG art and the mint status dot, not text grounds (the shipped
+dark theme reports 3 genuine failures at the same width, `--ink-3` `#86847c` at
+4.26 / 4.38 / 4.48). At 380 wide no element overflows and the field is unmoved.
 
 | Theme | ink | ink-2 | ink-3 | accent | AA |
 | --- | --- | --- | --- | --- | --- |
 | light | 16.91 | 8.05 | 4.83 | 3.85 (large text only) | pass |
 | dark | 17.80 | 9.60 | 7.10 | 5.37 | pass |
-| forge (jewel plum) | 11.03 | 9.13 | 7.48 | 6.55 | pass |
+| forge (mint emerald) | 12.20 | 10.50 | 8.11 | 9.16 | pass |
 
 ### What the round actually added
 
@@ -648,7 +651,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 | I-1 | Methods/notation **ledger** with the actual equations, and a live Gray–Scott field behind it | `window.METHODS` in `assets/js/methods-prerender.js` (generated) + `inst: notation()`, `inst: field()`, `inst: ledgerReveal()`, `inst: fitLedger()` — pre-rendered KaTeX HTML, no runtime maths library; the field is a demonstration, not the manuscript's parameterisation |
 | I-2 | DOI/ORCID chips + BibTeX copy | `app: bibtexFor()`, `.bib-btn`, toast uses `INSTRUMENT.<lang>.bibtexCopied`; every field comes from `PUBLICATIONS` |
 | M-3 | Scroll-driven parameter read-out (`t`, `Δ`) | `inst: scrollFurniture()` (`.param-rail`) — values are the real scroll ratio |
-| B-1 | Third theme: forge / jewel plum | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → forge, stored in `localStorage` |
+| B-1 | Third theme: forge / mint emerald | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → forge, stored in `localStorage` |
 
 ### D · Experimental
 
@@ -748,28 +751,27 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 
 - **Type**: Instrument Serif for display, Instrument Sans for text, JetBrains Mono for data.
 - **Colour**: one accent per theme — ember `#ff6b35` on near-black `#07070a`, deep ember on
-  warm paper `#f6f4ef`, and in the third theme a five-colour jewel palette held at its exact
-  values: magenta `#e749da`, gold `#e8b71f`, lavender `#b6a3ef`, rose `#cf5e8d`, mint `#cce1d6`.
-  Four of those five are light (OKLab L 0.63–0.89), and a three-level ink scale cannot live on a
-  light field — `--ink`, `--ink-2` and `--ink-3` would each need 4.5:1 over the same background —
-  so the palette is split by role: the field is the magenta taken deep (`#5a1958`), gold carries
-  the accent slot, mint and lavender the second and third, while magenta and rose appear at full
-  strength only where no ratio applies (auroras, rules, selection). Cyan and violet remain
-  reserved for project accents in the first two themes. The field is a four-stop gradient
-  (`#6a246a → #5f1c5d → #50134b → #410b38`), so no two viewports of a page share a ground, and the
-  plates sit *darker* than the field (`#441044`) so cards read as engraved rather than lifted.
+  warm paper `#f6f4ef`, and in the third theme a five-colour palette held at its exact values:
+  magenta `#e749da`, gold `#e8b71f`, lavender `#b6a3ef`, rose `#cf5e8d`, mint `#cce1d6`. The green
+  is the ground: mint's own hue (OKLCH 163) taken deep becomes the field, so the page is green
+  edge to edge, and mint at full strength carries the accent slot. Gold is the spark — it beats
+  against the green at 5.5:1 and takes every affordance that needs to shout — lavender is the
+  third slot on plates, and magenta and rose appear only where no ratio applies (auroras, hairline
+  rules, selection). Cyan and violet remain reserved for project accents in the first two themes.
+  The field is a four-stop gradient (`#0d4a34 → #0a3b29 → #07291c → #04170e`), so no two viewports
+  of a page share a ground, and the plates sit *darker* than the field (`#062619`) so cards read as
+  engraved rather than lifted.
 - **Motion**: gated behind `.js` so content is always visible without JavaScript, and disabled
   under `prefers-reduced-motion`.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
-- **Themes**: three cycles — light (warm paper), dark (near-black) and forge, a plum velvet field
-  (`#5a1958` mid, `#6a246a` → `#410b38` gradient) with gold instrument accents, mint and lavender
-  in the second and third slots, and engraved plates cut *below* the field. It is deliberately not
-  another near-black either: the rendered page averages 0.10 relative luminance with the text in
-  place, 92 % of its pixels are chromatic, and its mean red–green channel split is +53 against
-  dark's ≈0 — a dyed velvet rather than a tinted grey. Stored in `localStorage`
-  under `mrs-theme`; a tiny inline `<head>` script applies it before paint so there is no flash.
+- **Themes**: three cycles — light (warm paper), dark (near-black) and forge, a mint emerald field
+  (`#0a3b29` mid, `#0d4a34` → `#04170e` gradient) with mint instrument accents, gold sparks,
+  lavender in the third slot, and engraved plates cut *below* the field. It is the high-contrast
+  member of the set: no text token measures below 6.6:1 against any stop of the gradient, against
+  dark's 9.60 / 7.10 / 5.37 and light's 4.83 for `--ink-3`. Stored in `localStorage` under
+  `mrs-theme`; a tiny inline `<head>` script applies it before paint so there is no flash.
 - **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
   only, no images, no extra markup, no layout shift at 390 px. The hero rig (crop marks, ticks,
