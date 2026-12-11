@@ -162,7 +162,7 @@ window.UI = {
       searchHint: "title, tag, blurb",
       help: "This panel",
       theme: "Cycle theme",
-      themeHint: "light → dark → sepia",
+      themeHint: "light → dark → plum",
       home: "Front page",
       close: "Close"
     },
@@ -268,7 +268,7 @@ window.UI = {
       searchHint: "başlık, etiket, özet",
       help: "Bu panel",
       theme: "Temayı değiştir",
-      themeHint: "açık → koyu → sepya",
+      themeHint: "açık → koyu → erik",
       home: "Ana sayfa",
       close: "Kapat"
     },
@@ -374,7 +374,7 @@ window.UI = {
       searchHint: "Titel, Schlagwort, Kurztext",
       help: "Dieses Panel",
       theme: "Design wechseln",
-      themeHint: "hell → dunkel → Sepia",
+      themeHint: "hell → dunkel → Pflaume",
       home: "Startseite",
       close: "Schließen"
     },
@@ -1342,7 +1342,7 @@ window.INSTRUMENT = {
   en: {
     themeToLight: "Switch to light theme",
     themeToDark: "Switch to dark theme",
-    themeToForge: "Switch to sepia theme",
+    themeToForge: "Switch to the plum theme",
     themeNow: "theme",
     readout: "Live readout",
     clock: "Ankara time",
@@ -1394,7 +1394,7 @@ window.INSTRUMENT = {
   tr: {
     themeToLight: "Açık temaya geç",
     themeToDark: "Koyu temaya geç",
-    themeToForge: "Sepya temaya geç",
+    themeToForge: "Erik temaya geç",
     themeNow: "tema",
     readout: "Canlı okuma",
     clock: "Ankara saati",
@@ -1446,7 +1446,7 @@ window.INSTRUMENT = {
   de: {
     themeToLight: "Zum hellen Thema wechseln",
     themeToDark: "Zum dunklen Thema wechseln",
-    themeToForge: "Zum Sepia-Thema wechseln",
+    themeToForge: "Zum Pflaume-Thema wechseln",
     themeNow: "Thema",
     readout: "Live-Ablesung",
     clock: "Ankara-Zeit",
