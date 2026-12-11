@@ -162,7 +162,7 @@ window.UI = {
       searchHint: "title, tag, blurb",
       help: "This panel",
       theme: "Cycle theme",
-      themeHint: "light → dark → blueprint",
+      themeHint: "light → dark → forge",
       home: "Front page",
       close: "Close"
     },
@@ -268,7 +268,7 @@ window.UI = {
       searchHint: "başlık, etiket, özet",
       help: "Bu panel",
       theme: "Temayı değiştir",
-      themeHint: "açık → koyu → plan",
+      themeHint: "açık → koyu → forge",
       home: "Ana sayfa",
       close: "Kapat"
     },
@@ -374,7 +374,7 @@ window.UI = {
       searchHint: "Titel, Schlagwort, Kurztext",
       help: "Dieses Panel",
       theme: "Design wechseln",
-      themeHint: "hell → dunkel → Plan",
+      themeHint: "hell → dunkel → Forge",
       home: "Startseite",
       close: "Schließen"
     },
@@ -1342,7 +1342,7 @@ window.INSTRUMENT = {
   en: {
     themeToLight: "Switch to light theme",
     themeToDark: "Switch to dark theme",
-    themeToBlueprint: "Switch to blueprint theme",
+    themeToForge: "Switch to forge theme",
     themeNow: "theme",
     readout: "Live readout",
     clock: "Ankara time",
@@ -1394,7 +1394,7 @@ window.INSTRUMENT = {
   tr: {
     themeToLight: "Açık temaya geç",
     themeToDark: "Koyu temaya geç",
-    themeToBlueprint: "Plan temaya geç",
+    themeToForge: "Forge temaya geç",
     themeNow: "tema",
     readout: "Canlı okuma",
     clock: "Ankara saati",
@@ -1446,7 +1446,7 @@ window.INSTRUMENT = {
   de: {
     themeToLight: "Zum hellen Thema wechseln",
     themeToDark: "Zum dunklen Thema wechseln",
-    themeToBlueprint: "Zum Blaupausen-Thema wechseln",
+    themeToForge: "Zum Forge-Thema wechseln",
     themeNow: "Thema",
     readout: "Live-Ablesung",
     clock: "Ankara-Zeit",

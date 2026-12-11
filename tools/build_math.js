@@ -144,7 +144,7 @@ function head(lang, dir, meta) {
     document.documentElement.classList.add("js");
     try {
       var saved = localStorage.getItem("mrs-theme");
-      if (saved && /^(light|dark|blueprint)$/.test(saved)) document.documentElement.setAttribute("data-theme", saved);
+      if (saved && /^(light|dark|forge)$/.test(saved)) document.documentElement.setAttribute("data-theme", saved);
     } catch (e) {}
   })();
 </script>

@@ -2377,49 +2377,50 @@ main#main { counter-reset: register; }
    Every label here reads a value the page actually has.
    ========================================================================== */
 
-/* ---------- B-1 third theme: blueprint / plotter ---------- */
-[data-theme="blueprint"] {
-  --bg: #061523;
-  --bg-soft: #08203a;
-  --surface: #0a2a45;
-  --surface-2: #0d3352;
-  --ink: #e9f3ff;
-  --ink-2: #aec9e4;
-  --ink-3: #85a4c0;
-  --rule: rgba(150, 205, 255, 0.24);
-  --rule-strong: rgba(163, 216, 255, 0.42);
-  --ember: #7fd4ff;
-  --cyan: #a7f0e2;
-  --violet: #b3c0ff;
-  --accent: #7fd4ff;
-  --accent-soft: rgba(127, 212, 255, 0.16);
-  --shadow: 0 30px 80px -40px rgba(0, 8, 20, 0.95);
+/* ---------- B-1 third theme: forge / hot metal ---------- */
+/* slots: ember = spark red, cyan = champagne, violet = copper */
+[data-theme="forge"] {
+  --bg: #0b0a09;
+  --bg-soft: #100e0d;
+  --surface: #171413;
+  --surface-2: #201b19;
+  --ink: #f7f1e6;
+  --ink-2: #d2c7b6;
+  --ink-3: #9c9081;
+  --rule: rgba(233, 190, 114, 0.2);
+  --rule-strong: rgba(233, 190, 114, 0.4);
+  --ember: #f24a36;
+  --cyan: #e9be72;
+  --violet: #c0663f;
+  --accent: #f24a36;
+  --accent-soft: rgba(242, 74, 54, 0.15);
+  --shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.92);
 }
 
-[data-theme="blueprint"] body::before {
+[data-theme="forge"] body::before {
   background:
-    radial-gradient(50vw 40vw at 10% 4%, rgba(127, 212, 255, 0.14), transparent 62%),
-    radial-gradient(46vw 38vw at 88% 6%, rgba(179, 192, 255, 0.1), transparent 60%),
-    radial-gradient(50vw 42vw at 68% 84%, rgba(167, 240, 226, 0.08), transparent 64%);
+    radial-gradient(50vw 40vw at 10% 4%, rgba(242, 74, 54, 0.17), transparent 62%),
+    radial-gradient(46vw 38vw at 88% 6%, rgba(233, 190, 114, 0.11), transparent 60%),
+    radial-gradient(50vw 42vw at 68% 84%, rgba(192, 102, 63, 0.1), transparent 64%);
   filter: blur(3px);
 }
 
-[data-theme="blueprint"] body::after {
-  opacity: 0.55;
-  background-size: 32px 32px;
+[data-theme="forge"] body::after {
+  opacity: 0.42;
+  background-size: 40px 40px;
   mask-image: radial-gradient(120vw 100vh at 50% 0%, #000 20%, transparent 88%);
   -webkit-mask-image: radial-gradient(120vw 100vh at 50% 0%, #000 20%, transparent 88%);
 }
 
-[data-theme="blueprint"] .theme-toggle {
+[data-theme="forge"] .theme-toggle {
   color: var(--accent);
   border-color: var(--rule-strong);
 }
 
-[data-theme="blueprint"] .card,
-[data-theme="blueprint"] .contact,
-[data-theme="blueprint"] .identity {
-  box-shadow: inset 0 0 0 1px rgba(127, 212, 255, 0.06);
+[data-theme="forge"] .card,
+[data-theme="forge"] .contact,
+[data-theme="forge"] .identity {
+  box-shadow: inset 0 0 0 1px rgba(233, 190, 114, 0.07);
 }
 
 /* ---------- T-1 / T-2: numerals and baseline rhythm ---------- */
@@ -2609,8 +2610,8 @@ body.grid-fading::after {
   opacity: calc(0.35 - var(--grid-fade, 0) * 0.28);
 }
 
-[data-theme="blueprint"] body.grid-fading::after {
-  opacity: calc(0.55 - var(--grid-fade, 0) * 0.4);
+[data-theme="forge"] body.grid-fading::after {
+  opacity: calc(0.42 - var(--grid-fade, 0) * 0.3);
 }
 
 /* ---------- T-4: register line above every section head ---------- */
@@ -3000,7 +3001,7 @@ body.grid-fading::after {
 }
 
 [data-theme="light"] .gs-field { opacity: 0.08; }
-[data-theme="blueprint"] .gs-field { opacity: 0.12; }
+[data-theme="forge"] .gs-field { opacity: 0.12; }
 
 [data-theme="light"] .notation {
   --ledger-ink: color-mix(in oklab, var(--ink-3) 52%, var(--ink-2));
@@ -3914,7 +3915,7 @@ body.grid-fading::after {
 @media print {
   :root,
   [data-theme="light"],
-  [data-theme="blueprint"] {
+  [data-theme="forge"] {
     --bg: #fff;
     --bg-soft: #fff;
     --surface: #fff;
@@ -4107,11 +4108,11 @@ body.grid-fading::after {
     --rule-strong: rgba(20, 19, 15, 0.58);
   }
 
-  [data-theme="blueprint"] {
-    --ink-2: #d6e7f8;
-    --ink-3: #bcd3ea;
-    --rule: rgba(163, 216, 255, 0.46);
-    --rule-strong: rgba(163, 216, 255, 0.7);
+  [data-theme="forge"] {
+    --ink-2: #e2d8c8;
+    --ink-3: #c4b8a6;
+    --rule: rgba(233, 190, 114, 0.46);
+    --rule-strong: rgba(233, 190, 114, 0.7);
   }
 
   .card,
@@ -4657,14 +4658,14 @@ body.grid-fading::after {
   animation: fm-flash 1.2s var(--ease) 1 forwards;
 }
 
-/* ---------- blueprint: the plate sits on a faint grid ---------- */
-[data-theme="blueprint"] .fm-card {
+/* ---------- forge: the plate sits on a faint grid ---------- */
+[data-theme="forge"] .fm-card {
   background-color: color-mix(in oklab, var(--surface) 55%, transparent);
   background-image: linear-gradient(var(--rule) 1px, transparent 1px),
     linear-gradient(90deg, var(--rule) 1px, transparent 1px);
   background-size: 24px 24px;
   background-position: 0 0;
-  box-shadow: inset 0 0 0 1px rgba(127, 212, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(233, 190, 114, 0.06);
 }
 
 /* ---------- print: equations on paper ---------- */

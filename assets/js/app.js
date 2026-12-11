@@ -961,14 +961,14 @@
   }
 
   /* ---------- theme ----------
-     Three themes, cycled light -> dark -> blueprint. The inline bootstrap in
+     Three themes, cycled light -> dark -> forge. The inline bootstrap in
      each <head> applies the stored value before first paint (no FOUC); it
      accepts the same three values. */
   const THEME_KEY = "mrs-theme";
-  const THEMES = ["light", "dark", "blueprint"];
-  const THEME_NEXT = { light: "dark", dark: "blueprint", blueprint: "light" };
-  const THEME_META = { light: "#f6f4ef", dark: "#07070a", blueprint: "#061523" };
-  const THEME_LABEL = { light: "themeToDark", dark: "themeToBlueprint", blueprint: "themeToLight" };
+  const THEMES = ["light", "dark", "forge"];
+  const THEME_NEXT = { light: "dark", dark: "forge", forge: "light" };
+  const THEME_META = { light: "#f6f4ef", dark: "#07070a", forge: "#0b0a09" };
+  const THEME_LABEL = { light: "themeToDark", dark: "themeToForge", forge: "themeToLight" };
 
   function inst(key, fallback) {
     const pack = window.INSTRUMENT || {};

@@ -451,7 +451,7 @@ German and Turkish field names do not fit six columns without clipping.
 | Archive search | `/`, the palette's *Search the archive* command, or `?q=` | `app: initKeys()`, `searchArchive()`, `initWork()` |
 | Search from a project card | `?focus=<project id>` (palette project commands, deep pages) | `app: focusCard()` |
 | Keyboard help | `?` opens, `Esc` closes; lists only keys that are really bound | `app: initKeys()` (`#keys-panel`) |
-| Theme cycle | `t` or the header button — light → dark → blueprint, remembered in `localStorage` | `app: initKeys()`, `applyTheme()` |
+| Theme cycle | `t` or the header button — light → dark → forge, remembered in `localStorage` | `app: initKeys()`, `applyTheme()` |
 | Front page | `g` then `h` within 1.2 s | `app: initKeys()` |
 | Language suggestion | one line above `main` when `navigator.languages` asks for another published language; dismissible, remembered as `mrs-lang-hint` | `app: initLangHint()` |
 
@@ -472,7 +472,7 @@ Two rules held while building these:
 | Console errors, 6 pages × 2 widths | 0 |
 | `scrollWidth == clientWidth`, 390 px and 1440 px | true on all six pages |
 | Reduced motion | bars painted at once, `transition-duration: 1e-05s`, no drawing animation |
-| Keyboard round-trip | `?` opens / `Esc` closes, `t` cycles light→dark→blueprint and survives navigation, `g h` from `/tr/work.html` → `/tr/index.html` |
+| Keyboard round-trip | `?` opens / `Esc` closes, `t` cycles light→dark→forge and survives navigation, `g h` from `/tr/work.html` → `/tr/index.html` |
 | Wire (gzip, archive page) | HTML 4.3 KB + CSS 15.9 KB + `app.js` 17.8 KB + `data.js` 22.2 KB = **60.2 KB** (budget 90 KB) |
 | Cost of this round | CSS +1.1 KB, JS +5.0 KB, HTML +0.02 KB gzip — no libraries, no images |
 
@@ -496,8 +496,8 @@ commit, so it is worth stating plainly: the shift came from `fonts.googleapis.co
 to stop depending on a third party.
 
 A fourth defect surfaced while measuring: the `t` shortcut called `themeOf()` with no argument, so it
-always resolved to `"dark"` and the cycle stuck on `blueprint` after one press. It now reads the
-current `data-theme`, and `dark → blueprint → light → dark` was confirmed by keyboard and by the
+always resolved to `"dark"` and the cycle stuck on the third theme after one press. It now reads the
+current `data-theme`, and `dark → forge → light → dark` was confirmed by keyboard and by the
 header button, with the choice surviving navigation.
 
 Re-measured against the deployed site, not the local server:
@@ -547,7 +547,7 @@ Ratios are text/background for the four text tokens (`--ink`, `--ink-2`, `--ink-
 | --- | --- | --- | --- | --- | --- |
 | light | 16.91 | 8.05 | 4.83 | 3.85 (large text only) | pass |
 | dark | 17.80 | 9.60 | 7.10 | 5.37 | pass |
-| blueprint | 16.44 | 10.77 | 11.20 | 7.08 | pass |
+| forge | 17.60 | 11.86 | 6.33 | 5.47 | pass |
 
 ### What the round actually added
 
@@ -585,7 +585,7 @@ every time it is touched.
 | Forced colours / high contrast | rules and focus visible in both emulations |
 | Drawer | opens with focus inside, `Esc` exits, focus returns to the invoking card |
 | `content-visibility` | measured and declined (see above) |
-| Theme cycle | `t` and the header button both step light → dark → blueprint → light, persisted in `localStorage` |
+| Theme cycle | `t` and the header button both step light → dark → forge → light, persisted in `localStorage` |
 | Deep pages | 48 files: correct `lang`, canonical, hreflang quartet, schema, plate and caption in each language |
 
 ## Implemented items
@@ -638,7 +638,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 | I-1 | Methods/notation **ledger** with the actual equations, and a live Gray–Scott field behind it | `window.METHODS` in `assets/js/methods-prerender.js` (generated) + `inst: notation()`, `inst: field()`, `inst: ledgerReveal()`, `inst: fitLedger()` — pre-rendered KaTeX HTML, no runtime maths library; the field is a demonstration, not the manuscript's parameterisation |
 | I-2 | DOI/ORCID chips + BibTeX copy | `app: bibtexFor()`, `.bib-btn`, toast uses `INSTRUMENT.<lang>.bibtexCopied`; every field comes from `PUBLICATIONS` |
 | M-3 | Scroll-driven parameter read-out (`t`, `Δ`) | `inst: scrollFurniture()` (`.param-rail`) — values are the real scroll ratio |
-| B-1 | Third theme: blueprint/plotter | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → blueprint, stored in `localStorage` |
+| B-1 | Third theme: forge/hot metal | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → forge, stored in `localStorage` |
 
 ### D · Experimental
 
@@ -738,14 +738,16 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 
 - **Type**: Instrument Serif for display, Instrument Sans for text, JetBrains Mono for data.
 - **Colour**: one accent per theme — ember `#ff6b35` on near-black `#07070a`, deep ember on
-  warm paper `#f6f4ef`. Cyan and violet are reserved for project accents.
+  warm paper `#f6f4ef`, hot-rod red `#f24a36` on charred graphite `#0b0a09` (champagne `#e9be72`
+  and copper `#c0663f` fill the second and third slots). Cyan and violet are reserved for project
+  accents in the first two themes.
 - **Motion**: gated behind `.js` so content is always visible without JavaScript, and disabled
   under `prefers-reduced-motion`.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
-- **Themes**: three cycles — light (warm paper), dark (near-black) and blueprint (dark navy with
-  plotter grid). Stored in `localStorage` under `mrs-theme`; a tiny inline `<head>` script applies
+- **Themes**: three cycles — light (warm paper), dark (near-black) and forge (charred graphite with
+  a hot-rod red and champagne gold instrument grid). Stored in `localStorage` under `mrs-theme`; a tiny inline `<head>` script applies
   it before paint so there is no flash.
 - **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
