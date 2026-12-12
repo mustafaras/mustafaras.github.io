@@ -1066,7 +1066,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 
 | Id | Item | Where |
 | -- | ---- | ----- |
-| B-4 | Form B-inspired schematic hero field, no library | `inst: heroField()` — stable route seed, superposed phase waves, response contours and one moving phase orbit; reduced motion draws a fixed frame; DPR cap, `deviceMemory` gate and tab-visibility pause; signal-colour CSS fallback |
+| B-4 | Form B-inspired shader field + Three.js hero scene | `inst: heroField()` keeps the inline WebGL fallback; pinned dynamic Three.js adds rotating wireframes, phase curves and formula planes; reduced motion draws a fixed frame, with DPR/device-memory gates and a signal-colour CSS fallback |
 | C-5 | No invented charts | `app: figureFor()` always emits the schematic plate and says so in the caption and `aria-label` |
 | H-3 | Crosshair cursor | see A · H-3 |
 
