@@ -240,7 +240,7 @@ ol { list-style: none; padding: 0; }
 
 ::selection {
   background: var(--accent);
-  color: #0a0a0f;
+  color: var(--on-signal);
 }
 
 /* ---------- atmospheric background ---------- */
@@ -1780,7 +1780,7 @@ body::after {
 .chip[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #0a0a0f;
+  color: var(--on-signal);
 }
 
 .search-field {
@@ -2090,7 +2090,7 @@ dialog::backdrop {
   padding: 0.5rem 1rem;
   border-radius: 8px;
   background: var(--accent);
-  color: #0a0a0f;
+  color: var(--on-signal);
   font-size: 0.8rem;
   transition: transform var(--dur-2) var(--ease-meas);
 }
@@ -2463,8 +2463,12 @@ main#main { counter-reset: register; }
   .drawer { width: 100vw; border-left: 0; }
   .hero-role { font-size: 0.68rem; }
   .nav-actions > a.icon-btn { display: none; }
+  /* a keyboard hint is dead weight on a touch-width header, and the row is
+     the only place the 24 px tap floor and the 390 px width compete */
+  .cmdk-btn kbd { display: none; }
+  .nav { gap: 0.6rem; }
   .lang-switch { height: 34px; padding: 2px; }
-  .lang-opt { min-width: 23px; padding: 0 0.22rem; font-size: 0.6rem; }
+  .lang-opt { min-width: 32px; padding: 0 0.22rem; font-size: 0.6rem; }
   .footer-grid { justify-content: space-between; }
   .footer-social { margin-left: 0; }
   .restricted-row {
@@ -2474,6 +2478,22 @@ main#main { counter-reset: register; }
   }
   .restricted-note { grid-column: 2; justify-self: start; }
   .section-head::after { bottom: -0.9rem; }
+}
+
+/* below 380 px the header row is the tightest thing on the page: reclaim
+   space from the ornamental parts, never from a tap target */
+@media (max-width: 380px) {
+  .nav { gap: 0.4rem; }
+  .brand-mark { width: 26px; height: 26px; font-size: 0.95rem; }
+  .brand-name { font-size: 0.875rem; }
+  .cmdk-btn { padding: 0 0.5rem; }
+  .lang-opt { min-width: 28px; padding: 0 0.14rem; }
+}
+
+/* 320 px needs the last 12 px; 24 px is still the target floor, so this
+   squeezes the language switch and nothing else */
+@media (max-width: 340px) {
+  .lang-opt { min-width: 24px; padding: 0 0.08rem; }
 }
 
 
@@ -2576,12 +2596,22 @@ main#main { counter-reset: register; }
     -webkit-backdrop-filter: blur(12px) saturate(120%);
   }
 
+  .chapter-index ul::-webkit-scrollbar { display: none; }
+
   .chapter-index ul {
     display: flex;
     align-items: center;
     gap: 1.1rem;
     margin: 0;
-    padding: 0.62rem clamp(0.9rem, 4vw, 1.6rem);
+    /* 24 px anchor + 2 x 5.4 px + 1 px rule = the 35.8 px the bar measured
+       before the anchors were raised to the 24 px tap floor */
+    padding: 5.4px clamp(0.9rem, 4vw, 1.6rem);
+    /* six chapters do not fit on a 320-360 px phone: scroll the strip rather
+       than push the document wider than the viewport */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -2596,9 +2626,16 @@ main#main { counter-reset: register; }
   .chapter-index ul::-webkit-scrollbar { display: none; }
 
   .chapter-index a {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    /* 3.1 px of padding puts the 17.8 px line on a 24 px target while the
+       current-chapter rule still sits snug under the glyphs */
+    padding-block: 3.1px;
+    min-height: 24px;
+    white-space: nowrap;
     color: var(--ink-3);
     text-decoration: none;
-    padding-block: 0.15rem;
     border-bottom: 1px solid transparent;
     transition: color var(--dur-2) var(--ease-meas), border-color var(--dur-2) var(--ease-meas);
   }
