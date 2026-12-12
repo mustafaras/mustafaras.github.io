@@ -33,10 +33,18 @@
 <link rel="stylesheet" href="../assets/css/main.css">
 <script>
   (function () {
-    document.documentElement.classList.add("js");
+    /* theme-color belongs to first paint, not to app.js boot: a #07070a bar
+       over a cream page is the first thing a phone renders. */
+    var root = document.documentElement;
+    root.classList.add("js");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var BG = { light: "#f6f4ef", dark: "#07070a", forge: "#0a3b29" };
     try {
       var saved = localStorage.getItem("mrs-theme");
-      if (saved && /^(light|dark|forge)$/.test(saved)) document.documentElement.setAttribute("data-theme", saved);
+      if (saved && /^(light|dark|forge)$/.test(saved)) {
+        root.setAttribute("data-theme", saved);
+        if (meta) meta.setAttribute("content", BG[saved]);
+      }
     } catch (e) {}
   })();
 </script>
