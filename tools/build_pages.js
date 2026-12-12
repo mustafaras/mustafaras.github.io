@@ -6,6 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 const { load } = require("./dump_data.js");
+const { shardFor, scriptTag } = require("./build_data.js");
 const sitemap = require("./build_sitemap.js");
 
 const ROOT = path.join(__dirname, "..");
@@ -315,7 +316,7 @@ ${SPRITE}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="${up}assets/js/data.js" defer></script>
+${scriptTag(shardFor(data, project, lang))}
 <script src="${up}assets/js/app.js" defer></script>
 <script src="${up}assets/js/instrument.js" defer></script>
 </body>
