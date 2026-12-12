@@ -839,6 +839,42 @@ body::after {
 
 .portrait-badge strong { color: #fff; font-weight: 500; }
 
+.has-hero-three .portrait-badge { display: none; }
+
+body:has(.hero.field-paused)::before,
+.hero.field-paused .status-dot { animation-play-state: paused; }
+
+.field-controls {
+  position: absolute;
+  inset: auto 0.8rem 0.8rem;
+  z-index: 3;
+  display: flex;
+  align-items: stretch;
+  background: rgb(8 9 12 / 88%);
+  backdrop-filter: blur(12px);
+  border-radius: 6px;
+}
+
+.field-controls button {
+  color: #f3f1ea;
+  background: transparent;
+  border: 0;
+  padding: 0 0.55rem;
+  min-height: 40px;
+  min-width: 40px;
+  font: 500 var(--type-floor) var(--font-mono);
+  cursor: pointer;
+}
+
+.field-controls button:first-child { flex: 1; text-align: start; }
+.field-controls button:hover { color: #ff996f; }
+.field-controls button:focus-visible { outline: 2px solid #ff996f; outline-offset: -3px; }
+
+@media print {
+  .field-controls, .hero-three { display: none; }
+  .has-hero-three .portrait-badge { display: flex; }
+}
+
 .portrait-plate {
   display: flex;
   align-items: center;
@@ -2797,6 +2833,8 @@ main#main { counter-reset: register; }
   width: 100%;
   height: 100%;
   pointer-events: none;
+  -webkit-mask-image: var(--field-mask);
+  mask-image: var(--field-mask);
 }
 
 .hero.has-hero-three .hero-field {
@@ -2820,10 +2858,6 @@ main#main { counter-reset: register; }
     mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 94%);
   }
 
-  .hero-three {
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 29%, transparent 40%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 29%, transparent 40%);
-  }
 }
 
 
