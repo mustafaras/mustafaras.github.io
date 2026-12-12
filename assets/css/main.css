@@ -2477,6 +2477,128 @@ main#main { counter-reset: register; }
     inset 0 1px 0 rgba(232, 183, 31, 0.22);
 }
 
+/* ---------- P5: mobile chapter index ----------
+   One line, sticky under the header, naming the six chapters of the page. It
+   lives in normal flow (so its height is reserved and nothing shifts when it
+   becomes visible) and is only rendered below 900 px, where the section heads
+   are far apart enough to need it. */
+.chapter-index { display: none; }
+
+@media (max-width: 899px) {
+  .chapter-index {
+    display: block;
+    position: sticky;
+    top: var(--header-h, 69px);
+    z-index: 60;
+    border-bottom: 1px solid var(--rule);
+    background: color-mix(in oklab, var(--bg) 88%, transparent);
+    backdrop-filter: blur(12px) saturate(120%);
+    -webkit-backdrop-filter: blur(12px) saturate(120%);
+  }
+
+  .chapter-index ul {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    margin: 0;
+    padding: 0.62rem clamp(0.9rem, 4vw, 1.6rem);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .chapter-index ul::-webkit-scrollbar { display: none; }
+
+  .chapter-index a {
+    color: var(--ink-3);
+    text-decoration: none;
+    padding-block: 0.15rem;
+    border-bottom: 1px solid transparent;
+    transition: color var(--dur-2) var(--ease-meas), border-color var(--dur-2) var(--ease-meas);
+  }
+
+  .chapter-index a[aria-current="true"] {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .chapter-index a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .section { scroll-margin-top: calc(var(--header-h, 69px) + 2.6rem); }
+}
+
+/* Mobile length: the page carried 15.9 kpx at 390 px. Vertical rhythm in the
+   section frame, the card and the list rows is compressed; no type size in
+   this block goes below what the page already used. */
+@media (max-width: 700px) {
+  .section { padding-block: 2rem; }
+  .section-head { margin-bottom: 1.35rem; }
+  .section-head::after { bottom: -0.85rem; }
+
+  .project-grid,
+  .project-grid--wide,
+  .pub-list,
+  .restricted-list,
+  .ledger { row-gap: 0.55rem; }
+
+  .card-body { padding: 0.85rem 0.9rem 0.95rem; gap: 0.45rem; }
+  .card-art { aspect-ratio: 12 / 4; }
+
+  .pub-row { padding: 0.72rem 0.35rem; }
+  .pub-venue { margin-top: 0.18rem; }
+  .pub-row:hover { transform: none; }
+
+  .restricted-row { padding: 0.6rem 0.55rem; }
+  .restricted-body { gap: 0.35rem; }
+
+  .ledger-row { padding-block: 0.5rem; }
+
+  .hero { padding-block: 1.9rem 1.6rem; }
+  .metrics-band { padding-block: 0.9rem; }
+
+  .section { padding-block: 1.4rem; }
+  .section-head { gap: 0.45rem; margin-bottom: 1.1rem; }
+  .register { margin-bottom: 0.1rem; }
+
+  .card-body { padding: 0.75rem 0.85rem 0.85rem; gap: 0.35rem; }
+  .card-blurb { -webkit-line-clamp: 2; line-height: 1.45; }
+  .card-art { aspect-ratio: 7 / 2; }
+
+  .pub-row { padding: 0.6rem 0.3rem; }
+  .pub-title { line-height: 1.18; margin: 0; }
+  .pub-venue { gap: 0.35rem; }
+
+  .restricted-body { gap: 0.25rem; }
+
+  .tool-card { padding: 0.85rem 0.9rem; }
+  .focus-card { padding: 0.9rem 0.9rem; gap: 0.4rem; }
+  .identity { padding: 1.1rem; gap: 0.7rem; }
+  .identity p { margin-top: 0.3rem; }
+
+  .ledger-row { padding-block: 0.42rem; }
+  .notation-lead, .gs-note { margin-top: 0.35rem; }
+
+  /* the year is a readout, not a headline: run it inline with the title */
+  .pub-row { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; padding: 0.5rem 0.3rem; }
+  .pub-year { padding-top: 0; font-size: 0.66rem; line-height: 1.2; }
+  .pub-year::after { content: " ·"; }
+
+  .restricted-line { line-height: 1.4; margin-top: 0.1rem; }
+  .restricted-title { line-height: 1.2; }
+
+  .portrait { max-width: 15rem; justify-self: start; }
+  .hero-grid { gap: 1.1rem; }
+  .identity { grid-template-columns: minmax(0, 1fr); }
+  .orcid-block { margin-top: 0.15rem; }
+  #metrics-band { padding-block: 0.55rem; }
+}
+
 /* ---------- T-1 / T-2: numerals and baseline rhythm ---------- */
 .card-meta,
 .metric-value,
@@ -3090,12 +3212,23 @@ body.grid-fading::after {
   color: var(--ink-3);
 }
 
+/* Parameter readout: mono at 0.72em of the caption with +0.04em tracking, so a
+   value reads as a measurement rather than as a word in a sentence. */
+.gs-param {
+  font-family: var(--font-mono);
+  font-size: 0.72em;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ledger-ink);
+}
+
 .gs-caption {
   font-family: var(--font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.04em;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
   text-transform: none;
-  white-space: nowrap;
+  white-space: normal;
+  min-width: 0;
   color: color-mix(in oklab, var(--ledger-accent) 40%, var(--ledger-ink));
 }
 
@@ -4895,4 +5028,55 @@ body.grid-fading::after {
   .lr-note,
   .lr-prov { color: CanvasText !important; }
   .ledger-link:focus-visible { outline: 2px solid Highlight; }
+}
+
+/* ---------- mobile rhythm: last in the sheet so it wins over the
+   narrower queries above. Spacing and column count only; no rule here
+   changes a body font size. ---------- */
+@media (max-width: 700px) {
+  .section { padding-block: 1.4rem; }
+  .section-head { gap: 0.45rem; margin-bottom: 1.1rem; }
+  .register { margin-bottom: 0.1rem; }
+
+  .card-body { padding: 0.75rem 0.85rem 0.85rem; gap: 0.35rem; }
+  .card-blurb { -webkit-line-clamp: 2; line-height: 1.45; }
+  .card-art { aspect-ratio: 7 / 2; }
+
+  .pub-row { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; padding: 0.5rem 0.3rem; }
+  .pub-year { padding-top: 0; font-size: 0.66rem; line-height: 1.2; }
+  .pub-year::after { content: " ·"; }
+  .pub-title { line-height: 1.18; }
+  .pub-venue { gap: 0.35rem; }
+
+  .restricted-body { gap: 0.25rem; }
+  .restricted-line { line-height: 1.4; margin-top: 0.1rem; }
+  .restricted-title { line-height: 1.2; }
+
+  .tool-card { padding: 0.62rem 0.7rem; }
+  .tool-items { gap: 0.1rem; }
+
+  .focus-card { padding: 0.9rem 0.9rem; gap: 0.4rem; }
+  .identity { padding: 1.1rem; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); }
+  .identity p { margin-top: 0.3rem; }
+  .orcid-block { margin-top: 0.15rem; }
+
+  .portrait { max-width: 15rem; justify-self: start; }
+  .hero-grid { gap: 1.1rem; }
+
+  .ledger-row { padding-block: 0.26rem; }
+  .notation-lead, .gs-note { margin-top: 0.3rem; }
+  #metrics-band { padding-block: 0.55rem; }
+
+  .section { padding-block: 1.05rem; }
+  .section-lead { line-height: 1.45; }
+  .pub-row { padding: 0.34rem 0.3rem; }
+  .pub-title { line-height: 1.14; }
+  .restricted-line { line-height: 1.35; }
+  .hero { padding-block: 1.5rem 1.3rem; }
+  .hero-grid { gap: 0.85rem; }
+  .hero .lead { line-height: 1.45; }
+  .hero-actions { margin-top: 0.9rem; }
+  .portrait img { max-height: 190px; object-fit: cover; object-position: 50% 18%; }
+  .site-footer { padding-block: 1.1rem; }
+  #contact .section-head { margin-bottom: 0.85rem; }
 }

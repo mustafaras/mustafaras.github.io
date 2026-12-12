@@ -271,6 +271,7 @@
     function onScroll() { if (!frame) frame = window.requestAnimationFrame(update); }
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("hashchange", onScroll);
     update();
   }
 
@@ -504,7 +505,9 @@
       '<div class="notation-inner">' +
       '<p class="notation-head"><span>' + M.esc(t("notation", "Method / notation")) +
       "</span><span>·</span><span>n = " + num(methods.length) + "</span>" +
-      '<span class="gs-caption">Gray–Scott · F = 0.0367 · k = 0.0649 · 96² · 2 steps/frame</span>' +
+      '<span class="gs-caption">Gray–Scott · <span class="gs-param">F = 0.0367</span> · ' +
+      '<span class="gs-param">k = 0.0649</span> · <span class="gs-param">96²</span> · ' +
+      '<span class="gs-param">2 steps/frame</span></span>' +
       '<a class="notation-more" href="' + M.esc(M.site("math.html")) + '">' +
       M.esc(t("stripLink", "Full formula sheet →")) + "</a></p>" +
       '<p class="notation-lead">' + M.esc(t("notationLead", "")) + "</p>" +
@@ -754,6 +757,68 @@
     if (path) path.textContent = location.pathname;
   }
 
+  /* ---------- P5: chapter index scrollspy ----------
+     Keeps aria-current on the chapter actually in view: the last section whose
+     top has passed under the sticky index. Pure state, no motion, so it runs
+     under prefers-reduced-motion too. Only the active link's colour changes,
+     and the horizontal scroll stays inside the nav's own list. */
+  function chapterIndex() {
+    var nav = qs(".chapter-index");
+    if (!nav) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll("a[href^='#']"));
+    var ul = nav.querySelector("ul");
+    var items = links.map(function (a) {
+      return { link: a, el: document.getElementById(a.getAttribute("href").slice(1)) };
+    }).filter(function (it) { return it.el; });
+    if (!items.length) return;
+    var head = qs(".site-header");
+    var active = null;
+    var queued = false;
+
+    function setActive(id) {
+      if (id === active) return;
+      active = id;
+      items.forEach(function (it) {
+        var on = it.el.id === id;
+        if (on) it.link.setAttribute("aria-current", "true");
+        else it.link.removeAttribute("aria-current");
+        if (!on || !ul) return;
+        var ar = it.link.getBoundingClientRect();
+        var ur = ul.getBoundingClientRect();
+        if (ar.left < ur.left) ul.scrollLeft += ar.left - ur.left - 16;
+        else if (ar.right > ur.right) ul.scrollLeft += ar.right - ur.right + 16;
+      });
+    }
+
+    function update() {
+      queued = false;
+      var offset = (head ? head.getBoundingClientRect().height : 0) +
+        (nav.getBoundingClientRect().height || 0);
+      // an anchor lands at scroll-padding-top + the section's scroll-margin-top,
+      // so the line sits below both: whichever chapter is on screen is current
+      var pad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      var line = offset + 12 + pad;
+      var id = items[0].el.id;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].el.getBoundingClientRect().top <= line) id = items[i].el.id;
+      }
+      var doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) id = items[items.length - 1].el.id;
+      setActive(id);
+    }
+
+    function onScroll() {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(update);
+    }
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("hashchange", onScroll);
+  }
+
   /* ---------- boot ---------- */
   function start() {
     try { heroInstrument(); } catch (e) {}
@@ -766,6 +831,7 @@
     try { plateCursor(); } catch (e) {}
     try { drawOnce(); } catch (e) {}
     try { counters(); } catch (e) {}
+    try { chapterIndex(); } catch (e) {}
     try { ticker(); } catch (e) {}
     try { notation(); } catch (e) {}
     try { restricted(); } catch (e) {}
