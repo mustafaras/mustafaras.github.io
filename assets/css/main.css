@@ -233,9 +233,9 @@ ol { list-style: none; padding: 0; }
 [hidden] { display: none !important; }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 4px;
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 ::selection {
@@ -2608,7 +2608,7 @@ main#main { counter-reset: register; }
     border-bottom-color: var(--accent);
   }
 
-  .chapter-index a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chapter-index a:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 2px; }
 
   .section { scroll-margin-top: calc(var(--header-h, 69px) + 2.6rem); }
 }
@@ -4389,8 +4389,8 @@ body.grid-fading::after {
   }
 
   :focus-visible {
-    outline: 3px solid Highlight;
-    outline-offset: 3px;
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 
   .hero-field.is-fallback { background: Canvas !important; }
@@ -4451,8 +4451,8 @@ body.grid-fading::after {
 /* ---------- P4-3: focus stays visible inside compound fields ---------- */
 .search-field:focus-within,
 .palette-input:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
   border-radius: 999px;
 }
 
@@ -4718,7 +4718,7 @@ body.grid-fading::after {
 }
 
 .fm-card:focus { outline: none; }
-.fm-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.fm-card:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 2px; }
 
 .fm-card-head {
   display: flex;
@@ -5043,8 +5043,8 @@ body.grid-fading::after {
 
   .fm-card.is-flash,
   .fm-card:target {
-    outline: 3px solid Highlight;
-    outline-offset: 3px;
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
     border-color: CanvasText !important;
     animation: none !important;
   }
@@ -5178,4 +5178,163 @@ body.grid-fading::after {
   .portrait img { max-height: 190px; object-fit: cover; object-position: 50% 18%; }
   .site-footer { padding-block: 1.1rem; }
   #contact .section-head { margin-bottom: 0.85rem; }
+}
+
+/* ==========================================================================
+   RECORD PRIMITIVE — responsive, optics, links, modes
+   Last in the sheet so it wins over the narrower queries above.
+   ========================================================================== */
+
+/* ---------- display optics ----------
+   Tighter, not smaller: the display face ships with generous sidebearings that
+   read as slack at hero scale and as drift at subhead scale. One ladder, keyed
+   to the type steps that actually exist (--step-4 hero, --step-3 base display). */
+.display { letter-spacing: -0.005em; }
+.section-head .display,
+.page-head .display { letter-spacing: -0.015em; }
+.hero .display { letter-spacing: -0.025em; }
+
+/* ---------- link geometry ----------
+   Scoped to prose containers. Standalone anchors elsewhere are controls
+   (.text-link, chips, record rows) and must not gain an underline. */
+.contact-emails a,
+.identity p a,
+.error-page a,
+.section-head > p a,
+.section-lead a,
+.restricted-line a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  text-underline-offset: 0.18em;
+  transition: text-decoration-color var(--dur-2) var(--ease-meas);
+}
+
+.contact-emails a:hover,
+.contact-emails a:focus-visible,
+.identity p a:hover,
+.identity p a:focus-visible,
+.error-page a:hover,
+.error-page a:focus-visible,
+.section-head > p a:hover,
+.section-lead a:hover,
+.restricted-line a:hover {
+  text-decoration-color: var(--signal);
+}
+
+.ledger-link:focus-visible { border-radius: 2px; }
+
+/* ---------- records: one rail rhythm, two layouts ---------- */
+@media (max-width: 900px) {
+  .restricted-row {
+    grid-template-areas:
+      "meta status"
+      "body body";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem 1rem;
+    align-items: baseline;
+    padding: 0.9rem 0.4rem;
+  }
+
+  .restricted-meta { grid-area: meta; }
+  .restricted-note { grid-area: status; justify-self: end; }
+  .restricted-body { grid-area: body; }
+  .restricted-row::after { top: 0.75rem; height: 1.1rem; }
+}
+
+@media (max-width: 620px) {
+  .restricted-row { padding: 0.8rem 0.3rem; gap: 0.3rem 0.75rem; }
+  .restricted-title { font-size: 0.98rem; }
+  .restricted-line { max-width: none; }
+  .redact-band { width: 5rem; }
+  .pub-row,
+  .restricted-row { padding-inline: 0.3rem; }
+}
+
+@media (forced-colors: active) {
+  .restricted-row::before,
+  .restricted-row::after { background: CanvasText; forced-color-adjust: none; }
+  .restricted-note::before { background: CanvasText; }
+  .redact-band {
+    background: CanvasText;
+    border-top-color: CanvasText;
+    forced-color-adjust: none;
+  }
+  .redact-cap,
+  .restricted-stamp,
+  .restricted-note,
+  .restricted-id { color: CanvasText; }
+  .restricted-stamp { border-color: CanvasText; }
+  .restricted-title { text-decoration-color: CanvasText; }
+}
+
+@media print {
+  /* print is a static capture: a reveal transition that has not finished yet
+     would print a blank row, so every record row is pinned visible and inert */
+  .js .reveal,
+  .restricted-row,
+  .pub-row {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .restricted-row::before { background: #000; }
+  .restricted-row::after { display: none; }
+  .redact-band { background: #000; height: 0.6em; }
+  .redact-cap,
+  .restricted-id,
+  .restricted-note,
+  .restricted-stamp { color: #000; }
+  .restricted-stamp { border-color: #000; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .restricted-row,
+  .restricted-row::after,
+  .restricted-note::before { transition: none; }
+  .restricted-title { animation: none; }
+  .restricted-row:hover .restricted-title,
+  .restricted-row:focus-within .restricted-title { background-size: 100% 1px; }
+}
+
+/* ---------- header fits before the drawer does ----------
+   German labels ("Geschlossene Linien") push the link rail past the viewport
+   between roughly 900 and 1140 px, which made the document wider than the
+   window at 1024 (scrollWidth 1077 vs 1024). The rail scrolls instead of
+   pushing the page, and the search field gives up four characters. */
+@media (max-width: 1140px) {
+  .nav-links {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-actions { flex: 0 0 auto; }
+  .search-field input { width: 11ch; }
+}
+
+/* ---------- closed records on the narrowest screens ----------
+   Three lines of German inside 360 px: the row keeps its two-part shape
+   (meta line, then the record) and gives back padding and leading, not text
+   size. */
+@media (max-width: 620px) {
+  .restricted-row { padding: 0.5rem 0.28rem; gap: 0.18rem 0.7rem; }
+  .restricted-title { font-size: 0.95rem; line-height: 1.16; }
+  .restricted-line { font-size: 0.9rem; line-height: 1.3; margin-top: 0.08rem; }
+  .restricted-body { gap: 0.14rem; }
+  .restricted-row::after { top: 0.5rem; height: 0.8rem; }
+  .redact-hold { margin-top: 0.2rem; gap: 0.35rem; }
+}
+
+/* one baseline rule for every record list, declared once at the end so a
+   later refactor cannot silently drop it back to `start` */
+.pub-row,
+.restricted-row {
+  align-items: first baseline;
 }
