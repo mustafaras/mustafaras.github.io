@@ -260,7 +260,7 @@ server, which gzips harder than the CDN in front of GitHub Pages. Shared bundle:
 Raw transferred bytes: 6,412 / 6,668 / 6,754 / 4,560 / 20,532 / 21,124 / 21,237 B of HTML,
 26,482 B of `main.css`, 3,268 B of `katex.min.css`, 22,665 + 19,986 + 10,853 B of JavaScript,
 5,192 B of `methods-prerender.js`. The archive pages sit at 82.6–82.7 KiB and `404.html` at
-25.5 KB; KaTeX fonts (67.2 KiB, already compressed, fetched once and cached) are listed apart and
+2.7 KiB (8,167 B raw); KaTeX fonts (67.2 KiB, already compressed, fetched once and cached) are listed apart and
 are **not** inside the 90 KB figure.
 
 **The 90 KB line this site holds itself to is now missed on five of these seven pages**: the front
