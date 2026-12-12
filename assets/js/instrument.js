@@ -77,75 +77,30 @@
       '<p class="ro-row"><span class="ro-key">' + M.esc(t("coords", "Coordinates")) + '</span><span class="ro-val">39.89° N · 32.78° E</span></p>' +
       '<p class="ro-row"><span class="ro-key">' + M.esc(t("orcidCheck", "ORCID check")) + '</span><span class="ro-val">' +
       M.esc(digits.slice(0, 4) + "…" + digits.slice(12)) + " · c=" + M.esc(check) + "</span></p>" +
-      '<p class="ro-row"><span class="ro-key">' + M.esc(t("field", "Field")) + '</span><span class="ro-val" data-ro="field">—</span></p>' +
-      '<p class="ro-row"><span class="ro-key">' + M.esc(t("viewport", "Viewport")) + '</span><span class="ro-val" data-ro="viewport">—</span></p>' +
-      '<p class="ro-row"><span class="ro-key">' + M.esc(t("measure", "h1 / scroll")) + '</span><span class="ro-val" data-ro="measure">—</span></p>' +
-      '<p class="ro-row"><span class="ro-key">' + M.esc(t("contrast", "Contrast")) + '</span><span class="ro-val" data-ro="contrast">—</span></p>';
+      '<p class="ro-row"><span class="ro-key">' + M.esc(t("pointer", "Cursor")) + '</span><span class="ro-val" data-ro="ptr">—</span></p>';
     hero.appendChild(readout);
 
     var clockEl = qs('[data-ro="clock"]', readout);
-    var fieldEl = qs('[data-ro="field"]', readout);
-    var vpEl = qs('[data-ro="viewport"]', readout);
-    var measureEl = qs('[data-ro="measure"]', readout);
-    var contrastEl = qs('[data-ro="contrast"]', readout);
+    var ptrEl = qs('[data-ro="ptr"]', readout);
     var timeFmt;
     try {
       timeFmt = new Intl.DateTimeFormat(LOCALE, {
         timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
       });
     } catch (e) { timeFmt = null; }
-    /* every number below is measured from this document, not asserted */
-    function rgb(str) {
-      var v = (str || "").trim().slice(1);
-      if (v.length === 3) v = v[0] + v[0] + v[1] + v[1] + v[2] + v[2];
-      return v.length === 6 ? [
-        parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)
-      ] : null;
-    }
-    function relLum(trip) {
-      function ch(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
-      return 0.2126 * ch(trip[0]) + 0.7152 * ch(trip[1]) + 0.0722 * ch(trip[2]);
-    }
-    function contrastRatio() {
-      var cs = getComputedStyle(document.documentElement);
-      var fg = rgb(cs.getPropertyValue("--ink")), bg = rgb(cs.getPropertyValue("--bg"));
-      if (!fg || !bg) return null;
-      var a = relLum(fg), b = relLum(bg);
-      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    }
-    function measure() {
+    function tick() {
       if (clockEl && timeFmt) clockEl.textContent = timeFmt.format(new Date());
-      if (fieldEl) {
-        fieldEl.textContent = FIELD.ready
-          ? "CFL " + FIELD.cfl.toFixed(2) + " · " + (REDUCE.matches ? "frozen" : FIELD.fps + " fps")
-          : "—";
-      }
-      if (vpEl) {
-        vpEl.textContent = window.innerWidth + " × " + window.innerHeight +
-          " · " + (window.devicePixelRatio || 1).toFixed(1) + "×";
-      }
-      if (measureEl) {
-        var h1 = qs("h1");
-        var px = h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0;
-        var span = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        measureEl.textContent = (px ? px.toFixed(2) : "—") + " px · " +
-          clamp(window.scrollY / span, 0, 1).toFixed(3);
-      }
-      if (contrastEl) {
-        var r = contrastRatio();
-        contrastEl.textContent = r
-          ? r.toFixed(2) + ":1 · " + (r >= 4.5 ? "AA" : r >= 3 ? "AA-large" : "fail")
-          : "—";
-      }
     }
-    measure();
-    window.setInterval(measure, 1000);
-    window.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("resize", measure);
+    tick();
+    window.setInterval(tick, 1000);
 
-    /* H-3: crosshair, fine pointers only (the numeric readout is measured, not cursored) */
+    /* H-3: crosshair + cursor readout, fine pointers only */
     var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    if (!fine.matches) return;
+    if (!fine.matches) {
+      var row = ptrEl && ptrEl.closest(".ro-row");
+      if (row) row.style.display = "none";
+      return;
+    }
     var frame = 0, lastX = 0, lastY = 0;
     hero.addEventListener("pointermove", function (e) {
       var r = hero.getBoundingClientRect();
@@ -157,370 +112,134 @@
         hero.classList.add("is-tracking");
         hero.style.setProperty("--cx", (lastX * 100).toFixed(2) + "%");
         hero.style.setProperty("--cy", (lastY * 100).toFixed(2) + "%");
+        if (ptrEl && !REDUCE.matches) ptrEl.textContent = lastX.toFixed(2) + " / " + lastY.toFixed(2);
+        else if (ptrEl) ptrEl.textContent = lastX.toFixed(2) + " / " + lastY.toFixed(2);
       });
     });
     hero.addEventListener("pointerleave", function () {
       hero.classList.remove("is-tracking");
+      if (ptrEl) ptrEl.textContent = "—";
     });
   }
 
-  /* ---------- B-4: advected scalar field, isolines by marching squares ----------
-     ∂c/∂t + u·∇c = ν∇²c + λ(c₀ − c),  u = ∇⊥ψ = (∂ψ/∂y, −∂ψ/∂x)
-     ψ = Σᵢ Aᵢ sin(kxᵢx + kyᵢy + ωᵢt + φᵢ)   (periodic, analytic ⇒ ∇·u = 0)
-     Isolines are traced on fixed levels, so the gap between two contours is a
-     reading of the local gradient. The λ term is a restoring source: without it
-     the flow stretches every contour into filaments the 112² grid cannot resolve.
-     Everything is seeded from the page path. */
-  var FIELD = { cfl: 0, fps: 0, levels: 0, ready: false };
-
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = (a + 0x6d2b79f5) | 0;
-      var t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+  /* ---------- B-2: static topographic contours (generative, aria-hidden) ---------- */
+  function topo() {
+    var hero = qs(".hero");
+    if (!hero) return;
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "topo");
+    svg.setAttribute("viewBox", "0 0 320 200");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (var r = 0; r < 7; r++) {
+      var rad = 18 + r * 13;
+      var pts = [];
+      for (var a = 0; a <= 360; a += 12) {
+        var th = (a * Math.PI) / 180;
+        var wob = Math.sin(th * (2 + (r % 3)) + r * 0.7) * 6 + Math.cos(th * (3 + (r % 2)) - r) * 4;
+        var rr = rad + wob;
+        pts.push((160 + Math.cos(th) * rr * 1.45).toFixed(1) + "," + (100 + Math.sin(th) * rr * 0.92).toFixed(1));
+      }
+      var p = document.createElementNS(NS, "path");
+      p.setAttribute("d", "M" + pts.join("L") + "Z");
+      svg.appendChild(p);
+    }
+    hero.appendChild(svg);
   }
 
+  /* ---------- B-4: WebGL curl-noise field (no library, guards + fallback) ---------- */
   function heroField() {
     var hero = qs(".hero");
     if (!hero) return;
     var canvas = mk("canvas", "hero-field");
     canvas.setAttribute("aria-hidden", "true");
     hero.appendChild(canvas);
+    function fallback() { canvas.classList.add("is-fallback"); }
 
-    /* the field is drawn, not measured: say so wherever it appears */
-    var note = mk("p", "hero-note");
-    /* IN, not t(): the local `t` in this function is the simulation clock */
-    var label = IN.heroFieldNote;
-    note.textContent = typeof label === "string" ? label : "Schematic advection field · an illustration, not data";
-    hero.appendChild(note);
+    if (REDUCE.matches) return fallback();
+    if (navigator.deviceMemory && navigator.deviceMemory < 4) return fallback();
 
-    var ctx = null;
-    try { ctx = canvas.getContext("2d"); } catch (e) { ctx = null; }
-    if (!ctx) { canvas.classList.add("is-fallback"); return; }
+    var gl = null;
+    try { gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, powerPreference: "low-power" }); } catch (e) { gl = null; }
+    if (!gl) return fallback();
 
-    var NX = 112, NY = 112, N = NX * NY;
-    var c = new Float32Array(N);
-    var tmp = new Float32Array(N);
-    var vx = new Float32Array(N);
-    var vy = new Float32Array(N);
+    var VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+    var FS =
+      "precision mediump float;uniform vec2 u_res;uniform float u_t;" +
+      "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}" +
+      "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);" +
+      "return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}" +
+      "void main(){vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;float t=u_t*0.05;vec2 p=uv*2.3;" +
+      "float a=n(p+vec2(t,-t)),b=n(p*2.1+vec2(-t*1.6,t*1.2));" +
+      "float w=n(p*1.4+vec2(a-t,b+t))*2.0-1.0;float d=abs(fract(w*1.8)-0.5);" +
+      "float line=smoothstep(0.022,0.0,d);" +
+      "vec3 c=mix(vec3(0.80,0.48,0.29),vec3(0.34,0.63,0.73),n(p*0.6+vec2(t*0.5)));" +
+      "float v=line*0.55+0.05*n(p*3.0);gl_FragColor=vec4(c*v,v*0.6);}";
 
-    var rand = mulberry32(parseInt(fnv(location.pathname + "|hero-field"), 16));
-    var MODES = 5, modes = [], i, j, k;
-    for (i = 0; i < MODES; i++) {
-      modes.push({
-        kx: (1 + Math.floor(rand() * 3)) * 2 * Math.PI,
-        ky: (rand() < 0.5 ? -1 : 1) * (1 + Math.floor(rand() * 3)) * 2 * Math.PI,
-        a: 0.0016 + 0.0042 * rand(),
-        w: (rand() < 0.5 ? -1 : 1) * (0.05 + 0.14 * rand()),
-        p: rand() * 2 * Math.PI
-      });
+    function sh(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
     }
-    var cosA = [], sinA = [], cosB = [], sinB = [];
-    for (k = 0; k < MODES; k++) {
-      cosA.push(new Float32Array(NX)); sinA.push(new Float32Array(NX));
-      cosB.push(new Float32Array(NY)); sinB.push(new Float32Array(NY));
-    }
+    var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return fallback();
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return fallback();
+    gl.useProgram(prog);
 
-    /* per-path seeds give each locale a different raw speed: rescale once so
-       the peak speed at t=0 lands on the same CFL everywhere */
-    phase(0);
-    var peak = 0;
-    for (j = 0; j < NY; j++) {
-      for (i = 0; i < NX; i++) {
-        var nux = 0, nuy = 0;
-        for (k = 0; k < MODES; k++) {
-          var ncs = cosA[k][i] * cosB[k][j] - sinA[k][i] * sinB[k][j];
-          nux += modes[k].a * modes[k].ky * ncs;
-          nuy -= modes[k].a * modes[k].kx * ncs;
-        }
-        var nsp = nux * nux + nuy * nuy;
-        if (nsp > peak) peak = nsp;
-      }
-    }
-    peak = Math.sqrt(peak) || 1;
-    var scale = Math.min(2.6, Math.max(0.45, (0.42 * 60 / NX) / peak));
-    for (i = 0; i < MODES; i++) modes[i].a *= scale;
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var uRes = gl.getUniformLocation(prog, "u_res");
+    var uT = gl.getUniformLocation(prog, "u_t");
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
 
-    var sources = [];
-    for (i = 0; i < 9; i++) {
-      sources.push({ x: rand(), y: rand(), s: 0.07 + 0.09 * rand(), a: 0.40 + 0.70 * rand() });
-    }
-    function wrap(v) { return v - Math.floor(v); }
-
-    for (j = 0; j < NY; j++) {
-      for (i = 0; i < NX; i++) {
-        var x = (i + 0.5) / NX, y = (j + 0.5) / NY, val = 0.16 * (1 - y);
-        for (k = 0; k < sources.length; k++) {
-          var s = sources[k];
-          var dx = wrap(x - s.x), dy = wrap(y - s.y);
-          if (dx > 0.5) dx -= 1;
-          if (dy > 0.5) dy -= 1;
-          val += s.a * Math.exp(-(dx * dx + dy * dy) / (2 * s.s * s.s));
-        }
-        c[j * NX + i] = val;
-      }
-    }
-
-    var lo = Infinity, hi = -Infinity;
-    for (i = 0; i < N; i++) { if (c[i] < lo) lo = c[i]; if (c[i] > hi) hi = c[i]; }
-    var c0 = c.slice(0);
-    var LEVELS = [];
-    for (i = 0; i < 7; i++) LEVELS.push(lo + (hi - lo) * (0.20 + 0.105 * i));
-    FIELD.levels = LEVELS.length;
-
-    /* the accent is the isoline through one seeded focus; only its arc near
-       that focus is inked, so the plate carries a single accent feature */
-    var FOCUS = null, FCOL = 0, FROW = 0, ALEV = lo + ((hi - lo) || 1) * 0.5;
-
-    function phase(t) {
-      for (var m = 0; m < MODES; m++) {
-        var md = modes[m], ang = md.w * t + md.p;
-        for (var a = 0; a < NX; a++) {
-          var ax = md.kx * ((a + 0.5) / NX) + ang;
-          cosA[m][a] = Math.cos(ax); sinA[m][a] = Math.sin(ax);
-        }
-        for (var b = 0; b < NY; b++) {
-          var by = md.ky * ((b + 0.5) / NY);
-          cosB[m][b] = Math.cos(by); sinB[m][b] = Math.sin(by);
-        }
-      }
-    }
-
-    var maxSpeed = 0;
-    function step(dt, t) {
-      phase(t);
-      var m, a, b, idx = 0, speed;
-      maxSpeed = 0;
-      for (b = 0; b < NY; b++) {
-        for (a = 0; a < NX; a++, idx++) {
-          var ux = 0, uy = 0;
-          for (m = 0; m < MODES; m++) {
-            var cs = cosA[m][a] * cosB[m][b] - sinA[m][a] * sinB[m][b];
-            ux += modes[m].a * modes[m].ky * cs;
-            uy -= modes[m].a * modes[m].kx * cs;
-          }
-          vx[idx] = ux; vy[idx] = uy;
-          speed = Math.sqrt(ux * ux + uy * uy);
-          if (speed > maxSpeed) maxSpeed = speed;
-        }
-      }
-      /* hard CFL guard: never advect past 0.7 of a cell in one step */
-      var dtEff = Math.min(dt, 0.7 / Math.max(1e-6, maxSpeed * NX));
-      /* semi-Lagrangian backtrace, bilinear sample, periodic wrap */
-      idx = 0;
-      for (b = 0; b < NY; b++) {
-        var py = (b + 0.5) / NY;
-        for (a = 0; a < NX; a++, idx++) {
-          var px = (a + 0.5) / NX;
-          var sx = wrap(px - vx[idx] * dtEff) * NX - 0.5;
-          var sy = wrap(py - vy[idx] * dtEff) * NY - 0.5;
-          var i0 = Math.floor(sx), j0 = Math.floor(sy);
-          var tx = sx - i0, ty = sy - j0;
-          var i1 = (i0 + 1) % NX, j1 = (j0 + 1) % NY;
-          i0 = ((i0 % NX) + NX) % NX; j0 = ((j0 % NY) + NY) % NY;
-          var v00 = c[j0 * NX + i0], v10 = c[j0 * NX + i1];
-          var v01 = c[j1 * NX + i0], v11 = c[j1 * NX + i1];
-          var top = v00 + (v10 - v00) * tx, bot = v01 + (v11 - v01) * tx;
-          tmp[idx] = top + (bot - top) * ty;
-        }
-      }
-      /* diffusion smooths, relaxation holds the plate off equilibrium:
-         LAM >= 3x the diffusive decay of the ~11-cell features */
-      var NU = 0.0014, LAM = 0.0045;
-      for (b = 0; b < NY; b++) {
-        var up = ((b - 1 + NY) % NY) * NX, dn = ((b + 1) % NY) * NX, row = b * NX;
-        for (a = 0; a < NX; a++) {
-          var l = (a - 1 + NX) % NX, r = (a + 1) % NX, q = row + a;
-          c[q] = tmp[q] + NU * (tmp[row + l] + tmp[row + r] + tmp[up + a] + tmp[dn + a] - 4 * tmp[q]) +
-            LAM * (c0[q] - tmp[q]);
-        }
-      }
-      FIELD.cfl = maxSpeed * dtEff * NX;
-    }
-
-    var STYLE = null;
-    function readStyle() {
-      var cs = getComputedStyle(hero);
-      STYLE = {
-        ink: (cs.getPropertyValue("--ink") || "#eceae5").trim(),
-        accent: (cs.getPropertyValue("--signal") || cs.getPropertyValue("--ember") || "#ff6b35").trim()
-      };
-    }
-    readStyle();
-
-    var dpr = 1, W = 1, H = 1;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     function size() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = Math.max(1, canvas.clientWidth);
-      H = Math.max(1, canvas.clientHeight);
-      var w = Math.round(W * dpr), h = Math.round(H * dpr);
+      var w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      var h = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w; canvas.height = h;
+        gl.viewport(0, 0, w, h);
+        gl.uniform2f(uRes, w, h);
       }
     }
 
-    /* marching squares: one path per level, segments paired by centre value */
-    var ACC = false, FX = 0, FY = 0, FR = 0;
-    function trace(level, accent) {
-      ACC = !!accent;
-      ctx.beginPath();
-      var ex = [0, 0, 0, 0], ey = [0, 0, 0, 0];
-      for (var b = 0; b < NY; b++) {
-        var b2 = (b + 1) % NY;
-        var y0 = b / NY, y1 = (b + 1) / NY;
-        for (var a = 0; a < NX; a++) {
-          var a2 = (a + 1) % NX;
-          var x0 = a / NX, x1 = (a + 1) / NX;
-          var va = c[b * NX + a], vb = c[b * NX + a2];
-          var vc = c[b2 * NX + a2], vd = c[b2 * NX + a];
-          var ia = va > level ? 1 : 0, ib = vb > level ? 1 : 0;
-          var ic = vc > level ? 1 : 0, id = vd > level ? 1 : 0;
-          var n = 0, e0 = -1, e1 = -1, tt;
-          if (ia !== ib) { tt = (level - va) / (vb - va); ex[0] = x0 + (x1 - x0) * tt; ey[0] = y0; if (n++ === 0) e0 = 0; else e1 = 0; }
-          if (ib !== ic) { tt = (level - vb) / (vc - vb); ex[1] = x1; ey[1] = y0 + (y1 - y0) * tt; if (n++ === 0) e0 = 1; else e1 = 1; }
-          if (ic !== id) { tt = (level - vc) / (vd - vc); ex[2] = x1 + (x0 - x1) * tt; ey[2] = y1; if (n++ === 0) e0 = 2; else e1 = 2; }
-          if (id !== ia) { tt = (level - vd) / (va - vd); ex[3] = x0; ey[3] = y1 + (y0 - y1) * tt; if (n++ === 0) e0 = 3; else e1 = 3; }
-          if (n === 2) {
-            seg(e0, e1, ex, ey);
-          } else if (n === 4) {
-            var ctr = (va + vb + vc + vd) / 4;
-            if (ctr > level) { seg(0, 1, ex, ey); seg(2, 3, ex, ey); }
-            else { seg(3, 0, ex, ey); seg(1, 2, ex, ey); }
-          }
-        }
-      }
-    }
-
-    var S = 1, ox = 0, oy = 0;
-    function seg(e0, e1, ex, ey) {
-      if (e0 < 0 || e1 < 0) return;
-      if (ACC) {
-        var mx = ox + (ex[e0] + ex[e1]) * 0.5 * S - FX;
-        var my = oy + (ey[e0] + ey[e1]) * 0.5 * S - FY;
-        if (mx * mx + my * my > FR * FR) return;
-      }
-      ctx.moveTo(ox + ex[e0] * S, oy + ey[e0] * S);
-      ctx.lineTo(ox + ex[e1] * S, oy + ey[e1] * S);
-    }
-
-    function draw() {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      S = Math.max(W, H);
-      ox = (W - S) / 2;
-      oy = (H - S) / 2;
-      ctx.lineCap = "round";
-      var span = (hi - lo) || 1;
-      if (!FOCUS) {
-        var vx = [-ox / S, (W - ox) / S], vy = [-oy / S, (H - oy) / S];
-        var px = vx[0] + (vx[1] - vx[0]) * (0.26 + 0.48 * rand());
-        var py = vy[0] + (vy[1] - vy[0]) * (0.22 + 0.56 * rand());
-        /* the accent is the contour through the focus, so the focus has to sit
-           where the field is mid-range: an extreme cell leaves no level to
-           follow and the plate loses its only accent line (tr/de seeds did) */
-        var best = 1e9, bx = px, by = py;
-        for (var ry = 0; ry < NY; ry += 2) {
-          var wy = (ry + 0.5) / NY;
-          if (wy < vy[0] || wy > vy[1]) continue;
-          for (var rx = 0; rx < NX; rx += 2) {
-            var wx = (rx + 0.5) / NX;
-            if (wx < vx[0] || wx > vx[1]) continue;
-            var sc = Math.abs((c[ry * NX + rx] - lo) / span - 0.5) * 2 +
-                     Math.abs(wx - px) + Math.abs(wy - py);
-            if (sc < best) { best = sc; bx = wx; by = wy; }
-          }
-        }
-        FOCUS = { x: bx, y: by };
-        FCOL = Math.min(NX - 1, Math.max(0, Math.floor(bx * NX)));
-        FROW = Math.min(NY - 1, Math.max(0, Math.floor(by * NY)));
-      }
-      /* the accent level is the value at the focus, unrounded, so the line
-         really passes through it; only an extreme focus falls back to a level */
-      ALEV = c[FROW * NX + FCOL] - span * 1e-4;
-      var skip = 0;
-      for (i = 1; i < LEVELS.length; i++) {
-        if (Math.abs(LEVELS[i] - ALEV) < Math.abs(LEVELS[skip] - ALEV)) skip = i;
-      }
-      var nrm = (ALEV - lo) / span;
-      if (nrm < 0.1 || nrm > 0.9) ALEV = LEVELS[skip];
-      FX = ox + FOCUS.x * S;
-      FY = oy + FOCUS.y * S;
-      /* the contour passes exactly through the focus, so a tight clip still
-         guarantees one local accent arc instead of two crossings */
-      FR = 0.22 * Math.min(W, H);
-      for (var li = 0; li < LEVELS.length; li++) {
-        if (li === skip) continue;
-        trace(LEVELS[li], false);
-        ctx.strokeStyle = STYLE.ink;
-        ctx.lineWidth = 0.65;
-        ctx.globalAlpha = 0.13 + 0.028 * li;
-        ctx.stroke();
-      }
-      trace(ALEV, true);
-      ctx.strokeStyle = STYLE.accent;
-      ctx.lineWidth = 1.15;
-      ctx.globalAlpha = 0.85;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-
-    size();
-    draw();
-
-    var resizeRaf = 0;
-    function resizeField() {
-      if (resizeRaf) return;
-      resizeRaf = window.requestAnimationFrame(function () {
-        resizeRaf = 0;
-        size();
-        draw();
-      });
-    }
-    if (window.ResizeObserver) new ResizeObserver(resizeField).observe(hero);
-    else window.addEventListener("resize", resizeField, { passive: true });
-    if (window.MutationObserver) {
-      new MutationObserver(function () { readStyle(); draw(); })
-        .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    }
-
-    /* reduced motion: one frame, drawn after layout settles, then stop */
-    if (REDUCE.matches) {
-      window.requestAnimationFrame(function () { size(); draw(); FIELD.ready = true; });
-      return;
-    }
-
-    var raf = 0, last = 0, acc = 0, t = 0, fpsT = 0, fpsN = 0;
-    var DT = 1 / 60;
+    var raf = 0, start = performance.now(), visible = true, onScreen = true;
     function frame(now) {
       raf = 0;
-      if (!last) last = now;
-      var dt = Math.min((now - last) / 1000, 1 / 15);
-      last = now;
-      acc += dt;
-      var guard = 0;
-      while (acc >= DT && guard < 3) { t += DT; step(DT, t); acc -= DT; guard++; }
-      if (guard >= 3) acc = 0;
-      draw();
-      fpsN++;
-      if (now - fpsT > 500) { FIELD.fps = Math.round((fpsN * 1000) / (now - fpsT)); fpsT = now; fpsN = 0; }
-      FIELD.ready = true;
+      if (!visible || !onScreen) return;
+      size();
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(uT, (now - start) / 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       raf = window.requestAnimationFrame(frame);
     }
-    function play() { if (!raf) { last = 0; raf = window.requestAnimationFrame(frame); } }
-    function pause() { if (raf) window.cancelAnimationFrame(raf); raf = 0; }
+    function play() { if (!raf && visible && onScreen) raf = window.requestAnimationFrame(frame); }
 
-    var onScreen = true;
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (rows) {
         onScreen = rows[0].isIntersecting;
-        if (onScreen && document.visibilityState === "visible") play(); else pause();
+        play();
       }, { threshold: 0 }).observe(hero);
     }
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && onScreen) play(); else pause();
+      visible = document.visibilityState === "visible";
+      play();
     });
+    window.addEventListener("resize", size, { passive: true });
+    REDUCE.addEventListener("change", function () {
+      if (REDUCE.matches) { if (raf) window.cancelAnimationFrame(raf); raf = 0; canvas.style.display = "none"; }
+    });
+    size();
     play();
   }
 
@@ -1112,6 +831,7 @@
   /* ---------- boot ---------- */
   function start() {
     try { heroInstrument(); } catch (e) {}
+    try { topo(); } catch (e) {}
     try { heroField(); } catch (e) {}
     try { scrollFurniture(); } catch (e) {}
     try { sectionMeta(); } catch (e) {}
