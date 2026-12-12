@@ -634,6 +634,193 @@ Two rules held while building these:
 | Wire (gzip, archive page) | HTML 4.3 KB + CSS 15.9 KB + `app.js` 17.8 KB + `data.js` 22.2 KB = **60.2 KB** (budget 90 KB) |
 | Cost of this round | CSS +1.1 KB, JS +5.0 KB, HTML +0.02 KB gzip — no libraries, no images |
 
+## The general round
+
+Nine smaller defects, measured first and fixed one commit each. Every number below was re-measured
+after the fix in Chromium (Playwright, 1440×900 and 390×844) against the local server, not carried
+over from the report that described the problem.
+
+### The mobile menu is a modal, and it is unreachable while closed
+
+The closed panel was hidden with `opacity: 0; pointer-events: none` only, which hides nothing from a
+keyboard: every link inside it stayed in the tab order, so a keyboard or switch user tabbed through
+seven invisible links before reaching the page. The open panel had the mirror-image problem — focus
+walked straight out of it, and `Escape` closed the panel without telling assistive technology.
+
+`initNav()` in `app.js` now has a single `sync()` writer. It sets `is-open`, `aria-expanded`,
+`inert` and `aria-hidden` together, so no caller can produce a state where the panel looks closed
+and behaves open. There is no second write path to keep in step.
+
+| Check | Before | After |
+| --- | --- | --- |
+| Closed panel, 390 px — links reachable by Tab (`/tr/`, `/work.html`, `/math.html`, `/p/aura/`) | 7, 7, 7, 6 | **0** (`inert` + `aria-hidden="true"`) |
+| Closed panel, 1440 px | 7 links, never inert | 7 links, `inert: false` — the attribute is gated on `matchMedia("(max-width: 860px)")` |
+| Open panel — where focus lands | stays on the toggle button | first link in the panel |
+| Open panel — 14 × Tab | 12 leaked tab stops into the page behind | stays inside the panel |
+| `Escape` | panel hides, `aria-expanded` still `"true"` | `aria-expanded="false"`, `inert` restored, focus back on `.nav-toggle` |
+
+The breakpoint is a `matchMedia` listener rather than a CSS-only trick, because `inert` cannot
+express "only while narrow": a window resized to 1440 px while the menu was closed would otherwise
+leave a visible, permanently inert menu. That resize case is what the 1440 px row above tests.
+
+### The skip link passes AA in all three themes, and nothing tappable is under 24 px
+
+The skip link paired `#0a0a0f` text with the light theme's `#b8430f` signal — 3.62:1, below AA for
+its 12.8 px text. It was the last pair in the sheet still hardcoding the dark theme's ink on top of
+the accent; the other three such pairs were migrated to the `--on-signal` token in the same commit,
+which is what makes this a token bug rather than a one-off colour.
+
+| Theme | Text / background | Before | After |
+| --- | --- | --- | --- |
+| light | `#ffffff` on `#b8430f` | **3.62** | **5.46** |
+| dark | `#0a0a0f` on `#ff6b35` | 6.97 | 6.97 |
+| forge | `#0a0a0f` on `#e08a42` | 7.41 | 7.41 |
+
+Ratios are computed, not asserted: the colours are composited on a 1×1 canvas and run through the
+WCAG formula, because `color-mix(in oklab, …)` computes to `oklab()` and a plain `rgb()` regex
+silently reads the wrong value in this sheet.
+
+Touch targets, measured as bounding boxes at 390 px:
+
+| Control | Before | After |
+| --- | --- | --- |
+| Chapter index links | 26.7–53.5 × **17.8** px | 31.7–95 × **25** px |
+| Language switch | **23** × 28 px | 32 × 28 px |
+| Header toggles | 38 × 38 px | 38 × 38 px |
+
+The index gained its 25 px through `min-height` and vertical padding on the link, not on the bar, so
+the rule under the current chapter stayed where it was. At 320–360 px the header was already
+overflowing by 10 px before this round; hiding the ⌘K hint at ≤620 px paid for the wider targets and
+closed that overflow.
+
+### Private repositories are marked, not linked
+
+Four of the seventeen linked repositories are private, so nine project pages across three languages
+sent anonymous visitors to a GitHub 404 — a dead end presented as an action. Those records now carry
+the same `private` chip the formula sheet already used and the GitHub button is replaced by a
+`Private — available on request` line, promoted to the DOI/Zenodo link when the record has one. The
+same treatment was applied to the three provenance links in the formula sheet that pointed at the
+private preprint, which were dead in exactly the same way.
+
+### Deep pages stop shipping the corpus
+
+`/p/aura/` rendered one project and loaded the whole 22.3 KB (gzip) `data.js` to do it — and so did
+every other project page, 48 × 3 languages.
+
+`tools/build_data.js` now emits a per-page shard: the site constants, UI strings and category labels
+verbatim, `PROJECTS` as sixteen stubs with **this** page's record spliced in at its real index, and
+the other collections empty. It is inlined as one `<script>` before the deferred `app.js`, so the
+mechanism costs no request and needs no change to `app.js`.
+
+| `/p/aura/` | Before | After |
+| --- | --- | --- |
+| Requests | 11 | **10** |
+| Total gzip (same page, local server) | 187.8 KB | **174.6 KB** |
+| HTML | 4,391 B | 13,405 B |
+| `data.js` referenced by the page | yes (22,340 B) | **no** |
+| DOM nodes / `app.js` behaviour | 313 | 313, unchanged |
+
+Equality was proved, not assumed: text, DOM count, links and `innerText` compared against the
+previous commit on five pages × three languages, and the palette was re-run over thirteen queries
+after an earlier draft of the shard lost one search match by dropping stub text. The stub keeps a
+locale-sliced `title`, `blurb`, `tags`, `lang` and `year` for exactly that reason — the corpus is not
+on the page, but the page must still answer for it.
+
+### `theme-color` follows the active theme from first paint
+
+Every page shipped `<meta name="theme-color" content="#07070a">`, so a reader in the light theme got
+a black browser bar above a cream page. The meta is now written by the inline `THEME_BOOT` script —
+the one that already restores the saved theme before first paint — from a small
+`{light: "#f6f4ef", dark: "#07070a", forge: "#0a3b29"}` map, and again by `applyTheme()` on every
+toggle. Both maps must stay in sync with the `--bg` values in `:root`.
+
+Verified by blocking **all** of `assets/js/**` so only the inline boot could run: 27 of 27
+page × theme cells correct, and the meta value equals the computed `--bg` in all three themes.
+
+### The interactive type floor
+
+The smallest interactive text on the site was 7.36 px — language links, chapter index, plate
+captions. A 7 px target label is not a design decision, it is an unreadable one, and the type scale
+had accumulated these because each caption was tuned in isolation.
+
+Two tokens now carry the bottom of the scale:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--type-floor` | `0.6875rem` (11 px) | every interactive and information-carrying text |
+| `--type-instr` | `0.5625rem` (9 px) | figure instrumentation that annotates a drawing and never carries information alone |
+
+83 `font-size` declarations were rewritten to one of the two. The measured smallest interactive text
+is now **11 px** on all six audited pages at both widths.
+
+One repair needed a different shape. `.gs-param` was `0.72em`, relative to a caption that is itself
+11.2 px, so it computed 8.06 px — and raising its parent would have made it *smaller*. It is now
+`max(0.72em, var(--type-floor))`, which keeps the proportional relation while refusing to fall
+through the floor. Any `em`-relative size moved by this scale needs the same treatment.
+
+Two families stay below the floor on purpose, and the distinction matters when editing:
+
+- **KaTeX's own scalers** (`.mtight`, the `sizing.reset-size6` fraction steps). These are math
+  typesetting inside a 14.4–20.9 px equation, not UI text, and overriding them breaks the layout of
+  fractions. The 1 px `.vlist-s` element is a zero-width strut for screen readers, not text.
+- **In-figure instrumentation** at 9 px: SVG tick labels, plate scale marks. All of it is inside a
+  `<figure>`/`<svg>`, all of it duplicates information carried in the caption, and none of it is
+  interactive.
+
+The cost is real and is not hidden: at 390 px the restricted section's status note wraps one extra
+line per row, rows go 135 → 169 px, the section 892 → 1,071 px and the homepage document
+12,374 → 12,916 px (+4.4%). The mobile budget is under 13,500 px and holds. The padding was not
+trimmed to buy it back: at ≤700 px the row padding is already 0.6 rem and the height is text, so
+recovering 542 px would mean shrinking the text this commit exists to enlarge.
+
+### Search snippets
+
+Titles and descriptions were rewritten for the snippet, not for the page, across the nine
+hand-written heads — and in the generators for the pages that are built (`tools/formulas.js` for the
+formula sheet, `tools/build_pages.js` for project pages). Project blurbs are longer than a snippet,
+so the generator now clamps the meta description at a word boundary near 156 characters and appends
+an ellipsis; JSON-LD and `og:description` keep the full text.
+
+| Page | Title before → after | Description before → after |
+| --- | --- | --- |
+| `/` | 65 → 53 | 189 → 147 |
+| `/tr/` | 76 → 58 | 200 → 153 |
+| `/de/` | 73 → 58 | 204 → 159 |
+| `/work.html` (en/tr/de) | 34 / 31 / 35 | 170 / 181 / 198 → 136 / 145 / 133 |
+| `/math.html` (en/tr/de) | 35 / 36 / 33 | 171 / 164 / 186 → 147 / 154 / 150 |
+
+Whole-site audit after the rebuild: longest description 160, none over. Longest title is 66 on five
+project pages, which are left alone — trimming a project title to 60 drops the word that distinguishes
+it from its neighbours, and search truncation is pixel-based anyway.
+
+### Investigated and not done
+
+The formula sheet was reported as scrolling horizontally at 390 px with seven equations overflowing.
+The overflow reproduces — seven `.fm-eqbox` elements scroll inside themselves, the widest by 121 px —
+but the page does not: `scrollWidth == clientWidth == 390`. Moving the proof and the legend behind a
+`<details>` was therefore declined, because `<details>` keeps every DOM node and every byte (it does
+not remove its children), it would hide the page's primary content, and it would recover 629 of
+8,986 px — 7% of page length for none of the payload. `tabindex` was not added to the equation boxes
+either: only the 390 px layout overflows, so twenty focus stops would be dead on desktop.
+
+### Wire cost of this round
+
+Measured by `gzip -9` on both revisions of the same files, never by comparing a deployed figure with
+a local one:
+
+| File | Δ gzip |
+| --- | --- |
+| `assets/css/main.css` | +817 B |
+| `assets/js/app.js` | +887 B |
+| `assets/js/data.js` | −8 B |
+| `assets/js/instrument.js` | 0 B |
+| Homepage HTML | +169 B |
+| Project page HTML | +9,014 B, replacing a 22,340 B `data.js` request |
+
+So the round costs **+1,873 B gzip on each language homepage** (CSS 817 + `app.js` 887 + HTML 169)
+and *saves* **12,439 B on every project page**: +9,014 B of inlined shard against the 22,340 B corpus
+it no longer requests, still paying the 887 B of `app.js` growth. Measured end to end across all
+assets, `/p/aura/` moves 187.8 → 174.6 KB (−13.3 KB), the last 0.8 KB of that being the stylesheet.
 ## Quality
 
 This round added no content and no features — it made the existing three languages behave the same
@@ -908,6 +1095,8 @@ geometry, typography, mobile index) added **+2,473 B gzip of CSS, +755 B gzip of
 12 KB — measured that way rather than by comparing a deployed figure of `0b3eef1` with a deployed
 figure of today, because GitHub Pages sits behind a differently tuned gzip and mixing the two
 methods invents growth.
+The general round is measured in [Wire cost of this round](#wire-cost-of-this-round): **+1.9 KB gzip
+per language homepage and −12.4 KB per project page**, with no new dependency and no new request.
 
 **There is no minify step and no bundler**, and this is where that shows. `main.css` is 132,443 B
 raw (28,639 B gzipped by Pages) of which 13,040 B are comments — the doc comments that record why
