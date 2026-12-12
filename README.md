@@ -1227,9 +1227,29 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
   only, no images, no layout shift at 390 px. The hero translates the manuscript's Form B terms into
   a schematic animated field: intersecting phase contours, spatial flow and one orbiting signal
-  trace. On capable devices, a pinned Three.js ES module adds rotating wireframe frames, phase
-  curves and formula planes; it is loaded dynamically from jsDelivr without adding a bundler. The
-  scene does not solve the equations or present data. If WebGL or the module is unavailable, the
+  trace. On capable devices, a pinned Three.js ES module adds rotating translucent gradient
+  frames, stacked elevation contours and two perspective-projected sheets swept along
+  a Catmull–Rom curve. Local frames follow the curve, with paired helices for interference,
+  a folded domain wall for spins and branching channels for the city. Surface normals
+  drive highlights and the depth buffer separates overlapping folds. Each equation is mapped
+  onto a subdivided strip that bends along a moving wave, not rotated as a single flat label.
+  A Möbius band surrounds the portrait. Six rotating figures follow the same sequence
+  as the sheets and particles: the angular shape of a real d_xy orbital, a schematic
+  spin lattice, a doubled Flamm paraboloid, Lorenz and Rössler trajectories, a
+  trefoil vortex bundle and a recursively branching street network. The trajectories
+  use midpoint integration of example systems, not observations. The illustrations
+  are analogies, not a claim that quantum mechanics explains cities.
+  Each scene holds for 18 seconds and dissolves over six. Its lead equation has a
+  compact alternative; three pairs of supporting expressions take turns on two
+  staggered paths. The previous expression recedes before its replacement appears.
+  Manual advance shortens the dissolve without resetting the motion clock.
+  The Schwarzschild examples use exterior static observers (redshift to infinity).
+  The diffusion, graph and scaling relations are separate examples, not identities
+  derived from Form B.
+  The portrait controls advance or pause the sequence. Reduced motion starts still
+  and allows manual scene changes. The stacked layout uses one quarter of the particles.
+  Three.js loads dynamically from jsDelivr without a bundler. The
+  scene does not present research data. If WebGL or the module is unavailable, the
   local shader field remains; reduced-motion users receive a fixed frame, and low-memory devices
   receive a static signal-colour fallback.
   The former multicolour portrait orbit and scroll-parameter rail were removed so the field is the

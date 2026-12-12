@@ -188,7 +188,7 @@
       draw((now - start) / 1000);
       raf = window.requestAnimationFrame(frame);
     }
-    function play() { if (!raf && visible && onScreen && !REDUCE.matches) raf = window.requestAnimationFrame(frame); }
+    function play() { if (!threeCleanup && !raf && visible && onScreen && !REDUCE.matches) raf = window.requestAnimationFrame(frame); }
 
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (rows) {
@@ -233,9 +233,9 @@
     }).catch(function (error) {
       console.warn("Three.js hero scene unavailable; retaining the WebGL field.", error);
     });
-    window.addEventListener("pagehide", function () {
-      if (threeCleanup) threeCleanup();
-    }, { once: true });
+    window.addEventListener("pagehide", function (event) {
+      if (!event.persisted && threeCleanup) threeCleanup();
+    });
   }
 
   /* ---------- H-5: scroll-linked grid fade ---------- */
