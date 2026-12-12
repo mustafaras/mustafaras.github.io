@@ -34,7 +34,7 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── css/main.css        # design system, layout, themes, instrument layer, responsive, print
 │   ├── js/data.js          # ← ALL CONTENT LIVES HERE (all three languages)
 │   ├── js/app.js           # rendering, palette, drawer, filters, theme, language switch
-│   ├── js/instrument.js    # measurement layer: hero rig, plates, ticker, counters, 404 panel
+│   ├── js/instrument.js    # measurement layer: schematic hero field, plates, ticker, counters
 │   ├── js/methods-prerender.js # generated — the five ledger rows + 20 sheets, as static KaTeX HTML
 │   ├── vendor/katex/       # KaTeX 0.16.9 CSS + the 7 WOFF2 faces the 20 equations reach
 │   ├── img/                # portrait, per-language OG cards, manifest icons
@@ -989,7 +989,7 @@ is touched.
 | `scrollWidth == clientWidth`, 390 px and 1440 px, 10 URLs | true everywhere |
 | Wire per page (gzip, P4 round) | `/index.html` 70.4 KB, `work.html` 69.0 KB, `404.html` 2.7 KB — budget 90 KB |
 | CSS growth from this round | 16.4 → 18.2 KB gzip (+1.8 KB: print, forced colours, focus, distributions skeleton) |
-| Reduced motion | no drawing animation, no WebGL field, no count-up, ticker static |
+| Reduced motion | static WebGL hero frame, no drawing animation or count-up, ticker static |
 | Print | instrument layers hidden, links still readable, no card split across pages |
 | Forced colours / high contrast | rules and focus visible in both emulations |
 | Drawer | opens with focus inside, `Esc` exits, focus returns to the invoking card |
@@ -1020,10 +1020,10 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 
 | Id | Item | Where |
 | -- | ---- | ----- |
-| H-1 | Corner crop marks + edge axis ticks on the hero frame | `inst: heroInstrument()` (`.hero-instrument`, `.hi-corner`, `.hi-ticks`, `.hi-cross`) |
-| H-2 | Live column: Ankara clock (`Intl`, `Europe/Istanbul`), coordinates, ORCID check digit | `inst: heroInstrument()`; digit is **computed** (`app: orcidCheck()`, ISO 7064 MOD 11‑2) from `SITE.orcid` |
-| H-3 | Crosshair cursor + live x/y read-out | `inst: heroInstrument()` (`.hero-crosshair`), gated by `(hover:hover) and (pointer:fine)`, off under reduced‑motion |
-| H-4 | Aperture vignette + fine scan lines | CSS `.hero-field`, `.hero::after` — hairline gradients only, no image |
+| H-1 | Retired: corner marks, edge ticks and crosshair | Removed from the hero in the Form B field revision |
+| H-2 | Retired: live clock, coordinates and ORCID read-out | Removed from the hero in the Form B field revision |
+| H-3 | Retired: pointer-following crosshair | Removed from the hero in the Form B field revision |
+| H-4 | Retired: scan-line aperture and multi-hue noise field | Replaced by the single Form B-inspired field (`inst: heroField()`) |
 | H-5 | Fine cartesian grid that fades with scroll | CSS `body::after` + `inst: scrollFurniture()` (`body.grid-fading`, rAF + throttled) |
 | T-1 | Tabular numerals + small‑caps section ids | CSS `.register`, `.rg-id`, `font-variant-numeric: tabular-nums` |
 | T-4 | Register line `id · date · unit` above each section | `inst: registerLine()`; the date is the file's real `document.lastModified`, the counts are the live array lengths |
@@ -1049,7 +1049,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 | M-4 | Ticker with unit labels instead of a marquee | `inst: ticker()` — keywords + real units (`n = 6`, `2026-12-10`) |
 | I-3 | "last computed" stamp | `inst: STAMP` from `document.lastModified`, never a hard-coded date |
 | I-4 | Reproducibility badges (code / data / seed) | `app: projectCard()` (`.repro-row`), only for links that actually exist |
-| B-2 | Static topographic contour lines | `inst: topo()` (`aria-hidden` SVG) |
+| B-2 | Retired: separate topographic contour layer | Replaced by contours integrated into the Form B-inspired field |
 
 ### C · Editorial scientific
 
@@ -1059,14 +1059,14 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 | T-3 | Footnote superscripts + leader-dot reference rows, real DOIs only | `app: renderJournals()` (`.fn-ref`, `.fn-list`) |
 | I-1 | Methods/notation **ledger** with the actual equations, and a live Gray–Scott field behind it | `window.METHODS` in `assets/js/methods-prerender.js` (generated) + `inst: notation()`, `inst: field()`, `inst: ledgerReveal()`, `inst: fitLedger()` — pre-rendered KaTeX HTML, no runtime maths library; the field is a demonstration, not the manuscript's parameterisation |
 | I-2 | DOI/ORCID chips + BibTeX copy | `app: bibtexFor()`, `.bib-btn`, toast uses `INSTRUMENT.<lang>.bibtexCopied`; every field comes from `PUBLICATIONS` |
-| M-3 | Scroll-driven parameter read-out (`t`, `Δ`) | `inst: scrollFurniture()` (`.param-rail`) — values are the real scroll ratio |
+| M-3 | Retired: scroll-driven parameter read-out (`t`, `Δ`) | Removed from the page; the background grid may still fade with scroll, without a synthetic HUD |
 | B-1 | Third theme: forge / mint emerald | `app: THEMES`, `applyTheme()`, head bootstrap script (no FOUC); cycle light → dark → forge, stored in `localStorage` |
 
 ### D · Experimental
 
 | Id | Item | Where |
 | -- | ---- | ----- |
-| B-4 | WebGL curl-noise hero field, no library | `inst: heroField()` — inline shader, `prefers-reduced-motion`, DPR cap, `deviceMemory` gate, tab-visibility pause; `.is-fallback` gradient when WebGL is unavailable |
+| B-4 | Form B-inspired schematic hero field, no library | `inst: heroField()` — stable route seed, superposed phase waves, response contours and one moving phase orbit; reduced motion draws a fixed frame; DPR cap, `deviceMemory` gate and tab-visibility pause; signal-colour CSS fallback |
 | C-5 | No invented charts | `app: figureFor()` always emits the schematic plate and says so in the caption and `aria-label` |
 | H-3 | Crosshair cursor | see A · H-3 |
 
@@ -1225,9 +1225,15 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
   `mrs-theme`; a tiny inline `<head>` script applies it before paint so there is no flash.
 - **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
-  only, no images, no extra markup, no layout shift at 390 px. The hero rig (crop marks, ticks,
-  crosshair, WebGL field) is decorative and `pointer-events: none`; it is off under
-  `prefers-reduced-motion`, on touch-only devices and when WebGL is unavailable.
+  only, no images, no layout shift at 390 px. The hero translates the manuscript's Form B terms into
+  a schematic animated field: intersecting phase contours, spatial flow and one orbiting signal
+  trace. On capable devices, a pinned Three.js ES module adds rotating wireframe frames, phase
+  curves and formula planes; it is loaded dynamically from jsDelivr without adding a bundler. The
+  scene does not solve the equations or present data. If WebGL or the module is unavailable, the
+  local shader field remains; reduced-motion users receive a fixed frame, and low-memory devices
+  receive a static signal-colour fallback.
+  The former multicolour portrait orbit and scroll-parameter rail were removed so the field is the
+  only moving hero artwork.
 - **Turkish copy**: academic register, consistent terminology (urban complexity → *kentsel
   karmaşıklık*, figure plate → *figür plakası*, space syntax → *mekân dizimi*, agentic AI →
   *etmen tabanlı YZ*). Proper nouns (ORCID, DOI, journal titles, AESOP, MONACO, Ankara) are

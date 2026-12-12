@@ -256,19 +256,9 @@ body::before {
   inset: -20vh -10vw;
   z-index: -2;
   pointer-events: none;
-  background:
-    radial-gradient(48vw 40vw at 12% 8%, rgba(255, 107, 53, 0.16), transparent 62%),
-    radial-gradient(46vw 38vw at 88% 2%, rgba(169, 140, 255, 0.14), transparent 60%),
-    radial-gradient(52vw 44vw at 70% 82%, rgba(95, 216, 212, 0.11), transparent 64%);
+  background: radial-gradient(52vw 42vw at 74% 8%, color-mix(in oklab, var(--signal) 12%, transparent), transparent 66%);
   filter: blur(6px);
   animation: drift var(--loop-ambient) var(--ease-meas) infinite alternate;
-}
-
-[data-theme="light"] body::before {
-  background:
-    radial-gradient(48vw 40vw at 8% 0%, rgba(214, 78, 24, 0.14), transparent 60%),
-    radial-gradient(44vw 38vw at 92% 4%, rgba(107, 79, 214, 0.12), transparent 58%),
-    radial-gradient(50vw 40vw at 70% 88%, rgba(15, 127, 124, 0.1), transparent 62%);
 }
 
 body::after {
@@ -758,33 +748,9 @@ body::after {
   z-index: -2;
   border-radius: 50%;
   background:
-    radial-gradient(closest-side at 38% 32%, color-mix(in oklab, var(--ember) 40%, transparent), transparent 72%),
-    radial-gradient(closest-side at 74% 42%, color-mix(in oklab, var(--cyan) 34%, transparent), transparent 70%),
-    radial-gradient(closest-side at 34% 80%, color-mix(in oklab, var(--violet) 32%, transparent), transparent 72%);
-  filter: blur(30px) saturate(1.15);
-  opacity: 0.72;
-  animation: halo-breathe var(--loop-breathe) ease-in-out infinite;
-  pointer-events: none;
-}
-
-.portrait::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: calc(var(--radius-lg) + 2px);
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    color-mix(in oklab, var(--ember) 95%, transparent) 38deg,
-    color-mix(in oklab, var(--ember) 30%, transparent) 96deg,
-    transparent 150deg,
-    color-mix(in oklab, var(--cyan) 85%, transparent) 208deg,
-    color-mix(in oklab, var(--violet) 80%, transparent) 268deg,
-    transparent 330deg
-  );
-  animation: orbit var(--loop-orbit) linear infinite;
-  opacity: 0.9;
+    radial-gradient(closest-side at 50% 50%, color-mix(in oklab, var(--signal) 13%, transparent), transparent 72%);
+  filter: blur(26px);
+  opacity: 0.48;
   pointer-events: none;
 }
 
@@ -2589,13 +2555,7 @@ main#main { counter-reset: register; }
   background-image: linear-gradient(180deg, #0d4a34 0%, #0a3b29 32%, #07291c 70%, #04170e 100%);
 }
 
-/* auroras: the mint and the lavender of the palette, held far below the text so
-   the ink scale keeps its ratios; magenta only as a trace at the edge */
 [data-theme="forge"] body::before {
-  background:
-    radial-gradient(52vw 42vw at 8% 2%, rgba(204, 225, 214, 0.1), transparent 62%),
-    radial-gradient(46vw 38vw at 90% 4%, rgba(182, 163, 239, 0.07), transparent 60%),
-    radial-gradient(56vw 46vw at 66% 88%, rgba(1, 10, 6, 0.5), transparent 66%);
   filter: blur(3px);
 }
 
@@ -2770,10 +2730,8 @@ main#main { counter-reset: register; }
 .palette-out,
 .plate-cap,
 .ticker-unit,
-.param-rail,
 .footer-signature,
 .error-ref,
-.hero-readout,
 .restricted-id {
   font-variant-numeric: tabular-nums;
 }
@@ -2814,8 +2772,13 @@ main#main { counter-reset: register; }
   background: var(--rule-strong);
 }
 
-/* ---------- H-1 … H-5: hero instrument ---------- */
+/* ---------- H-1 … H-5: Form B hero field ---------- */
 .hero { isolation: isolate; }
+
+.hero-grid {
+  position: relative;
+  z-index: 1;
+}
 
 .hero-field {
   position: absolute;
@@ -2824,123 +2787,46 @@ main#main { counter-reset: register; }
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.55;
-  mix-blend-mode: screen;
+  opacity: 0.94;
 }
+
+.hero-three {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hero.has-hero-three .hero-field {
+  visibility: hidden;
+}
+
+.hero-field.is-suppressed { visibility: hidden; }
 
 .hero-field.is-fallback {
   background:
-    radial-gradient(36vw 26vw at 78% 22%, color-mix(in oklab, var(--cyan) 22%, transparent), transparent 70%),
-    radial-gradient(30vw 22vw at 22% 78%, color-mix(in oklab, var(--ember) 18%, transparent), transparent 72%);
-  opacity: 0.5;
+    radial-gradient(ellipse at 72% 46%, transparent 0 27%, color-mix(in oklab, var(--signal) 54%, transparent) 27.3%, transparent 27.8%),
+    repeating-radial-gradient(ellipse at 72% 46%, transparent 0 22px, color-mix(in oklab, var(--ink) 10%, transparent) 23px 24px, transparent 26px 38px),
+    radial-gradient(ellipse at 72% 46%, color-mix(in oklab, var(--signal) 9%, transparent), transparent 70%);
+  opacity: 0.82;
 }
 
-.hero-instrument {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  color: var(--ink-3);
+@media (max-width: 620px) {
+  .hero-field {
+    opacity: 0.7;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 94%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 94%);
+  }
+
+  .hero-three {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 29%, transparent 40%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 29%, transparent 40%);
+  }
 }
 
-/* corner crop marks (H-1) */
-.hero-instrument .hi-corner {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--rule-strong);
-  opacity: 0.75;
-}
 
-.hero-instrument .hi-corner.tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
-.hero-instrument .hi-corner.tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
-.hero-instrument .hi-corner.bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
-.hero-instrument .hi-corner.br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
-
-/* edge ticks: one per 1/24 of the frame */
-.hero-instrument .hi-ticks {
-  position: absolute;
-  inset: 0;
-  background-image:
-    repeating-linear-gradient(90deg, var(--rule-strong) 0 1px, transparent 1px calc(100% / 24)),
-    repeating-linear-gradient(0deg, var(--rule-strong) 0 1px, transparent 1px calc(100% / 12));
-  background-size: 100% 4px, 4px 100%;
-  background-position: top left, top left;
-  background-repeat: repeat-x, repeat-y;
-  opacity: 0.35;
-  mask-image: linear-gradient(90deg, #000, transparent 12%, transparent 88%, #000);
-  -webkit-mask-image: linear-gradient(90deg, #000, transparent 12%, transparent 88%, #000);
-}
-
-/* aperture vignette + scan lines (H-4) */
-.hero-instrument .hi-aperture {
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 4px),
-    radial-gradient(72% 60% at 50% 45%, transparent 42%, rgba(0, 0, 0, 0.34) 100%);
-}
-
-[data-theme="light"] .hero-instrument .hi-aperture {
-  background:
-    repeating-linear-gradient(0deg, rgba(20, 19, 15, 0.02) 0 1px, transparent 1px 4px),
-    radial-gradient(72% 60% at 50% 45%, transparent 46%, rgba(20, 19, 15, 0.08) 100%);
-}
-
-/* crosshair follows the pointer inside the hero (H-3) */
-.hero-instrument .hi-cross {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity var(--dur-1) var(--ease-meas);
-}
-
-.hero-instrument .hi-cross::before,
-.hero-instrument .hi-cross::after {
-  content: "";
-  position: absolute;
-  background: color-mix(in oklab, var(--accent) 55%, transparent);
-}
-
-.hero-instrument .hi-cross::before { left: var(--cx, 50%); top: 0; bottom: 0; width: 1px; }
-.hero-instrument .hi-cross::after { top: var(--cy, 50%); left: 0; right: 0; height: 1px; }
-
-@media (hover: hover) and (pointer: fine) {
-  .hero.is-tracking .hero-instrument .hi-cross { opacity: 0.7; }
-}
-
-/* live readout column (H-2) */
-.hero-readout {
-  position: absolute;
-  right: 0;
-  bottom: 0.4rem;
-  z-index: 2;
-  display: grid;
-  gap: 0.22rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--bg-soft) 88%, transparent);
-  font-family: var(--font-mono);
-  font-size: var(--type-floor);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  min-width: 12.5rem;
-}
-
-.hero-readout .ro-row { display: flex; justify-content: space-between; gap: 0.9rem; }
-.hero-readout .ro-val { color: var(--ink); }
-.hero-readout .ro-key { color: var(--ink-3); }
-.hero-readout .ro-dot {
-  display: inline-block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-  margin-right: 0.35rem;
-  vertical-align: middle;
-}
 
 /* grid fade with scroll (H-5) */
 body.grid-fading::after {
@@ -3028,8 +2914,6 @@ body.grid-fading::after {
 .ticker-unit .tk-sym,
 .ticker-item .tk-sym,
 .sig-hex { text-transform: none; letter-spacing: 0.06em; }
-.param-rail i { font-style: normal; text-transform: none; }
-
 /* case-sensitive axis variables: never let a locale uppercase them */
 .fig-svg text,
 .card-figure svg text { text-transform: none; }
@@ -3654,53 +3538,6 @@ body.grid-fading::after {
   }
 }
 
-/* ---------- M-3: scroll parameter rail ---------- */
-.param-rail {
-  position: fixed;
-  right: 0.55rem;
-  top: 50%;
-  z-index: 30;
-  display: grid;
-  gap: 0.55rem;
-  justify-items: end;
-  transform: translateY(-50%);
-  font-family: var(--font-mono);
-  font-size: var(--type-floor);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  pointer-events: none;
-}
-
-.param-rail .pr-track {
-  width: 1px;
-  height: 34vh;
-  background: var(--rule);
-  position: relative;
-}
-
-.param-rail .pr-thumb {
-  position: absolute;
-  left: -1px;
-  width: 3px;
-  background: var(--accent);
-  height: 12%;
-  top: 0;
-}
-
-/* ---------- B-2: topo contours ---------- */
-.topo {
-  position: absolute;
-  inset: auto 0 0 auto;
-  width: min(340px, 42vw);
-  height: auto;
-  pointer-events: none;
-  opacity: 0.22;
-  color: var(--ink-3);
-}
-
-.topo path { fill: none; stroke: currentColor; stroke-width: 0.75; }
-
 /* ---------- D-1: 404 measurement-error panel ---------- */
 .error-instrument {
   display: grid;
@@ -3739,22 +3576,8 @@ body.grid-fading::after {
 /* ---------- M-2: counters do not jitter the layout ---------- */
 .metric-value { font-variant-numeric: tabular-nums; }
 
-/* ---------- responsive: instrument furniture off at phone width ---------- */
-@media (max-width: 900px) {
-  .param-rail { display: none; }
-  .topo { width: min(240px, 52vw); }
-}
-
 @media (max-width: 620px) {
   .register { font-size: var(--type-floor); letter-spacing: 0.12em; gap: 0.35rem 0.5rem; }
-  .hero-readout {
-    position: static;
-    margin-top: 1.1rem;
-    min-width: 0;
-    font-size: var(--type-floor);
-  }
-  .hero-instrument .hi-ticks { opacity: 0.22; }
-  .topo { display: none; }
   .plate-scale { font-size: var(--type-instr); }
   .fn-item { gap: 0.3rem 0.45rem; }
   .fn-leader { display: none; }
@@ -3779,9 +3602,7 @@ body.grid-fading::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-field { display: none; }
   .fig-line, .fig-fit, .fig-series { stroke-dashoffset: 0; animation: none !important; }
-  .hero.is-tracking .hero-instrument .hi-cross { opacity: 0; }
   .is-drawn .fig-line, .is-drawn .fig-fit, .is-drawn .fig-series { animation: none !important; }
 }
 
@@ -3790,13 +3611,6 @@ body.grid-fading::after {
 
 /* ---------- instrument.js companions ---------- */
 .plate-scale .ps-sep { opacity: 0.35; }
-
-.hero-readout .ro-head {
-  letter-spacing: 0.18em;
-  color: var(--ink-3);
-  font-size: var(--type-floor);
-  margin-bottom: 0.1rem;
-}
 
 .px-read {
   position: absolute;
@@ -4334,11 +4148,8 @@ body.grid-fading::after {
   .marquee,
   .ticker,
   .hero-field,
-  .hero-instrument,
-  .topo,
   .hero-grid::before,
   .hero-grid::after,
-  .param-rail,
   .px-read,
   .pgrain,
   .plate-scale,
@@ -4429,10 +4240,8 @@ body.grid-fading::after {
   body::after,
   .hero-field,
   .pgrain,
-  .topo,
   .px-read,
   .marquee,
-  .param-rail,
   .grain { display: none !important; }
 
   .card,
@@ -5266,7 +5075,7 @@ body.grid-fading::after {
   .pub-row { padding: 0.34rem 0.3rem; }
   .pub-title { line-height: 1.14; }
   .restricted-line { line-height: 1.35; }
-  .hero { padding-block: 1.5rem 1.3rem; }
+  .hero { padding-block: 1.5rem 3.2rem; }
   .hero-grid { gap: 0.85rem; }
   .hero .lead { line-height: 1.45; }
   .hero-actions { margin-top: 0.9rem; }
@@ -5338,6 +5147,7 @@ body.grid-fading::after {
 }
 
 @media (max-width: 620px) {
+  .hero { padding-bottom: 5.3rem; }
   .restricted-row { padding: 0.8rem 0.3rem; gap: 0.3rem 0.75rem; }
   .restricted-title { font-size: 0.98rem; }
   .restricted-line { max-width: none; }

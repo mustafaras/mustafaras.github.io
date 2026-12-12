@@ -51,104 +51,7 @@
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   })();
 
-  /* ---------- H-1 / H-2 / H-3: hero instrument + live readout ---------- */
-  function heroInstrument() {
-    var hero = qs(".hero");
-    if (!hero) return;
-
-    var inst = mk("div", "hero-instrument");
-    inst.setAttribute("aria-hidden", "true");
-    inst.innerHTML =
-      '<span class="hi-corner tl"></span><span class="hi-corner tr"></span>' +
-      '<span class="hi-corner bl"></span><span class="hi-corner br"></span>' +
-      '<span class="hi-ticks"></span><span class="hi-aperture"></span>' +
-      '<span class="hi-cross"></span>';
-    hero.appendChild(inst);
-
-    var orcid = (window.SITE && window.SITE.orcid) || "";
-    var digits = orcid.replace(/[^0-9X]/g, "");
-    var check = M.orcidCheck ? M.orcidCheck(digits) : "";
-
-    var readout = mk("div", "hero-readout");
-    readout.setAttribute("data-live", "");
-    readout.innerHTML =
-      '<p class="ro-row ro-head"><span class="ro-dot"></span><span>' + M.esc(t("readout", "Live readout")) + "</span></p>" +
-      '<p class="ro-row"><span class="ro-key">' + M.esc(t("clock", "Ankara time")) + '</span><span class="ro-val" data-ro="clock">--:--:--</span></p>' +
-      '<p class="ro-row"><span class="ro-key">' + M.esc(t("coords", "Coordinates")) + '</span><span class="ro-val">39.89° N · 32.78° E</span></p>' +
-      '<p class="ro-row"><span class="ro-key">' + M.esc(t("orcidCheck", "ORCID check")) + '</span><span class="ro-val">' +
-      M.esc(digits.slice(0, 4) + "…" + digits.slice(12)) + " · c=" + M.esc(check) + "</span></p>" +
-      '<p class="ro-row"><span class="ro-key">' + M.esc(t("pointer", "Cursor")) + '</span><span class="ro-val" data-ro="ptr">—</span></p>';
-    hero.appendChild(readout);
-
-    var clockEl = qs('[data-ro="clock"]', readout);
-    var ptrEl = qs('[data-ro="ptr"]', readout);
-    var timeFmt;
-    try {
-      timeFmt = new Intl.DateTimeFormat(LOCALE, {
-        timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
-      });
-    } catch (e) { timeFmt = null; }
-    function tick() {
-      if (clockEl && timeFmt) clockEl.textContent = timeFmt.format(new Date());
-    }
-    tick();
-    window.setInterval(tick, 1000);
-
-    /* H-3: crosshair + cursor readout, fine pointers only */
-    var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    if (!fine.matches) {
-      var row = ptrEl && ptrEl.closest(".ro-row");
-      if (row) row.style.display = "none";
-      return;
-    }
-    var frame = 0, lastX = 0, lastY = 0;
-    hero.addEventListener("pointermove", function (e) {
-      var r = hero.getBoundingClientRect();
-      lastX = clamp((e.clientX - r.left) / r.width, 0, 1);
-      lastY = clamp((e.clientY - r.top) / r.height, 0, 1);
-      if (frame) return;
-      frame = window.requestAnimationFrame(function () {
-        frame = 0;
-        hero.classList.add("is-tracking");
-        hero.style.setProperty("--cx", (lastX * 100).toFixed(2) + "%");
-        hero.style.setProperty("--cy", (lastY * 100).toFixed(2) + "%");
-        if (ptrEl && !REDUCE.matches) ptrEl.textContent = lastX.toFixed(2) + " / " + lastY.toFixed(2);
-        else if (ptrEl) ptrEl.textContent = lastX.toFixed(2) + " / " + lastY.toFixed(2);
-      });
-    });
-    hero.addEventListener("pointerleave", function () {
-      hero.classList.remove("is-tracking");
-      if (ptrEl) ptrEl.textContent = "—";
-    });
-  }
-
-  /* ---------- B-2: static topographic contours (generative, aria-hidden) ---------- */
-  function topo() {
-    var hero = qs(".hero");
-    if (!hero) return;
-    var NS = "http://www.w3.org/2000/svg";
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "topo");
-    svg.setAttribute("viewBox", "0 0 320 200");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    for (var r = 0; r < 7; r++) {
-      var rad = 18 + r * 13;
-      var pts = [];
-      for (var a = 0; a <= 360; a += 12) {
-        var th = (a * Math.PI) / 180;
-        var wob = Math.sin(th * (2 + (r % 3)) + r * 0.7) * 6 + Math.cos(th * (3 + (r % 2)) - r) * 4;
-        var rr = rad + wob;
-        pts.push((160 + Math.cos(th) * rr * 1.45).toFixed(1) + "," + (100 + Math.sin(th) * rr * 0.92).toFixed(1));
-      }
-      var p = document.createElementNS(NS, "path");
-      p.setAttribute("d", "M" + pts.join("L") + "Z");
-      svg.appendChild(p);
-    }
-    hero.appendChild(svg);
-  }
-
-  /* ---------- B-4: WebGL curl-noise field (no library, guards + fallback) ---------- */
+  /* ---------- B-4: Form B-inspired schematic field ---------- */
   function heroField() {
     var hero = qs(".hero");
     if (!hero) return;
@@ -157,7 +60,6 @@
     hero.appendChild(canvas);
     function fallback() { canvas.classList.add("is-fallback"); }
 
-    if (REDUCE.matches) return fallback();
     if (navigator.deviceMemory && navigator.deviceMemory < 4) return fallback();
 
     var gl = null;
@@ -166,28 +68,67 @@
 
     var VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
     var FS =
-      "precision mediump float;uniform vec2 u_res;uniform float u_t;" +
-      "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}" +
-      "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);" +
-      "return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}" +
-      "void main(){vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;float t=u_t*0.05;vec2 p=uv*2.3;" +
-      "float a=n(p+vec2(t,-t)),b=n(p*2.1+vec2(-t*1.6,t*1.2));" +
-      "float w=n(p*1.4+vec2(a-t,b+t))*2.0-1.0;float d=abs(fract(w*1.8)-0.5);" +
-      "float line=smoothstep(0.022,0.0,d);" +
-      "vec3 c=mix(vec3(0.80,0.48,0.29),vec3(0.34,0.63,0.73),n(p*0.6+vec2(t*0.5)));" +
-      "float v=line*0.55+0.05*n(p*3.0);gl_FragColor=vec4(c*v,v*0.6);}";
+      "precision mediump float;uniform vec2 u_res;uniform float u_t;uniform float u_seed;" +
+      "uniform vec3 u_ink;uniform vec3 u_signal;" +
+      "float g(vec2 p,vec2 c,vec2 s){vec2 q=(p-c)/s;return exp(-dot(q,q)*1.45);}" +
+      "vec2 C(){float ar=u_res.x/u_res.y;float a=min(ar,1.55);" +
+      "return vec2(ar<.72?0.:a*.34,ar<.72?.28:.015);}" +
+      "float A(vec2 p,float t){vec2 c=C();vec2 q=p-c;" +
+      "float r=length(q*vec2(1.,1.12));vec2 e=q/vec2(.58,.52);" +
+      "float envelope=exp(-dot(e,e)*1.12);" +
+      "float wave=.42*sin(11.5*r-t*.68+u_seed);" +
+      "wave+=.26*sin(dot(q,vec2(8.2,-4.5))+t*.38+u_seed*1.7);" +
+      "wave+=.20*sin(dot(q,vec2(-4.2,9.3))-t*.46+u_seed*.63);" +
+      "wave+=.12*sin(dot(q,vec2(3.1,5.7))+t*.29+u_seed*2.);" +
+      "return envelope*wave+.09*g(p,c+vec2(-.16,.06),vec2(.12,.18));}" +
+      "float B(vec2 p){vec2 c=C();return .75*g(p,c+vec2(.02,-.04),vec2(.11,.18))+" +
+      ".23*g(p,c+vec2(-.18,.08),vec2(.10,.16));}" +
+      "void main(){float ar=u_res.x/u_res.y;vec2 p=(gl_FragCoord.xy-.5*u_res)/u_res.y;" +
+      "float t=u_t;vec2 c=C();vec2 q=p-c;float field=A(p,t);float inhibit=B(p);" +
+      "float response=smoothstep(-.42,.50,field-.48*inhibit);float h=.009;" +
+      "float ax=A(p+vec2(h,0.),t),bx=A(p-vec2(h,0.),t);" +
+      "float ay=A(p+vec2(0.,h),t),by=A(p-vec2(0.,h),t);" +
+      "float lap=(ax+bx+ay+by-4.*field)/(h*h);" +
+      "vec2 grad=vec2(ax-bx,ay-by)/(2.*h);" +
+      "float drift=dot(grad,vec2(cos(t*.24+u_seed),sin(t*.24+u_seed)));" +
+      "float u=response+.0008*lap-.012*drift+.26*response*(1.-response)-.48*inhibit*response;" +
+      "float contourBand=abs(fract((u*.64+field*.36)*7.2+.5)-.5);" +
+      "float contours=1.-smoothstep(.012,.042,contourBand);" +
+      "float flowField=field+.16*sin(dot(q,vec2(5.2,-5.7))+t*.34+u_seed);" +
+      "float flowBand=abs(fract(flowField*10.4+.5)-.5);" +
+      "float flow=1.-smoothstep(.014,.04,flowBand);" +
+      "float theta=atan(q.y,q.x);float orbitR=.37+.018*sin(theta*2.+u_seed);" +
+      "float orbit=1.-smoothstep(.004,.012,abs(length(q)-orbitR));" +
+      "float phase=atan(sin(theta-t*.48+u_seed),cos(theta-t*.48+u_seed));" +
+      "float marker=1.-smoothstep(.018,.045,abs(phase));" +
+      "float arc=1.-smoothstep(.03,.14,abs(phase+1.04));" +
+      "vec2 markerPos=c+.37*vec2(cos(t*.48-u_seed),sin(t*.48-u_seed));" +
+      "float glow=exp(-dot(p-markerPos,p-markerPos)*1200.);" +
+      "float signal=clamp(max(max(marker*orbit,arc*orbit*.76),glow*.52),0.,1.);" +
+      "float focus=ar<.72?smoothstep(.16,.36,p.y):smoothstep(.05,.46,p.x);" +
+      "vec2 envelope=vec2((p.x-c.x)/.66,(p.y-c.y)/.54);" +
+      "float fieldMask=exp(-dot(envelope,envelope)*.72);" +
+      "float alpha=(contours*.23+flow*.07+orbit*.15+signal*.52)*focus*fieldMask;" +
+      "vec3 color=mix(u_ink,u_signal,signal);" +
+      "gl_FragColor=vec4(color,alpha);}";
 
     function sh(type, src) {
       var s = gl.createShader(type);
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+      if (gl.getShaderParameter(s, gl.COMPILE_STATUS)) return s;
+      console.warn("Hero field shader failed to compile:", gl.getShaderInfoLog(s));
+      gl.deleteShader(s);
+      return null;
     }
     var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
     if (!vs || !fs) return fallback();
     var prog = gl.createProgram();
     gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return fallback();
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.warn("Hero field program failed to link:", gl.getProgramInfoLog(prog));
+      return fallback();
+    }
     gl.useProgram(prog);
 
     var buf = gl.createBuffer();
@@ -198,11 +139,32 @@
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     var uRes = gl.getUniformLocation(prog, "u_res");
     var uT = gl.getUniformLocation(prog, "u_t");
+    var uSeed = gl.getUniformLocation(prog, "u_seed");
+    var uInk = gl.getUniformLocation(prog, "u_ink");
+    var uSignal = gl.getUniformLocation(prog, "u_signal");
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0);
 
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    function cssColor(name, fallback) {
+      var value = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      var match = /^#([0-9a-f]{6})$/i.exec(value);
+      if (!match) return fallback;
+      var hex = match[1];
+      return [
+        parseInt(hex.slice(0, 2), 16) / 255,
+        parseInt(hex.slice(2, 4), 16) / 255,
+        parseInt(hex.slice(4, 6), 16) / 255
+      ];
+    }
+    function applyTheme() {
+      var ink = cssColor("--ink", [0.92, 0.91, 0.88]);
+      var signal = cssColor("--signal", [1, 0.42, 0.20]);
+      gl.uniform3f(uInk, ink[0], ink[1], ink[2]);
+      gl.uniform3f(uSignal, signal[0], signal[1], signal[2]);
+    }
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.2);
     function size() {
       var w = Math.max(1, Math.round(canvas.clientWidth * dpr));
       var h = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -213,17 +175,20 @@
       }
     }
 
-    var raf = 0, start = performance.now(), visible = true, onScreen = true;
-    function frame(now) {
-      raf = 0;
-      if (!visible || !onScreen) return;
+    var raf = 0, start = performance.now(), visible = true, onScreen = true, threeCleanup = null;
+    function draw(time) {
       size();
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1f(uT, (now - start) / 1000);
+      gl.uniform1f(uT, time);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function frame(now) {
+      raf = 0;
+      if (!visible || !onScreen || REDUCE.matches) return;
+      draw((now - start) / 1000);
       raf = window.requestAnimationFrame(frame);
     }
-    function play() { if (!raf && visible && onScreen) raf = window.requestAnimationFrame(frame); }
+    function play() { if (!raf && visible && onScreen && !REDUCE.matches) raf = window.requestAnimationFrame(frame); }
 
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (rows) {
@@ -235,24 +200,47 @@
       visible = document.visibilityState === "visible";
       play();
     });
-    window.addEventListener("resize", size, { passive: true });
+    window.addEventListener("resize", function () {
+      size();
+      if (REDUCE.matches) draw(0);
+    }, { passive: true });
     REDUCE.addEventListener("change", function () {
-      if (REDUCE.matches) { if (raf) window.cancelAnimationFrame(raf); raf = 0; canvas.style.display = "none"; }
+      if (REDUCE.matches) {
+        if (raf) window.cancelAnimationFrame(raf);
+        raf = 0;
+        draw(0);
+      } else {
+        start = performance.now();
+        play();
+      }
     });
+    new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    applyTheme();
+    var pagePath = location.pathname
+      .replace(/^\/(?:tr|de)(?:\/index\.html)?\/?$/, "/")
+      .replace(/^\/index\.html$/, "/");
+    var hash = parseInt(fnv("form-b|" + pagePath), 16);
+    gl.uniform1f(uSeed, (hash / 4294967295) * 6.2831853);
     size();
-    play();
+    if (REDUCE.matches) draw(0);
+    else play();
+    import("./hero-three.js").then(function (module) {
+      threeCleanup = module.mountHeroThree(hero);
+      if (!threeCleanup) return;
+      if (raf) window.cancelAnimationFrame(raf);
+      raf = 0;
+      canvas.classList.add("is-suppressed");
+    }).catch(function (error) {
+      console.warn("Three.js hero scene unavailable; retaining the WebGL field.", error);
+    });
+    window.addEventListener("pagehide", function () {
+      if (threeCleanup) threeCleanup();
+    }, { once: true });
   }
 
-  /* ---------- H-5 / M-3: scroll-linked grid fade and parameter rail ---------- */
+  /* ---------- H-5: scroll-linked grid fade ---------- */
   function scrollFurniture() {
     document.body.classList.add("grid-fading");
-    var rail = mk("div", "param-rail");
-    rail.setAttribute("aria-hidden", "true");
-    rail.style.setProperty("opacity", "1");
-    rail.innerHTML =
-      "<span><i>t</i> <b>0.00</b></span><span class=\"pr-track\"><span class=\"pr-thumb\"></span></span><span>Δ <b>0.00</b></span>";
-    document.body.appendChild(rail);
-    var b = qs("b", rail), b2 = qsa("b", rail)[1], thumb = qs(".pr-thumb", rail);
 
     var frame = 0;
     function update() {
@@ -261,12 +249,6 @@
       var max = Math.max(1, doc.scrollHeight - window.innerHeight);
       var ratio = clamp((window.scrollY || doc.scrollTop || 0) / max, 0, 1);
       document.body.style.setProperty("--grid-fade", ratio.toFixed(3));
-      if (b) b.textContent = ratio.toFixed(2);
-      if (b2) b2.textContent = (1 - ratio).toFixed(2);
-      if (thumb) {
-        thumb.style.height = (12 + ratio * 24).toFixed(1) + "%";
-        thumb.style.top = (ratio * 76).toFixed(1) + "%";
-      }
     }
     function onScroll() { if (!frame) frame = window.requestAnimationFrame(update); }
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -830,8 +812,6 @@
 
   /* ---------- boot ---------- */
   function start() {
-    try { heroInstrument(); } catch (e) {}
-    try { topo(); } catch (e) {}
     try { heroField(); } catch (e) {}
     try { scrollFurniture(); } catch (e) {}
     try { sectionMeta(); } catch (e) {}
