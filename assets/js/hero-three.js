@@ -3,7 +3,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.m
 // A single strip, with denser sampling where its fibres trace the equations.
 // The outer columns carry the very same UVs into and out of the viewport.
 function ribbon() {
-  const columns = 512, rows = 24, margin = 128;
+  const samples = 256, rows = 24, turn = 64, tail = turn + samples / 2;
+  const margin = 128 + tail, columns = samples + 2 * margin;
   const geometry = new THREE.PlaneGeometry(1, 1, columns, rows);
   const { position, uv } = geometry.attributes;
   const power = new THREE.BufferAttribute(new Float32Array(position.count), 1);
@@ -33,14 +34,10 @@ function ribbon() {
         st = uv;
         energy = power;
         float u = uv.x, v = uv.y * 2. - 1.;
-        // The selvedges use disjoint UV ranges. Start each on a narrow
-        // bundle of the main sweep so its moving root never comes loose.
-        marginTrace = abs(u) >= 6. ? u - sign(u) * 6. : 0.;
+        // Keep the material flowing even as the sweep turns back.
+        marginTrace = (u - clamp(u, roots.x, roots.y)) / 2.4;
         float t = abs(marginTrace);
-        if (abs(u) >= 6.) {
-          u = u < 0. ? roots.x : roots.y;
-          v *= .22;
-        }
+        u = clamp(u, roots.x, roots.y) + sign(marginTrace)*.09*(1.-exp(-26.6667*t));
         float a = 6.283185 * u - time * .34;
         float outside = max(0., abs(u - .5) - .5);
         float wing = smoothstep(.0, 1.28, outside);
@@ -77,27 +74,31 @@ function ribbon() {
           pixel.y = mix(focus.y + unit * p.y, lower + unit * (p.y * .53 + 2. * sin(u * 3. + time * .31)), arc);
         }
         if (t > 0.) {
-          float f = uv.y * 2. - 1.;
-          float reach = min(gutter, viewport.y * .82);
+          float reach = min(gutter, viewport.y * .84);
+          float tide = time * .29;
+          float roll = 9.*t + .84*sin(tide) + .6*v;
+          float fan = .24*v*cos(roll) + .09*branch*sin(roll + tide);
+          float depth = v*sin(roll) + .3*branch*cos(roll);
+          float lift = smoothstep(0., .24, t);
           if (marginTrace < 0.) {
-            float tide = time * .23;
-            float fold = sin(9.4*t + .42*sin(tide) + .48*f);
-            float fan = .19 + .12 * sin(6.8*t - .45 + .28*sin(tide));
-            vec2 contour = vec2(gutter * .42 + reach * (.24*fold + f*fan - .17*t),
-              viewport.y * (.91 - 1.03*t + .055*f*cos(7.*t + tide*.6)));
-            float lift = smoothstep(0., .32, t);
+            float fold = sin(9.*t + .48*sin(tide) + .25*v);
+            vec2 contour = vec2(gutter * .48 + reach * (fan - .16*fold - .05*t),
+              viewport.y * (.90 - 1.03*t) + reach * (.1*depth + .06*fold));
             pixel = mix(pixel, contour, lift);
-            p.z = mix(p.z, 3.*fold + 4.*f, lift);
+            p.z = mix(p.z, 5.*fold + 7.*depth, lift);
           } else {
-            // A raking projection of the current surface, including morphs.
+            // The last two thirds of the return follow the chapter surface.
             vec2 trace = position.xy + vec2(.19, -.34) * position.z;
-            vec2 tip = vec2(viewport.x - .46*gutter, .745*viewport.y) + trace * reach / 68.;
-            float turn = smoothstep(0., .2, t);
-            pixel = mix(pixel, tip, turn);
-            pixel.x += reach * (.14 + .035*f) * sin(6.283185*turn);
-            p.z = mix(p.z, position.z * .22, turn);
+            float curl = 12.*t + .48*sin(tide);
+            vec2 arc = vec2(viewport.x - gutter*.46 + reach*(.19*sin(curl) + fan),
+              viewport.y*(.24 + 1.36*t) + reach*.12*depth);
+            vec2 tip = vec2(viewport.x - .46*gutter, .736*viewport.y) + trace * reach / 57.;
+            float imprint = smoothstep(.21,.47,t);
+            pixel = mix(pixel, mix(arc,tip,imprint),lift);
+            p.z = mix(p.z, mix(6.*depth,position.z*.34,imprint),lift);
           }
-          pixel += cursor * p.z * .45;
+          separation = mix(separation, .32 + .22*sin(roll - tide), lift);
+          pixel += cursor * p.z * .45 * lift;
         }
         vec3 world = vec3(pixel.x - viewport.x * .5, viewport.y * .5 - pixel.y, p.z * unit);
         eye = (modelViewMatrix * vec4(world, 1.)).xyz;
@@ -118,29 +119,6 @@ function ribbon() {
       }
       void main() {
         float u = st.x, v = st.y;
-        if (abs(marginTrace) > 0.) {
-          float t = abs(marginTrace);
-          bool left = marginTrace < 0.;
-          float phaseAlong = left ? 1. - t : t;
-          float travel = fract(time * .105 + (left ? .68 : .18));
-          float lead = phaseAlong - travel;
-          float glint = exp(-abs(lead)*42. - abs(v-.5)*24.) * smoothstep(.0,.14,travel) * (1.-smoothstep(.85,1.,travel));
-          float lines = left ? 26. : 8.;
-          float fibre = filament(v * lines);
-          float master = 1. - smoothstep(.0, max(fwidth(v)*1.5,.003), abs(v-.5));
-          float copperLine = filament(v * lines * .25);
-          float crest = .5 + .5*cos(10.*t + 4.*v - .42*time);
-          float strength = fibre * (.14 + .12*crest) + .15*copperLine + master*(.35 + .65*glint);
-          float fade = smoothstep(94.,235.,gutter) * smoothstep(.0,.12,t);
-          float inset = min(screen.x,1.-screen.x)*viewport.x;
-          fade *= 1.-smoothstep(gutter*.76,gutter-8.,inset);
-          fade *= smoothstep(.0,.08,screen.y) * (1.-smoothstep(.90,1.,screen.y));
-          if (!left) fade *= (1.-smoothstep(.94,1.,t)) * mix(1.,energy,smoothstep(.25,.33,t));
-          vec3 dye = mix(ink,copper,clamp(.15 + .35*crest + .6*copperLine + master,0.,1.));
-          gl_FragColor = vec4(dye, min(.98,fade * (strength + .55*glint) * (left ? .82 : .94)));
-          #include <colorspace_fragment>
-          return;
-        }
         vec3 n = normalize(cross(dFdx(eye), dFdy(eye)));
         vec3 look = normalize(-eye);
         float rim = pow(1. - abs(dot(n, look)), 2.);
@@ -152,9 +130,15 @@ function ribbon() {
         float pulse = pow(.5 + .5 * cos(u * 9. - time * 1.34 + v * 3.), 5.);
         float edge = 1. - smoothstep(.0, max(fwidth(v), .009), min(v, 1.-v));
         float shine = pow(pulse, 9.) * (gleam + edge);
+        // A short copper crest and a longer wake travel across the same fibres.
+        float crest = fract(.32*u - .115*time + .48) - .5;
+        float wake = exp(-abs(crest)*mix(20.,145.,smoothstep(-.006,.006,crest))
+                         - abs(v-.51)*18.) * (1.-front);
         float heat = .08 + .65 * pulse + .25 * rim + .72 * edge + .97 * wire + shine;
         float alpha = .04 + .09 * rim + .19 * gleam + thread * (.29 + .16 * pulse)
           + wire * .65 + edge * .45 + shine * .65;
+        heat += wake * 2.;
+        alpha += wake * (.24 + .84*thread);
         float seam = abs(abs(v-.5)-1./6.);
         alpha *= 1. - smoothstep(.05,.44,separation) * (1. - smoothstep(.036,.059,seam));
         float filamentEdge = 1. - smoothstep(.0,.014,abs(seam-.061));
@@ -200,7 +184,13 @@ function ribbon() {
         alpha += beacon;
         float readable = max(smoothstep(copyEdge - 32.,copyEdge + 38.,screen.x * viewport.x),
                              smoothstep(.77,.94,screen.y));
+        float inset = min(screen.x,1.-screen.x)*viewport.x;
+        float clearance = 1.-smoothstep(.74*gutter,.98*gutter+1.,inset);
+        float extension = smoothstep(0.,.16,abs(marginTrace));
+        readable = max(readable, clearance * smoothstep(90.,160.,gutter));
         alpha *= mix(.08,1.,readable);
+        alpha *= mix(1., clearance * 1.28, extension);
+        alpha *= 1.-smoothstep(.91,1.,marginTrace);
         vec3 color = mix(ink, copper, clamp(heat,0.,1.));
         color = mix(color, ink, smoothstep(.86,1.28,beacon));
         gl_FragColor = vec4(color, min(alpha,.98));
@@ -209,49 +199,43 @@ function ribbon() {
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
-  const samples = columns - 2 * margin, neck = samples / 4, traceRows = 8;
-  const edges = [-1, 1].map(side => {
-    const segments = side < 0 ? 80 : samples + neck;
-    const strip = new THREE.PlaneGeometry(1, 1, segments, traceRows);
-    const { uv, position } = strip.attributes;
-    strip.setAttribute("power", new THREE.BufferAttribute(new Float32Array(position.count), 1));
-    for (let i = 0; i < uv.count; i++) uv.setX(i, side * (6 + uv.getX(i)));
-    const edge = new THREE.Mesh(strip, material);
-    edge.frustumCulled = false;
-    mesh.add(edge);
-    return edge;
+  // Ease into the return without a velocity jump at the first sample.
+  const offsets = Float32Array.from({ length: tail + 1 }, (_, j) => {
+    const k = Math.max(0, j - turn);
+    const t = Math.min(1, k / 16);
+    return 2 * k * t * (2 - t);
   });
   function layoutEdges(gutter) {
-    uniforms.gutter.value = gutter;
-    edges.forEach(edge => edge.visible = uniforms.copyEdge.value > 0 && gutter > 94);
-    if (!edges[0].visible) return;
-    // Match sampled columns, including the bend below the copy.
-    function closest(target, first, last) {
-      let root = 0, distance = Infinity;
-      for (let j = first; j <= last; j++) {
-        const u = uv.getX(j);
-        const bend = u < 0 ? 64 * -u * THREE.MathUtils.smoothstep(-u, 0, .23)
-          * (1 - THREE.MathUtils.smoothstep(-u, .42, 2.36)) : 0;
-        const x = uniforms.focus.value.x + uniforms.unit.value * (54 * (u - .5) + bend);
-        if (Math.abs(x - target) < distance) {
-          distance = Math.abs(x - target);
-          root = u;
-        }
+    const wide = uniforms.copyEdge.value > 0 && gutter > 94;
+    uniforms.gutter.value = wide ? gutter : 0;
+    const roots = uniforms.roots.value.set(-4, 5);
+    if (wide) {
+      const scale = uniforms.unit.value, center = uniforms.focus.value.x;
+      // Invert the lower sweep's bend on its outward, monotone interval.
+      let lo = 1, hi = 4;
+      for (let i = 0; i < 16; i++) {
+        const d = (lo + hi) / 2;
+        const bend = 64 * d * (1 - THREE.MathUtils.smoothstep(d, .42, 2.36));
+        if (center + scale * (bend - 54 * (d + .5)) > gutter * .78) lo = d;
+        else hi = d;
       }
-      return root;
+      roots.set(-hi, .5 + (uniforms.viewport.value.x - gutter * .82 - center) / (54 * scale));
     }
-    uniforms.roots.value.set(closest(gutter * .48, 0, margin),
-      closest(uniforms.viewport.value.x - gutter * .72, columns - margin, columns));
+    for (let j = 0; j <= columns; j++) {
+      const u = (j - margin) / samples;
+      const d = Math.max(0, Math.abs(u - .5) - .5);
+      const span = u < 0 ? -roots.x : roots.y - 1;
+      const s = Math.min(1, 2*d);
+      const sweep = .5*s + (span - .5)*s**3;
+      const extra = wide ? Math.max(0, d - .5) * samples / tail * 2.4 : 0;
+      const x = d ? (u < 0 ? -sweep - extra : 1 + sweep + extra) : u;
+      for (let r = 0; r <= rows; r++) uv.setXY(r * (columns + 1) + j, x, r / rows);
+    }
+    uv.needsUpdate = true;
   }
   const data = new Uint8Array(24 * 16);
   const plate = new THREE.DataTexture(data, 24, 16, THREE.RedFormat);
   uniforms.plate.value = plate;
-  for (let j = 0; j <= columns; j++) {
-    const u = (j - margin) / (columns - 2 * margin);
-    const t = Math.max(0, Math.abs(u - .5) - .5);
-    const s = u + Math.sign(u - .5) * 28 * t ** 3;
-    for (let r = 0; r <= rows; r++) uv.setXY(r * (columns + 1) + j, s, r / rows);
-  }
   function update(time, path) {
     uniforms.time.value = time;
     uniforms.study.value = path.study;
@@ -267,7 +251,7 @@ function ribbon() {
       for (let i = 0; i < data.length; i++) data[i] = Math.min(255, Math.round(path.density(i) * 255));
       plate.needsUpdate = true;
     }
-    for (let j = 0; j <= columns; j++) {
+    for (let j = tail; j <= columns - tail; j++) {
       const u = uv.getX(j);
       if (u < -.24 || u > 1.24) continue;
       for (let r = 0; r <= rows; r++) {
@@ -277,23 +261,27 @@ function ribbon() {
         power.setX(i, e);
       }
     }
-    position.needsUpdate = power.needsUpdate = true;
-    if (edges[1].visible) {
-      const echo = edges[1].geometry.attributes;
-      for (let r = 0; r <= traceRows; r++) {
-        // PlaneGeometry's native V runs opposite to the main strip's V.
-        const row = rows / 2 + traceRows - 2*r;
-        for (let j = 0; j <= samples + neck; j++) {
-          const source = row * (columns + 1) + margin + Math.max(0, j - neck);
-          const i = r * (samples + neck + 1) + j;
-          echo.position.copyAt(i, position, source);
-          echo.power.copyAt(i, power, source);
+    if (uniforms.gutter.value) {
+      for (let r = 0; r <= rows; r++) {
+        const start = r * (columns + 1);
+        for (let j = 0; j <= tail; j++) {
+          const offset = offsets[j], k = Math.floor(offset);
+          const source = start + margin + k;
+          const dest = start + columns - tail + j;
+          if (offset === k) position.copyAt(dest, position, source);
+          else {
+            const a = position.array;
+            for (let axis = 0; axis < 3; axis++) {
+              const i = source * 3 + axis;
+              a[dest * 3 + axis] = a[i] + (a[i + 3] - a[i]) * (offset - k);
+            }
+          }
         }
       }
-      echo.position.needsUpdate = echo.power.needsUpdate = true;
     }
+    position.needsUpdate = power.needsUpdate = true;
   }
-  return { mesh, uniforms, update, plate, edges, layoutEdges };
+  return { mesh, uniforms, update, plate, layoutEdges };
 }
 
 export function mountHeroThree(hero) {
@@ -303,7 +291,7 @@ export function mountHeroThree(hero) {
   canvas.setAttribute("aria-hidden", "true");
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 10000);
-  const { mesh, uniforms, update, plate, edges, layoutEdges } = ribbon();
+  const { mesh, uniforms, update, plate, layoutEdges } = ribbon();
   scene.add(mesh);
   const frameGeometry = new THREE.PlaneGeometry();
   const frameFoot = { value: 0 };
@@ -399,7 +387,6 @@ export function mountHeroThree(hero) {
     hero.removeEventListener("pointermove", steer);
     hero.removeEventListener("pointerleave", recenter);
     mesh.geometry.dispose();
-    edges.forEach(edge => edge.geometry.dispose());
     mesh.material.dispose();
     frameGeometry.dispose();
     frames.forEach(frame => frame.material.dispose());

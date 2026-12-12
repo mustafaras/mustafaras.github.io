@@ -20,6 +20,9 @@
 .field-controls button { padding: 0 4px; font-size: .76rem; }
 .field-controls button:not(:first-child) { font-size: 1rem; }
 .hero-three { opacity: .92; }
+.has-hero-three .hero-social > :not(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--bg) 90%, transparent);
+}
 .has-hero-three .engraving { visibility: hidden; }
 .hero-field { opacity: .14; }
 .folio {

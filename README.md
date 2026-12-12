@@ -1261,9 +1261,9 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
   Automatic playback does not add history entries. `chapters.mjs` owns this order.
   Detail drops after sustained slow frames and recovers after 300 fast frames.
   The entire ribbon updates on the same animation clock at both detail levels.
-  Wide margins carry two fine extensions of the sweep: an incoming contour fan
-  and a lower-right projection sampled from the current surface as it morphs.
-  Both fade out as the space beside the text and portrait narrows.
+  On wide screens the same indexed surface curves down the left margin and
+  turns back through the lower right, sampling the current chapter again.
+  Filaments and copper pulses share continuous UVs through both turns.
   Three.js loads dynamically from jsDelivr without a bundler. The
   scene does not present research data. If WebGL or the module is unavailable, the
   local shader field remains; reduced-motion users receive a fixed frame, and low-memory devices
