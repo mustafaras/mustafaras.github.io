@@ -14,6 +14,7 @@ function ribbon() {
     time: { value: 0 }, study: { value: 0 }, ink: { value: new THREE.Color() }, copper: { value: new THREE.Color() },
     focus: { value: new THREE.Vector2() }, unit: { value: 1 }, cursor: { value: new THREE.Vector2() },
     viewport: { value: new THREE.Vector2() }, copyEdge: { value: 0 },
+    gutter: { value: 0 }, roots: { value: new THREE.Vector2() },
     urban: { value: 0 }, spin: { value: 0 }, chaos: { value: 0 }, phase: { value: 0 }, plan: { value: 0 },
     plate: { value: null }, spinAge: { value: 0 }, spark: { value: 0 }, tracer: { value: new THREE.Vector2() }
   };
@@ -22,9 +23,9 @@ function ribbon() {
     depthWrite: false,
     vertexShader: `
       attribute float power;
-      uniform vec2 focus, viewport, cursor;
-      uniform float time, unit, copyEdge, study;
-      varying float separation;
+      uniform vec2 focus, viewport, cursor, roots;
+      uniform float time, unit, copyEdge, study, gutter;
+      varying float separation, marginTrace;
       varying vec2 st, screen;
       varying vec3 eye;
       varying float energy;
@@ -32,6 +33,14 @@ function ribbon() {
         st = uv;
         energy = power;
         float u = uv.x, v = uv.y * 2. - 1.;
+        // The selvedges use disjoint UV ranges. Start each on a narrow
+        // bundle of the main sweep so its moving root never comes loose.
+        marginTrace = abs(u) >= 6. ? u - sign(u) * 6. : 0.;
+        float t = abs(marginTrace);
+        if (abs(u) >= 6.) {
+          u = u < 0. ? roots.x : roots.y;
+          v *= .22;
+        }
         float a = 6.283185 * u - time * .34;
         float outside = max(0., abs(u - .5) - .5);
         float wing = smoothstep(.0, 1.28, outside);
@@ -67,6 +76,29 @@ function ribbon() {
           pixel.x += unit * bend;
           pixel.y = mix(focus.y + unit * p.y, lower + unit * (p.y * .53 + 2. * sin(u * 3. + time * .31)), arc);
         }
+        if (t > 0.) {
+          float f = uv.y * 2. - 1.;
+          float reach = min(gutter, viewport.y * .82);
+          if (marginTrace < 0.) {
+            float tide = time * .23;
+            float fold = sin(9.4*t + .42*sin(tide) + .48*f);
+            float fan = .19 + .12 * sin(6.8*t - .45 + .28*sin(tide));
+            vec2 contour = vec2(gutter * .42 + reach * (.24*fold + f*fan - .17*t),
+              viewport.y * (.91 - 1.03*t + .055*f*cos(7.*t + tide*.6)));
+            float lift = smoothstep(0., .32, t);
+            pixel = mix(pixel, contour, lift);
+            p.z = mix(p.z, 3.*fold + 4.*f, lift);
+          } else {
+            // A raking projection of the current surface, including morphs.
+            vec2 trace = position.xy + vec2(.19, -.34) * position.z;
+            vec2 tip = vec2(viewport.x - .46*gutter, .745*viewport.y) + trace * reach / 68.;
+            float turn = smoothstep(0., .2, t);
+            pixel = mix(pixel, tip, turn);
+            pixel.x += reach * (.14 + .035*f) * sin(6.283185*turn);
+            p.z = mix(p.z, position.z * .22, turn);
+          }
+          pixel += cursor * p.z * .45;
+        }
         vec3 world = vec3(pixel.x - viewport.x * .5, viewport.y * .5 - pixel.y, p.z * unit);
         eye = (modelViewMatrix * vec4(world, 1.)).xyz;
         gl_Position = projectionMatrix * vec4(eye, 1.);
@@ -75,17 +107,40 @@ function ribbon() {
     fragmentShader: `
       uniform vec3 ink, copper;
       uniform vec2 viewport, tracer;
-      uniform float copyEdge, time, urban, spin, spinAge, chaos, phase, plan, spark;
+      uniform float copyEdge, time, urban, spin, spinAge, chaos, phase, plan, spark, gutter;
       uniform sampler2D plate;
       varying vec2 st, screen;
       varying vec3 eye;
-      varying float energy, separation;
+      varying float energy, separation, marginTrace;
       float filament(float x) {
         float w = max(.001, fwidth(x));
         return (1. - smoothstep(0., w * .86, abs(fract(x + .5) - .5))) * (1. - smoothstep(.58, 1.4, w));
       }
       void main() {
         float u = st.x, v = st.y;
+        if (abs(marginTrace) > 0.) {
+          float t = abs(marginTrace);
+          bool left = marginTrace < 0.;
+          float phaseAlong = left ? 1. - t : t;
+          float travel = fract(time * .105 + (left ? .68 : .18));
+          float lead = phaseAlong - travel;
+          float glint = exp(-abs(lead)*42. - abs(v-.5)*24.) * smoothstep(.0,.14,travel) * (1.-smoothstep(.85,1.,travel));
+          float lines = left ? 26. : 8.;
+          float fibre = filament(v * lines);
+          float master = 1. - smoothstep(.0, max(fwidth(v)*1.5,.003), abs(v-.5));
+          float copperLine = filament(v * lines * .25);
+          float crest = .5 + .5*cos(10.*t + 4.*v - .42*time);
+          float strength = fibre * (.14 + .12*crest) + .15*copperLine + master*(.35 + .65*glint);
+          float fade = smoothstep(94.,235.,gutter) * smoothstep(.0,.12,t);
+          float inset = min(screen.x,1.-screen.x)*viewport.x;
+          fade *= 1.-smoothstep(gutter*.76,gutter-8.,inset);
+          fade *= smoothstep(.0,.08,screen.y) * (1.-smoothstep(.90,1.,screen.y));
+          if (!left) fade *= (1.-smoothstep(.94,1.,t)) * mix(1.,energy,smoothstep(.25,.33,t));
+          vec3 dye = mix(ink,copper,clamp(.15 + .35*crest + .6*copperLine + master,0.,1.));
+          gl_FragColor = vec4(dye, min(.98,fade * (strength + .55*glint) * (left ? .82 : .94)));
+          #include <colorspace_fragment>
+          return;
+        }
         vec3 n = normalize(cross(dFdx(eye), dFdy(eye)));
         vec3 look = normalize(-eye);
         float rim = pow(1. - abs(dot(n, look)), 2.);
@@ -154,6 +209,40 @@ function ribbon() {
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
+  const samples = columns - 2 * margin, neck = samples / 4, traceRows = 8;
+  const edges = [-1, 1].map(side => {
+    const segments = side < 0 ? 80 : samples + neck;
+    const strip = new THREE.PlaneGeometry(1, 1, segments, traceRows);
+    const { uv, position } = strip.attributes;
+    strip.setAttribute("power", new THREE.BufferAttribute(new Float32Array(position.count), 1));
+    for (let i = 0; i < uv.count; i++) uv.setX(i, side * (6 + uv.getX(i)));
+    const edge = new THREE.Mesh(strip, material);
+    edge.frustumCulled = false;
+    mesh.add(edge);
+    return edge;
+  });
+  function layoutEdges(gutter) {
+    uniforms.gutter.value = gutter;
+    edges.forEach(edge => edge.visible = uniforms.copyEdge.value > 0 && gutter > 94);
+    if (!edges[0].visible) return;
+    // Match sampled columns, including the bend below the copy.
+    function closest(target, first, last) {
+      let root = 0, distance = Infinity;
+      for (let j = first; j <= last; j++) {
+        const u = uv.getX(j);
+        const bend = u < 0 ? 64 * -u * THREE.MathUtils.smoothstep(-u, 0, .23)
+          * (1 - THREE.MathUtils.smoothstep(-u, .42, 2.36)) : 0;
+        const x = uniforms.focus.value.x + uniforms.unit.value * (54 * (u - .5) + bend);
+        if (Math.abs(x - target) < distance) {
+          distance = Math.abs(x - target);
+          root = u;
+        }
+      }
+      return root;
+    }
+    uniforms.roots.value.set(closest(gutter * .48, 0, margin),
+      closest(uniforms.viewport.value.x - gutter * .72, columns - margin, columns));
+  }
   const data = new Uint8Array(24 * 16);
   const plate = new THREE.DataTexture(data, 24, 16, THREE.RedFormat);
   uniforms.plate.value = plate;
@@ -189,8 +278,22 @@ function ribbon() {
       }
     }
     position.needsUpdate = power.needsUpdate = true;
+    if (edges[1].visible) {
+      const echo = edges[1].geometry.attributes;
+      for (let r = 0; r <= traceRows; r++) {
+        // PlaneGeometry's native V runs opposite to the main strip's V.
+        const row = rows / 2 + traceRows - 2*r;
+        for (let j = 0; j <= samples + neck; j++) {
+          const source = row * (columns + 1) + margin + Math.max(0, j - neck);
+          const i = r * (samples + neck + 1) + j;
+          echo.position.copyAt(i, position, source);
+          echo.power.copyAt(i, power, source);
+        }
+      }
+      echo.position.needsUpdate = echo.power.needsUpdate = true;
+    }
   }
-  return { mesh, uniforms, update, plate };
+  return { mesh, uniforms, update, plate, edges, layoutEdges };
 }
 
 export function mountHeroThree(hero) {
@@ -200,7 +303,7 @@ export function mountHeroThree(hero) {
   canvas.setAttribute("aria-hidden", "true");
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 10000);
-  const { mesh, uniforms, update, plate } = ribbon();
+  const { mesh, uniforms, update, plate, edges, layoutEdges } = ribbon();
   scene.add(mesh);
   const frameGeometry = new THREE.PlaneGeometry();
   const frameFoot = { value: 0 };
@@ -269,7 +372,9 @@ export function mountHeroThree(hero) {
     uniforms.viewport.value.set(width,height);
     uniforms.focus.value.set(slot.left - left + slot.width / 2, slot.top - top + slot.height / 2);
     uniforms.unit.value = Math.min(slot.width / 41, slot.height / 29);
-    uniforms.copyEdge.value = width <= 860 ? 0 : hero.querySelector(".hero-grid > div").getBoundingClientRect().right - left;
+    const copy = hero.querySelector(".hero-grid > div").getBoundingClientRect();
+    uniforms.copyEdge.value = width <= 860 ? 0 : copy.right - left;
+    layoutEdges(Math.min(copy.left - left, width - (photo.right - left)));
     frames.forEach((frame,i) => {
       frame.position.set(photo.left - left + photo.width / 2 - width / 2, height / 2 - photo.top + top - photo.height / 2, -10);
       frame.scale.set(photo.width * (1.12 + .09 * i), photo.height * (1.04 + .06 * i), 1);
@@ -294,6 +399,7 @@ export function mountHeroThree(hero) {
     hero.removeEventListener("pointermove", steer);
     hero.removeEventListener("pointerleave", recenter);
     mesh.geometry.dispose();
+    edges.forEach(edge => edge.geometry.dispose());
     mesh.material.dispose();
     frameGeometry.dispose();
     frames.forEach(frame => frame.material.dispose());
