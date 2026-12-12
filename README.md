@@ -242,46 +242,47 @@ this is a 77 % cut.
 
 ### Wire cost
 
-Page-owner bytes for the three formula pages, gzip, KiB (÷ 1024). Two measurements, because they
-are not the same number: a local server gzips harder than the CDN in front of GitHub Pages, so the
-deployed page is about 2.1 KB larger than the same page served locally.
+Page-owner bytes, gzip, KiB (÷ 1024), measured on the **deployed** site with
+`curl -H 'Accept-Encoding: gzip'` and a `content-encoding: gzip` response — not from a local
+server, which gzips harder than the CDN in front of GitHub Pages. Shared bundle: `main.css`
+25.9 + `data.js` 22.1 + `app.js` 19.5 + `instrument.js` 10.6 = 78.0 KiB, `katex.min.css` 3.2,
+`methods-prerender.js` 5.1.
 
-| | `/math.html` | `/tr/math.html` | `/de/math.html` |
-| --- | --- | --- | --- |
-| HTML, local server | 18.0 | 18.6 | 18.7 |
-| HTML, **live** (`content-encoding: gzip`) | 20.1 | 20.6 | 20.7 |
-| `main.css`, live | 22.8 | 22.8 | 22.8 |
-| `katex.min.css`, live | 3.2 | 3.2 | 3.2 |
-| `app.js` + `data.js` + `instrument.js`, live | 51.5 | 51.5 | 51.5 |
-| **Counted against the 90 KB page budget, live** | **97.5** | **98.1** | **98.2** |
-| KaTeX fonts (woff2, already compressed, fetched once, cached) | 67.2 | 67.2 | 67.2 |
+| counted against the 90 KB budget | `/` | `/tr/` | `/de/` | `/work.html` | `/math.html` | `/tr/math.html` | `/de/math.html` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| HTML | 6.3 | 6.5 | 6.6 | 4.5 | 20.1 | 20.6 | 20.7 |
+| shared CSS + JS | 78.0 | 78.0 | 78.0 | 78.0 | 78.0 | 78.0 | 78.0 |
+| `katex.min.css` | 3.2 | 3.2 | 3.2 | — | 3.2 | 3.2 | 3.2 |
+| `methods-prerender.js` | 5.1 | 5.1 | 5.1 | — | — | — | — |
+| **total, live** | **92.6** | **92.9** | **93.0** | **82.6** | **101.4** | **101.9** | **102.0** |
+| budget | 90 | 90 | 90 | 90 | 90 | 90 | 90 |
 
-Live bytes as transferred: 20,535 / 21,127 / 21,240 B of HTML, 23,322 B of `main.css`, 3,268 B of
-`katex.min.css`, 19,992 + 22,668 + 10,085 B of JavaScript — 99,870 B / 100,462 B / 100,575 B in
-total. The same figure for the front pages, which now link `katex.min.css` because the ledger
-carries KaTeX markup:
+Raw transferred bytes: 6,412 / 6,668 / 6,754 / 4,560 / 20,532 / 21,124 / 21,237 B of HTML,
+26,482 B of `main.css`, 3,268 B of `katex.min.css`, 22,665 + 19,986 + 10,853 B of JavaScript,
+5,192 B of `methods-prerender.js`. The archive pages sit at 82.6–82.7 KiB and `404.html` at
+25.5 KB; KaTeX fonts (67.2 KiB, already compressed, fetched once and cached) are listed apart and
+are **not** inside the 90 KB figure.
 
-| | `/` | `/tr/` | `/de/` |
-| --- | --- | --- | --- |
-| HTML, live | 6.2 | 6.4 | 6.5 |
-| `main.css` 22.8 + `katex.min.css` 3.2 + JS 51.5 + `methods-prerender.js` 5.1 | 82.5 | 82.5 | 82.5 |
-| **Counted against the 90 KB page budget, live** | **88.7** | **89.0** | **89.1** |
+**The 90 KB line this site holds itself to is now missed on five of these seven pages**: the front
+pages by 2.6–3.0 KiB and the formula sheets by 11.4–12.0 KiB. Both prose archive pages and the
+not-found page stay inside. Be precise about *why*, because the two causes are different:
 
-6,331 / 6,588 / 6,671 B of HTML plus 23322 + 3,268 + 19,992 + 22,668 + 10,085 + 5,192 B of assets
-= 90,858 / 91,115 / 91,198 B — **inside** the line by 0.9–1.3 KB. The archive pages land at
-78.7–78.9 KB and the not-found page at 25.5 KB.
+- The formula sheets are over because 20 KB of their HTML is twenty equations arriving
+  pre-rendered as KaTeX markup **and** MathML rather than being typeset in the browser. That trade
+  is deliberate and unchanged: no runtime maths library, no third-party script, correct output
+  with JavaScript disabled. The front pages pay 6.3 KB of it for the same reason, since the five
+  ledger equations are pre-rendered too.
+- The front pages had essentially **no headroom** at `0b3eef1` — within about a kilobyte of the
+  line, whichever way it is computed, and the deployed figure for that revision cannot be
+  re-measured now that Pages serves a newer commit. The design round then added **+3.2 KiB** of
+  `gzip -9` bytes (CSS 22,798 → 25,271 B, `instrument.js` 10,013 → 10,768 B, index HTML +82 B), and
+  that is what carries them to 92.6–93.0. The delta is quoted by comparing the two revisions of the
+  *same* file locally, never by subtracting a local delta from a deployed total, which would mix
+  two different gzip tunings. Nothing was optimised away to hide the overrun; the honest fix is a
+  minify step, and there isn't one — see [Budget](#budget).
 
-**So the formula sheets are over budget in production by roughly 7.5–8.2 KB per page**, not on the
-line: the 90 KB figure this site holds itself to is met by the prose pages and by the front pages
-and missed by these three. The cause is visible in the first row — 20 KB of HTML because the twenty
-equations arrive pre-rendered as KaTeX markup and MathML instead of being typeset in the browser.
-That trade is deliberate and unchanged: no runtime maths library, no third-party script, correct
-output with JavaScript disabled, for about 14 KB of HTML over a page of prose. The fonts are listed
-separately and are **not** inside the 90 KB figure — they are static `.woff2` files, and they are
-the price of setting the mathematics as mathematics; no other page downloads them, because the
-subset is exactly what these twenty formulas reach. The front pages request only the four faces the
-five ledger equations reach — `KaTeX_Main-Regular` 26,272 · `KaTeX_Math-Italic` 16,440 ·
-`KaTeX_Size2-Regular` 5,208 · `KaTeX_Size4-Regular` 4,928 = 52,848 B — not all seven (68,848 B).
+The design round stayed inside its own caps: added CSS **+2.5 KB gzip** (limit 6 KB) and added JS
+**+0.75 KB gzip** (limit 12 KB).
 
 Measured on the three formula pages: CLS between 0.0000 and 0.0003 at 390 px and at 1440 px (the
 markup is static and nothing animates on load), zero console errors, and one host contacted — the
@@ -346,7 +347,7 @@ Behind the ledger sits a live Gray–Scott reaction–diffusion field: a 96×96 
 wrap, two substeps per frame, drawn upscaled with `image-rendering: pixelated`, capped at 30 fps,
 paused on `document.hidden` and when the section leaves the viewport, and masked by a vertical
 gradient so it never sits at full strength under text. The caption is the actual parameterisation
-on screen: `Gray–Scott · F = 0.0367 · k = 0.0649 · 96² · 2 steps/frame`.
+on screen, set in mono: `Gray–Scott · F = 0.0367 · k = 0.0649 · 96² · 2 steps/frame`.
 
 **This field is a demonstration and is not the manuscript's parameterisation.** The paper does not
 model Gray–Scott; the field exists to make the page feel like an instrument that is running. The
@@ -355,13 +356,66 @@ caption row says so in every language (`INSTRUMENT.<lang>.fieldNote`), and the c
 field is evidence.
 
 Under `prefers-reduced-motion: reduce` the field is warmed ~400 steps once and a single static
-frame is drawn: no rAF, no observer.
+frame is drawn: no rAF, no observer. Verified as a pixel measurement, not an assertion: the canvas
+differentials by 573,489 / 533,610 / 565,259 bytes between two frames one second apart at 390 /
+768 / 1440 px, and by **0** under `reduce`.
 
-### Motion layer
+**Geometry: it must never stretch.** The field is a square field; it used to be
+`position: absolute; inset: 0` over its container, which made the 96×96 canvas 353 × 1,139 px at
+390 wide — a 0.31 aspect, an 11.9× vertical smear of a square field, and the one element on the
+page that is supposed to carry scientific motion. It is now a bounded, centred, intrinsically
+square band:
+
+```css
+.gs-field { aspect-ratio: 1; width: min(100%, min(62vh, 30rem)); margin-inline: auto; }
+```
+
+| viewport | rendered canvas | aspect | share of viewport height |
+| --- | --- | --- | --- |
+| 390 px | 353 × 353 | 1.000 | 42 % |
+| 768 px | 480 × 480 | 1.000 | 53 % |
+| 1440 px | 480 × 480 | 1.000 | 53 % |
+
+It sits behind the head and fades out before the long rows begin, through the same vertical
+`mask-image` that keeps it out from under the text — at 390 px it occupies at most 62 vh, so it
+cannot push or cover a row. Per-theme treatment, chosen so sampled text contrast does not drop by
+more than 0.3: `opacity: .16` with `mix-blend-mode: multiply` on the light ground, `.22` with
+`screen` on dark, `.20` with `screen` on forge. `.notation-inner` sits at `z-index: 1` so the rows
+paint above the field, and `isolation` was removed from `.notation` so the blend resolves against
+the page ground instead of against the ledger's own stacking layer.
+
+### The motion scale
+
+There are 52 `transition:` and 19 `animation:` declarations in the sheet. They used to carry 15
+different durations and half a dozen hand-written bezier curves between them, which is why eleven
+animations on the homepage did not read as one system. They now resolve through six tokens in
+`:root`, and no inline duration or curve is left anywhere in `main.css`:
+
+```css
+--dur-1: 120ms;  --dur-2: 240ms;  --dur-3: 380ms;  --dur-4: 620ms;
+--ease-sci:  cubic-bezier(.16, 1, .3, 1);   /* fast out, long settle — entrance */
+--ease-meas: cubic-bezier(.33, 1, .68, 1);  /* even, instrumented — state change */
+```
+
+The choreography rule that goes with them, and the reason the tokens exist:
+
+| the thing that moves | duration | curve |
+| --- | --- | --- |
+| entrance (row reveal, rule draw, panel open, bar fill) | `--dur-3` | `--ease-sci` |
+| state change (hover, active, theme swap, chip select) | `--dur-2` | `--ease-meas` |
+| feedback (press, copy confirm, focus ring) | `--dur-1` | `--ease-meas` |
+| ambient loops (marquee, orbit, breathe, pulse) | `--loop-*` | `linear` for the marquee, `--ease-meas` otherwise |
+
+Two invariants: a state change that only alters colour must **not** also alter geometry (nothing
+grows on hover), and nothing loops under `prefers-reduced-motion: reduce`. The one animation that
+stays `linear` on purpose is `rule-draw`, because a rule that eases reads as drawn by hand; the
+marquee keeps its own `--speed` variable since its duration is set by content width, not by feel.
+
+### The motion layer
 
 Everything animated is one-shot and cheap. Rows reveal on first intersection (opacity 0 → 1,
-`translateY(6px)` → 0, 320 ms, 60 ms stagger) with a 1 px accent line sweeping the row's top rule
-once, then `observer.disconnect()`. Section top rules draw in via `transform: scaleX()` and
+`translateY(6px)` → 0, `--dur-3`, `--stagger` 60 ms) with a 1 px accent line sweeping the row's top
+rule once, then `observer.disconnect()`. Section top rules draw in via `transform: scaleX()` and
 `animation-timeline: view()` inside `@supports (animation-timeline: view())`, so browsers without
 scroll-driven animations keep the static rule. `#distributions` bars fill on first view instead of
 popping. The `11` and `16` in the metrics band count up once over 500 ms from values already
@@ -376,6 +430,40 @@ active` turns the row rules into `CanvasText` and gives the focused row a `Highl
 Reveal is driven by real scrolling. Programmatic whole-step `window.scrollTo` loops can skip
 IntersectionObserver delivery entirely — if you test it, use a wheel or a direct scroll to the
 block, not a loop.
+
+### Instrument typography
+
+- `font-variant-numeric: tabular-nums` on every numeric readout: the n-counters, years, DOIs, chart
+  axis labels, the `n = 5`, the check digit. A number that changes width while it counts is not
+  instrument typography.
+- Parameters and units are set in mono at `0.72em` with `+0.04em` tracking (`.gs-param`), so
+  `Gray–Scott · F = 0.0367 · k = 0.0649 · 96² · 2 steps/frame` reads as a readout and not as prose.
+- The ledger row's label prints a real manuscript equation number when one exists. `formulas.js`
+  carries none — the twenty sheet equations and the five ledger equations have no numeric tags in
+  the source — so every row keeps its stable `EQ-…` id. **Nothing was invented.** If
+  `formulas.js` grows an `eq: "(4.2)"` field, the label uses it.
+
+### Mobile chapter index
+
+`documentHeight` on `/` was 15,907 px at 390 px wide and 9,397 px at 1440. Below 900 px the page now
+carries a sticky one-line chapter index under the header, naming the six sections
+(`focus, work, papers, stack, restricted, contact`) with the current one marked in `--signal` and
+`aria-current="true"`. It is a real `nav` of anchor links, it reserves its own height before it
+appears so it cannot shift anything, and it is `display: none` above 900 px where the full nav is
+already on screen.
+
+The scrollspy is a passive scroll listener that compares `getBoundingClientRect().top` against the
+activation line — **not** `offsetTop`, which is unreliable inside a positioned `main`. The line
+includes `getComputedStyle(documentElement).scrollPaddingTop`, because `html { scroll-padding-top:
+6rem }` stacks with `.section { scroll-margin-top: calc(var(--header-h) + 2.6rem) }`: an anchor jump
+lands at 207 px, not 111 px, and a spy that ignores the difference marks the previous chapter.
+
+Mobile length is now **13,413 / 13,270 / 13,886 px** at 390 px for `/`, `/tr/`, `/de/` — under the
+13,500 px target from 15,907, without shrinking body text. The saving came from section vertical
+padding at ≤700 px, and the block that does it is the **last** rule group in `main.css` on purpose:
+several `@media` blocks live after line 4700 and a new block anywhere earlier loses to them. The
+toolbox grid is the one thing that cannot be tightened this way, because `app.js` sets its
+`grid-template-columns` inline — CSS cannot win against it.
 
 ### The KaTeX leak
 
@@ -510,7 +598,11 @@ Re-measured against the deployed site, not the local server:
 | `/tr/p/cytoatlas-pro-3d/` | 0.0197 | 0.0020 | 4.6 KB |
 
 The HTML figures are the transfer size of one document with `Accept-Encoding: gzip`; CSS, JS and the
-one or two font subsets a page needs are counted in [Budget](#budget).
+one or two font subsets a page needs are counted in [Budget](#budget). Those four CLS values were
+re-measured after the design round and moved within noise — the two that are non-zero reproduce
+**identically** on `0b3eef1` (0.0079 on `/work.html` at 1440 px, 0.0047 on `/` at 1440 px), so they
+are the font swap's last flicker and not something this round introduced. The per-round figures are
+in the [audit checklist](#audit-checklist).
 
 ### Fonts are first-party now
 
@@ -540,7 +632,9 @@ the same text; only the FAQ sentence wraps differently in the JetBrains Mono one
 
 ### Contrast (WCAG 2.2 AA)
 
-Ratios are text/background for the four text tokens (`--ink`, `--ink-2`, `--ink-3`, accent). The
+Ratios are text/background for the four text tokens (`--ink`, `--ink-2`, `--ink-3`, accent). Since
+the design round the accent is a **signal**: it marks state and nothing else, and it is measured in
+[The signal hue](#the-signal-hue-the-fix-for-the-palette-has-no-colour) below. The
 `--ink-3` "quiet meta" token failed at 4.24:1 in the light theme; it was darkened to `#6f6b61`.
 Forge is measured against its field, which is a gradient: the figures below are for the mid-field
 `#0a3b29`. Its brightest stop `#0d4a34` is the strictest case and still gives
@@ -556,11 +650,53 @@ brighter samples are the generated SVG art and the mint status dot, not text gro
 dark theme reports 3 genuine failures at the same width, `--ink-3` `#86847c` at
 4.26 / 4.38 / 4.48). At 380 wide no element overflows and the field is unmoved.
 
-| Theme | ink | ink-2 | ink-3 | accent | AA |
+### The signal hue (the fix for "the palette has no colour")
+
+The three palette rewrites before this one were treating a structural fault as a taste fault. In
+`forge` the brand colour was `--accent: #cce1d6`, a mint, and `--ink-3` was `#b3d8c6`, another
+mint: OKLab lightness delta **0.0877**, contrast ratio between them **1.05:1**, and the accent's
+distance from the *field* (9.16:1) was larger than any of the text tokens'. An accent that cannot
+be told apart from quiet body text cannot mark "current", "link", "focus" or "active" — which is
+exactly the job it has everywhere on the page. In `light`, `--accent: #d64e18` measured **3.85:1**
+on `#f6f4ef`, below AA for normal-size text, so it was already unusable for anything but large
+type.
+
+The rule now: **one signal hue per theme, chosen outside the ink ramp, used only on state** —
+current section, links, `:focus-visible`, the ledger row id, chart highlight. Body copy never
+takes the accent. `--accent` is an alias of `--signal`, so a theme changes one line.
+
+| theme | `--signal` | vs `--bg` | vs `--surface` | `--on-signal` on it | OKLab C vs `--ink-3` |
 | --- | --- | --- | --- | --- | --- |
-| light | 16.91 | 8.05 | 4.83 | 3.85 (large text only) | pass |
-| dark | 17.80 | 9.60 | 7.10 | 5.37 | pass |
-| forge (mint emerald) | 12.20 | 10.50 | 8.11 | 9.16 | pass |
+| light | `#b8430f` (burnt orange) | **4.97** | 5.46 | 5.46 (white) | 0.162 vs 0.016 |
+| dark | `#ff6b35` (unchanged) | **7.10** | 6.68 | 6.97 | 0.193 vs 0.012 |
+| forge | `#e08a42` (copper) | **4.72** | 6.07 | 7.41 (`#0a0a0f`) | 0.136 vs 0.046 |
+
+Forge gets copper against the green ground rather than a second mint — the complement of the field,
+the way a brass fitting reads on an instrument panel. Its mint `#cce1d6` was demoted to the `--cyan`
+slot, where it is decoration and not state. `--on-signal` is white in `light` because dark type on
+that copper measures only 3.58:1. `--accent-quiet` (the signal mixed toward transparent) exists so
+hairline rules and chip borders do not have to use full-strength accent.
+
+Full matrix, contrast against `--bg` then `--surface`:
+
+| theme | ink | ink-2 | ink-3 | signal | signal ΔL vs ink-3 (ratio) |
+| --- | --- | --- | --- | --- | --- |
+| light | 16.91 / 18.59 | 8.05 / 8.85 | 4.83 / 5.31 | **4.97 / 5.46** | −0.0052 (1.03) |
+| dark | 17.80 / 16.76 | 9.60 / 9.04 | 5.37 / 5.06 | **7.10 / 6.68** | +0.0901 (1.32) |
+| forge | 12.20 / 15.68 | 10.50 / 13.50 | 8.11 / 10.43 | **4.72 / 6.07** | −0.2836 (1.72) |
+
+One honest negative result: the "luminance delta from `--ink-3` of at least 0.25" target is
+**unreachable in the light theme** and is not a bug. An accent that clears 4.5:1 against `#f6f4ef`
+must have relative luminance ≤ 0.164, while `--ink-3` `#6f6b61` already sits at 0.153 — the whole
+usable band for a dark accent is 0.011 of luminance wide. Light separates signal from quiet text by
+**chroma** instead (OKLab C 0.162 vs 0.016, a 10× difference), which is what the eye reads at that
+darkness. Dark and forge, on a dark ground, do meet a luminance separation, but the chroma gap
+carries the distinction in all three.
+
+Card accents are **not** state. `.card { --accent: var(--ember) }` plus `data-accent` re-scopes the
+accent per project as an *encoding* — a card's tag colour identifies its project type, so it is
+allowed to be decorative and is deliberately untouched by this rule. If a card ever needs to show
+state, it uses `--signal`, not its own `--accent`.
 
 ### What the round actually added
 
@@ -583,9 +719,12 @@ last. The reasoning is recorded next to the code so it is not "optimised" back i
 
 ### Audit checklist
 
-Figures in this table are the measurements taken in the P4 round and are kept as the record of that
-round; the current live byte counts are in *Wire cost*, which is re-measured on the deployed site
-every time it is touched.
+Rows up to *Deep pages* are the measurements taken in the P4 round and are kept as the record of
+that round. Rows after them are the design round (signal hue, motion scale, field geometry,
+typography, mobile index), taken the same way — a real browser at both widths, sampled pixels and
+computed styles, because no image was ever looked at while this sheet was written. The current live
+byte counts are in [Wire cost](#wire-cost), which is re-measured on the deployed site every time it
+is touched.
 
 | Check | Result |
 | --- | --- |
@@ -600,6 +739,13 @@ every time it is touched.
 | `content-visibility` | measured and declined (see above) |
 | Theme cycle | `t` and the header button both step light → dark → forge → light, persisted in `localStorage` |
 | Deep pages | 48 files: correct `lang`, canonical, hreflang quartet, schema, plate and caption in each language |
+| Design round, `gzip -9` both revisions | CSS 22,798 → 25,271 B, `instrument.js` 10,013 → 10,768 B, index HTML +82 B |
+| CLS after the design round (390 / 1440, `/` · `/work.html` · `/math.html` · `/tr/math.html`) | 0 / 0 / 0 / 0 and 0.0047 / 0.0079 / 0 / 0 — the two non-zero values reproduce **identically on `0b3eef1`**, so they are font swap, not regressions |
+| `documentHeight`, 390 px, `/` · `/tr/` · `/de/` | 13,413 / 13,270 / 13,886 (from 15,907 on `/`), target < 13,500 |
+| `documentHeight`, 1440 px, `/` | 9,400 |
+| Field geometry | 353 × 353 at 390, 480 × 480 at 768 and 1440 — aspect 1.000 at every width, ≤ 62 vh |
+| Chapter index | six chapters, exactly one `aria-current="true"` at any scroll position, `sw == cw` throughout |
+| `node --check` on changed JS, `tools/build_math.js` twice | clean, and idempotent (`git status` clean on the second run) |
 
 ## Implemented items
 
@@ -680,7 +826,19 @@ webfonts added since are first-party files that replace an identical third-party
 [Fonts are first-party now](#fonts-are-first-party-now).
 The archive round is measured in [Distributions, search and keyboard](#distributions-search-and-keyboard).
 The notation-ledger round added **2.8 KB gzip of JavaScript and 1.3 KB of CSS** on top of this,
-with no new dependency — see *Motion layer*.
+with no new dependency — see *Motion layer*. The design round (signal hue, motion scale, field
+geometry, typography, mobile index) added **+2,473 B gzip of CSS, +755 B gzip of JavaScript and
+82 B of HTML** by `gzip -9` on both revisions of the same files, against its own caps of 6 KB and
+12 KB — measured that way rather than by comparing a deployed figure of `0b3eef1` with a deployed
+figure of today, because GitHub Pages sits behind a differently tuned gzip and mixing the two
+methods invents growth.
+
+**There is no minify step and no bundler**, and this is where that shows. `main.css` is 124,164 B
+raw (26,482 B gzipped by Pages) of which 13,040 B are comments — the doc comments that record why
+each block exists. Trimming those, or adding a minifier over the hand-written CSS and the four
+`defer` scripts, is the only real way back under 90 KB per page; neither is done, because the
+comments are the part of this sheet that keeps it honest and a minifier is a build step this site
+does not have. The overrun is written down in [Wire cost](#wire-cost) instead of hidden.
 
 ## Local preview
 
@@ -750,24 +908,29 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 ## Design notes
 
 - **Type**: Instrument Serif for display, Instrument Sans for text, JetBrains Mono for data.
-- **Colour**: one accent per theme — ember `#ff6b35` on near-black `#07070a`, deep ember on
-  warm paper `#f6f4ef`, and in the third theme a five-colour palette held at its exact values:
-  magenta `#e749da`, gold `#e8b71f`, lavender `#b6a3ef`, rose `#cf5e8d`, mint `#cce1d6`. The green
-  is the ground: mint's own hue (OKLCH 163) taken deep becomes the field, so the page is green
-  edge to edge, and mint at full strength carries the accent slot. Gold is the spark — it beats
-  against the green at 5.5:1 and takes every affordance that needs to shout — lavender is the
-  third slot on plates, and magenta and rose appear only where no ratio applies (auroras, hairline
-  rules, selection). Cyan and violet remain reserved for project accents in the first two themes.
+- **Colour**: one **signal** hue per theme, used only on state — burnt orange `#b8430f` on warm
+  paper `#f6f4ef` (4.97:1), ember `#ff6b35` on near-black `#07070a` (7.10:1), and copper `#e08a42`
+  against the forge ground (4.72:1). The signal is deliberately *outside* the ink ramp: the third
+  theme used to carry its accent as mint `#cce1d6`, which sat 0.0877 of OKLab lightness from its own
+  `--ink-3` and could not mark anything — see [The signal hue](#the-signal-hue-the-fix-for-the-palette-has-no-colour).
+  In forge the rest of the palette is held at its exact values: magenta `#e749da`, gold `#e8b71f`,
+  lavender `#b6a3ef`, rose `#cf5e8d`, and mint `#cce1d6` demoted to the cyan slot where it is
+  decoration and not state. The green is the ground: mint's own hue (OKLCH 163) taken deep becomes
+  the field, so the page is green edge to edge. Gold is the spark and takes every affordance that
+  needs to shout; lavender is the third slot on plates; magenta and rose appear only where no ratio
+  applies (auroras, hairline rules, selection).
   The field is a four-stop gradient (`#0d4a34 → #0a3b29 → #07291c → #04170e`), so no two viewports
   of a page share a ground, and the plates sit *darker* than the field (`#062619`) so cards read as
   engraved rather than lifted.
-- **Motion**: gated behind `.js` so content is always visible without JavaScript, and disabled
-  under `prefers-reduced-motion`.
+- **Motion**: one timing scale for the whole sheet — `--dur-1..4` and `--ease-sci`/`--ease-meas`,
+  with entrance/state/feedback mapped to fixed pairs (see [The motion scale](#the-motion-scale)).
+  Gated behind `.js` so content is always visible without JavaScript, and disabled under
+  `prefers-reduced-motion`.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
 - **Themes**: three cycles — light (warm paper), dark (near-black) and forge, a mint emerald field
-  (`#0a3b29` mid, `#0d4a34` → `#04170e` gradient) with mint instrument accents, gold sparks,
+  (`#0a3b29` mid, `#0d4a34` → `#04170e` gradient) with copper instrument accents, gold sparks,
   lavender in the third slot, and engraved plates cut *below* the field. It is the high-contrast
   member of the set: no text token measures below 6.6:1 against any stop of the gradient, against
   dark's 9.60 / 7.10 / 5.37 and light's 4.83 for `--ink-3`. Stored in `localStorage` under
