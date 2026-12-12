@@ -708,19 +708,28 @@
   }
 
   /* ---------- R-1: redaction bars and stamps on restricted rows ---------- */
+  /* ---------- R-1: the closed-record rail ----------
+     The stamp and the redaction are injected, but nothing here may depend on
+     markup order: every child carries a named grid area, so a future injected
+     node cannot shift the others into the wrong cell. */
   function restricted() {
     qsa(".restricted-row").forEach(function (row) {
       if (qs(".restricted-stamp", row)) return;
       var id = qs(".restricted-id", row);
+      var meta = qs(".restricted-meta", row) || (id && id.parentNode) || row;
       var stamp = mk("span", "restricted-stamp");
       stamp.textContent = t("stamp", "Restricted");
-      if (id) id.parentNode.insertBefore(stamp, id);
+      meta.insertBefore(stamp, meta.firstChild);
       var body = qs(".restricted-body", row);
-      if (body) {
-        var bar = mk("span", "redact");
-        bar.setAttribute("aria-hidden", "true");
-        bar.textContent = t("redacted", "████ ████ ████");
-        body.appendChild(bar);
+      if (body && !qs(".redact-hold", body)) {
+        var hold = mk("span", "redact-hold");
+        var band = mk("span", "redact-band");
+        band.setAttribute("aria-hidden", "true");
+        var cap = mk("span", "redact-cap");
+        cap.textContent = t("redacted", "redacted");
+        hold.appendChild(band);
+        hold.appendChild(cap);
+        body.appendChild(hold);
       }
     });
   }

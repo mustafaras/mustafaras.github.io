@@ -652,8 +652,8 @@
       }
       host.innerHTML = RESTRICTED_ITEMS.map(
         (item, i) => `
-      <li class="restricted-row reveal" style="--delay:${i * 45}ms">
-        <span class="restricted-id">${esc(item.id)}</span>
+      <li class="restricted-row reveal" style="--delay:${Math.min(i, 5) * 45}ms">
+        <div class="restricted-meta"><span class="restricted-id">${esc(item.id)}</span></div>
         <div class="restricted-body">
           <p class="restricted-title">${esc(pick(item.title))}</p>
           <p class="restricted-line">${esc(pick(item.line))}</p>
