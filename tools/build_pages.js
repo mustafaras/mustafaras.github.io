@@ -76,6 +76,16 @@ const THEME_BOOT = `<script>
   })();
 </script>`;
 
+/* Search snippets cut around 160 characters; clamp at a word boundary so the
+   meta description reads whole. JSON-LD and og:description keep the full blurb. */
+function serp(text, max = 156) {
+  const flat = String(text).replace(/\s+/g, " ").trim();
+  if (flat.length <= max + 3) return flat;
+  const cut = flat.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 80 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—-]+$/, "")}…`;
+}
+
 /* ---------- urls ---------- */
 const canonicalFor = (id, lang) => `${ORIGIN}/${DIR[lang]}p/${id}/`;
 const workUrl = (lang) => `${ORIGIN}/${DIR[lang]}work.html`;
@@ -161,7 +171,7 @@ function page(project, lang) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} — ${esc(SITE.name)}</title>
-<meta name="description" content="${esc(blurb)}">
+<meta name="description" content="${esc(serp(blurb))}">
 <meta name="author" content="${esc(SITE.name)}">
 <link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="en" href="${canonicalFor(project.id, "en")}">

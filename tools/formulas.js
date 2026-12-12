@@ -498,7 +498,7 @@ const PAGE = {
     dir: "",
     title: "Formula sheet — Mustafa Raşit Şahin",
     description:
-      "Every equation on this page is copied from the author's own manuscript or formula library, pre-rendered at build time, and linked to the exact file and label it came from.",
+      "Every equation here comes from the author's own manuscript or formula library, pre-rendered at build time, and linked to its source file and label.",
     ogTitle: "Formula sheet — twenty equations, each with provenance",
     ogDescription:
       "Twelve forms from the urban growth forecasting manuscript, eight from the quantum gravity atlas. Pre-rendered, no runtime script.",
@@ -530,7 +530,7 @@ const PAGE = {
     dir: "../",
     title: "Formül defteri — Mustafa Raşit Şahin",
     description:
-      "Bu sayfadaki her denklem yazarın kendi makalesinden veya formül kütüphanesinden alınmış, derleme anında önceden işlenmiş ve alındığı dosya ile etikete bağlanmıştır.",
+      "Bu sayfadaki her denklem yazarın kendi makalesinden veya formül kütüphanesinden alınmış, derleme anında işlenmiş ve kaynak dosya ile etikete bağlanmıştır.",
     ogTitle: "Formül defteri — yirmi denklem, her biri kaynağıyla",
     ogDescription:
       "Kentsel büyüme öngörüsü makalesinden on iki, kuantum kütleçekim atlasından sekiz biçim. Önceden işlenmiş, çalışma anında betik yok.",
@@ -562,7 +562,7 @@ const PAGE = {
     dir: "../",
     title: "Formelblatt — Mustafa Raşit Şahin",
     description:
-      "Jede Gleichung auf dieser Seite stammt aus dem eigenen Manuskript oder der Formelbibliothek des Autors, wird beim Build vorgerendert und ist mit der genauen Datei und dem Label verlinkt.",
+      "Jede Gleichung hier stammt aus dem Manuskript oder der Formelbibliothek des Autors, wird beim Build vorgerendert und ist mit Datei und Label verlinkt.",
     ogTitle: "Formelblatt — zwanzig Gleichungen, jede mit Herkunft",
     ogDescription:
       "Zwölf Formen aus dem Manuskript zur urbanen Wachstumsprognose, acht aus dem Atlas der Quantengravitation. Vorgerendert, kein Skript zur Laufzeit.",

@@ -163,6 +163,12 @@
   --loop-breathe: 11s;
   --loop-pulse: 3.4s;
 
+  /* type floor: interactive and information-bearing text never drops below
+     11 px. 9 px survives only inside a figure, where the label is read with
+     the drawing (axis tick, scale bar, annotation) rather than as prose. */
+  --type-floor: 0.6875rem;
+  --type-instr: 0.5625rem;
+
   --gut: clamp(1.15rem, 3vw, 2rem);
 }
 
@@ -566,7 +572,7 @@ body::after {
 
 .cmdk-btn kbd {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--type-floor);
   padding: 0.1rem 0.3rem;
   border-radius: 4px;
   border: 1px solid var(--rule);
@@ -592,7 +598,7 @@ body::after {
   padding: 0 0.3rem;
   border-radius: 8px;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.06em;
   color: var(--ink-3);
   transition: color var(--dur-2) var(--ease-meas), background var(--dur-2) var(--ease-meas);
@@ -861,7 +867,7 @@ body::after {
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: #f3f1ea;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.04em;
 }
 
@@ -876,7 +882,7 @@ body::after {
   padding-top: 0.55rem;
   border-top: 1px solid var(--rule);
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -953,7 +959,7 @@ body::after {
   gap: 1rem;
   padding: 0.7rem clamp(1rem, 4vw, 3rem) 0;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -991,7 +997,7 @@ body::after {
 
 .metric-label {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-2);
@@ -999,7 +1005,7 @@ body::after {
 
 .metric-sub {
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.04em;
   color: var(--ink-3);
 }
@@ -1170,7 +1176,7 @@ body::after {
   left: 0.62rem;
   top: 0.52rem;
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: color-mix(in oklab, var(--accent) 82%, var(--ink));
@@ -1183,7 +1189,7 @@ body::after {
   right: 0.62rem;
   top: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-2);
@@ -1202,7 +1208,7 @@ body::after {
   gap: 0.6rem;
   padding: 0.46rem 0.72rem;
   font-family: var(--font-mono);
-  font-size: 0.59rem;
+  font-size: var(--type-floor);
   line-height: 1.4;
   letter-spacing: 0.015em;
   color: var(--ink-3);
@@ -1231,7 +1237,7 @@ body::after {
 
 .fig-svg text {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: var(--type-instr);
   letter-spacing: 0.04em;
   fill: currentColor;
   fill-opacity: 0.55;
@@ -1257,7 +1263,7 @@ body::after {
 }
 
 .fig-annot {
-  font-size: 8px !important;
+  font-size: var(--type-instr) !important;
   letter-spacing: 0.02em;
   fill-opacity: 0.6;
 }
@@ -1360,7 +1366,7 @@ body::after {
   align-items: center;
   gap: 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -1400,7 +1406,7 @@ body::after {
 
 .tag {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.03em;
   color: var(--ink-3);
   border: 1px solid var(--rule);
@@ -1532,7 +1538,7 @@ body::after {
 
 .type-chip {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   padding: 0.1rem 0.35rem;
@@ -1545,7 +1551,7 @@ body::after {
 
 .pub-doi {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--type-floor);
   color: var(--ink-2);
   display: inline-flex;
   align-items: flex-start;
@@ -1622,7 +1628,7 @@ body::after {
 .orcid-block small {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -1649,7 +1655,7 @@ body::after {
 
 .tool-label {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
@@ -1914,7 +1920,7 @@ dialog::backdrop {
 .palette-input kbd,
 .kbd {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.04em;
   color: var(--ink-3);
   border: 1px solid var(--rule);
@@ -1931,7 +1937,7 @@ dialog::backdrop {
 
 .palette-group {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -1955,7 +1961,7 @@ dialog::backdrop {
 .palette-item small {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.06em;
   color: var(--ink-3);
   text-transform: uppercase;
@@ -2062,7 +2068,7 @@ dialog::backdrop {
 
 .drawer-note {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.06em;
   color: var(--ink-3);
   border-top: 1px solid var(--rule);
@@ -2175,7 +2181,7 @@ main#main { counter-reset: register; }
     content: "σ " counter(register, decimal-leading-zero);
     margin-left: auto;
     padding-left: 0.8rem;
-    font-size: 0.58rem;
+    font-size: var(--type-floor);
     letter-spacing: 0.18em;
     color: color-mix(in oklab, var(--ink-3) 70%, transparent);
   }
@@ -2321,7 +2327,7 @@ main#main { counter-reset: register; }
 
 .restricted-id {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   color: var(--ink-3);
   transition: color var(--dur-2) var(--ease-meas);
@@ -2371,7 +2377,7 @@ main#main { counter-reset: register; }
   align-items: center;
   gap: 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -2428,7 +2434,7 @@ main#main { counter-reset: register; }
   content: counter(pub, decimal-leading-zero);
   display: block;
   margin-bottom: 0.2rem;
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   color: color-mix(in oklab, var(--ember) 72%, var(--ink-3));
 }
@@ -2499,14 +2505,14 @@ main#main { counter-reset: register; }
   .search-field { width: 100%; margin-left: 0; }
   .search-field input { width: 100%; }
   .drawer { width: 100vw; border-left: 0; }
-  .hero-role { font-size: 0.68rem; }
+  .hero-role { font-size: var(--type-floor); }
   .nav-actions > a.icon-btn { display: none; }
   /* a keyboard hint is dead weight on a touch-width header, and the row is
      the only place the 24 px tap floor and the 390 px width compete */
   .cmdk-btn kbd { display: none; }
   .nav { gap: 0.6rem; }
   .lang-switch { height: 34px; padding: 2px; }
-  .lang-opt { min-width: 32px; padding: 0 0.22rem; font-size: 0.6rem; }
+  .lang-opt { min-width: 32px; padding: 0 0.22rem; font-size: var(--type-floor); }
   .footer-grid { justify-content: space-between; }
   .footer-social { margin-left: 0; }
   .restricted-row {
@@ -2655,7 +2661,7 @@ main#main { counter-reset: register; }
     scrollbar-width: none;
     list-style: none;
     font-family: var(--font-mono);
-    font-size: 0.58rem;
+    font-size: var(--type-floor);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -2741,7 +2747,7 @@ main#main { counter-reset: register; }
 
   /* the year is a readout, not a headline: run it inline with the title */
   .pub-row { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; padding: 0.5rem 0.3rem; }
-  .pub-year { padding-top: 0; font-size: 0.66rem; line-height: 1.2; }
+  .pub-year { padding-top: 0; font-size: var(--type-floor); line-height: 1.2; }
   .pub-year::after { content: " ·"; }
 
   .restricted-line { line-height: 1.4; margin-top: 0.1rem; }
@@ -2792,7 +2798,7 @@ main#main { counter-reset: register; }
   gap: 0.5rem;
   margin-top: 0.28rem;
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--type-instr);
   letter-spacing: 0.1em;
   color: var(--ink-3);
 }
@@ -2916,7 +2922,7 @@ main#main { counter-reset: register; }
   border-radius: 3px;
   background: color-mix(in oklab, var(--bg-soft) 88%, transparent);
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -2954,7 +2960,7 @@ body.grid-fading::after {
   gap: 0.5rem 0.7rem;
   margin-bottom: 0.15rem;
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -2979,7 +2985,7 @@ body.grid-fading::after {
   gap: 0.4rem;
   margin-top: 0.2rem;
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--type-instr);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3013,7 +3019,7 @@ body.grid-fading::after {
   padding-top: 0.45rem;
   border-top: 1px solid var(--rule);
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.08em;
   color: var(--ink-3);
 }
@@ -3060,7 +3066,7 @@ body.grid-fading::after {
 
 .fig-axis {
   font-family: var(--font-mono);
-  font-size: 6.5px;
+  font-size: var(--type-instr);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   fill: var(--ink-3);
@@ -3119,7 +3125,7 @@ body.grid-fading::after {
   align-items: center;
   gap: 0.28rem;
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3143,7 +3149,7 @@ body.grid-fading::after {
   padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3153,7 +3159,7 @@ body.grid-fading::after {
 .fn-ref {
   margin-left: 0.22rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.04em;
   color: var(--accent);
 }
@@ -3177,7 +3183,7 @@ body.grid-fading::after {
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.04em;
   color: var(--ink-3);
   counter-increment: fn;
@@ -3227,7 +3233,7 @@ body.grid-fading::after {
   background: transparent;
   color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
@@ -3240,7 +3246,7 @@ body.grid-fading::after {
 .fn-back {
   color: var(--ink-3);
   text-decoration: none;
-  font-size: 0.62rem;
+  font-size: var(--type-floor);
 }
 
 .fn-back:hover { color: var(--accent); }
@@ -3269,7 +3275,7 @@ body.grid-fading::after {
 
 .redact-cap {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3283,7 +3289,7 @@ body.grid-fading::after {
   border-radius: 2px;
   color: color-mix(in oklab, var(--signal) 85%, var(--ink));
   font-family: var(--font-mono);
-  font-size: 0.48rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -3293,7 +3299,7 @@ body.grid-fading::after {
 
 .palette-out {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.06em;
   color: var(--ink-3);
   white-space: nowrap;
@@ -3312,7 +3318,7 @@ body.grid-fading::after {
 
 .ticker-unit {
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: color-mix(in oklab, var(--accent) 60%, var(--ink-3));
@@ -3380,7 +3386,7 @@ body.grid-fading::after {
   gap: 0.6rem;
   margin-bottom: 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3390,7 +3396,7 @@ body.grid-fading::after {
    value reads as a measurement rather than as a word in a sentence. */
 .gs-param {
   font-family: var(--font-mono);
-  font-size: 0.72em;
+  font-size: max(0.72em, var(--type-floor));
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--ledger-ink);
@@ -3419,7 +3425,7 @@ body.grid-fading::after {
   max-width: 200ch;
   margin-bottom: 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: var(--type-floor);
   line-height: 1.6;
   letter-spacing: 0.01em;
   color: var(--ledger-ink);
@@ -3515,7 +3521,7 @@ body.grid-fading::after {
 
 .lr-id {
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   color: var(--ledger-accent);
 }
@@ -3526,7 +3532,7 @@ body.grid-fading::after {
   border: 1px solid var(--rule);
   border-radius: 2px;
   font-family: var(--font-mono);
-  font-size: 0.47rem;
+  font-size: var(--type-floor);
   line-height: 1.5;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3564,7 +3570,7 @@ body.grid-fading::after {
 
 .lr-name {
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: color-mix(in oklab, var(--ink-2) 88%, var(--ink));
@@ -3579,7 +3585,7 @@ body.grid-fading::after {
 
 .lr-prov {
   font-family: var(--font-mono);
-  font-size: 0.46rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.03em;
   color: var(--ledger-ink);
   opacity: 0.92;
@@ -3659,7 +3665,7 @@ body.grid-fading::after {
   justify-items: end;
   transform: translateY(-50%);
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3706,7 +3712,7 @@ body.grid-fading::after {
   border-radius: 2px;
   background: color-mix(in oklab, var(--surface) 55%, transparent);
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3723,7 +3729,7 @@ body.grid-fading::after {
   gap: 0.3rem 0.8rem;
   margin-top: 0.6rem;
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3740,20 +3746,20 @@ body.grid-fading::after {
 }
 
 @media (max-width: 620px) {
-  .register { font-size: 0.52rem; letter-spacing: 0.12em; gap: 0.35rem 0.5rem; }
+  .register { font-size: var(--type-floor); letter-spacing: 0.12em; gap: 0.35rem 0.5rem; }
   .hero-readout {
     position: static;
     margin-top: 1.1rem;
     min-width: 0;
-    font-size: 0.52rem;
+    font-size: var(--type-floor);
   }
   .hero-instrument .hi-ticks { opacity: 0.22; }
   .topo { display: none; }
-  .plate-scale { font-size: 0.48rem; }
+  .plate-scale { font-size: var(--type-instr); }
   .fn-item { gap: 0.3rem 0.45rem; }
   .fn-leader { display: none; }
   .bib-btn { margin-left: 0; }
-  .error-instrument { font-size: 0.54rem; }
+  .error-instrument { font-size: var(--type-floor); }
 }
 
 /* ---------- reduced motion ---------- */
@@ -3788,7 +3794,7 @@ body.grid-fading::after {
 .hero-readout .ro-head {
   letter-spacing: 0.18em;
   color: var(--ink-3);
-  font-size: 0.5rem;
+  font-size: var(--type-floor);
   margin-bottom: 0.1rem;
 }
 
@@ -3829,7 +3835,7 @@ body.grid-fading::after {
   left: calc(var(--px, 50%) + 10px);
   top: calc(var(--py, 50%) + 7px);
   font-family: var(--font-mono);
-  font-size: 0.48rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.08em;
   color: color-mix(in oklab, var(--accent) 70%, var(--ink));
   white-space: nowrap;
@@ -3847,7 +3853,7 @@ body.grid-fading::after {
   gap: 0.6rem;
   margin-bottom: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -3855,7 +3861,7 @@ body.grid-fading::after {
 
 .eq-sub {
   margin-top: 0.45rem;
-  font-size: 0.68rem;
+  font-size: var(--type-floor);
   line-height: 1.55;
   color: var(--ink-3);
 }
@@ -3966,7 +3972,7 @@ body.grid-fading::after {
 .pn-label {
   display: block;
   margin-bottom: 0.35rem;
-  font-size: 0.64rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.08em;
   color: var(--ink-3);
 }
@@ -4079,7 +4085,7 @@ body.grid-fading::after {
 .dist-label,
 .dist-axis-name {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--type-floor);
   letter-spacing: 0.02em;
   fill: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -4089,7 +4095,7 @@ body.grid-fading::after {
 
 .dist-value {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--type-floor);
   fill: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -4116,7 +4122,7 @@ body.grid-fading::after {
   margin: 0.5rem 0 0;
   min-height: 1em;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -4221,7 +4227,7 @@ body.grid-fading::after {
 
 .keys-row dd span {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -4249,7 +4255,7 @@ body.grid-fading::after {
 .lang-hint a {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.06em;
   color: var(--ink-2);
 }
@@ -4397,7 +4403,7 @@ body.grid-fading::after {
   .fn-doi::after {
     content: " ⟨" attr(href) "⟩";
     font-family: var(--font-mono);
-    font-size: 0.68em;
+    font-size: var(--type-floor);
     word-break: break-all;
     font-weight: 400;
   }
@@ -4598,7 +4604,7 @@ body.grid-fading::after {
 
 .fm-stat-l {
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -4638,7 +4644,7 @@ body.grid-fading::after {
   justify-content: space-between;
   gap: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -4665,7 +4671,7 @@ body.grid-fading::after {
 
 .fm-rail-n {
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
@@ -4754,7 +4760,7 @@ body.grid-fading::after {
 
 .fm-caveat-head {
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent);
@@ -4775,7 +4781,7 @@ body.grid-fading::after {
 .fm-caveat-access {
   margin-top: 0.55rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--type-floor);
   line-height: 1.6;
   letter-spacing: 0.02em;
   color: var(--ink-3);
@@ -4816,7 +4822,7 @@ body.grid-fading::after {
 
 .fm-num {
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -4824,7 +4830,7 @@ body.grid-fading::after {
 
 .fm-chip {
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -4843,7 +4849,7 @@ body.grid-fading::after {
   border: 1px solid var(--rule);
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.53rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -4951,7 +4957,7 @@ body.grid-fading::after {
   padding-top: 0.5rem;
   border-top: 1px dashed var(--rule);
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--type-floor);
   line-height: 1.6;
   letter-spacing: 0.02em;
   color: var(--ink-3);
@@ -4962,7 +4968,7 @@ body.grid-fading::after {
 .fm-prov-label {
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  font-size: 0.5rem;
+  font-size: var(--type-floor);
 }
 
 .fm-prov-link {
@@ -4987,7 +4993,7 @@ body.grid-fading::after {
   border-radius: 2px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-size: 0.48rem;
+  font-size: var(--type-floor);
   color: var(--ink-3);
 }
 
@@ -5000,7 +5006,7 @@ body.grid-fading::after {
 
 .fm-legend-head {
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--type-floor);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -5231,7 +5237,7 @@ body.grid-fading::after {
   .card-art { aspect-ratio: 7 / 2; }
 
   .pub-row { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; padding: 0.5rem 0.3rem; }
-  .pub-year { padding-top: 0; font-size: 0.66rem; line-height: 1.2; }
+  .pub-year { padding-top: 0; font-size: var(--type-floor); line-height: 1.2; }
   .pub-year::after { content: " ·"; }
   .pub-title { line-height: 1.18; }
   .pub-venue { gap: 0.35rem; }
