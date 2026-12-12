@@ -129,7 +129,7 @@ const EQUATIONS = [
       de: "Grundform B — Drift und Advektion"
     },
     note: {
-      en: "Form B replaces the source term with a drift term — the intensity is advected down the gradient of A — and keeps the same decay term.",
+      en: "Form B replaces the source term with drift toward higher A for positive β, retaining the same decay term.",
       tr: "Form B kaynak teriminin yerine bir sürüklenme terimi koyar — yoğunluk A'nın gradyanı boyunca taşınır — ve aynı sönüm terimini korur.",
       de: "Form B ersetzt den Quellterm durch einen Driftterm — die Intensität wird entlang des Gradienten von A transportiert — und behält den Abklingterm."
     }

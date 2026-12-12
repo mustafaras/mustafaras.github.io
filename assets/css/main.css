@@ -773,10 +773,6 @@ body::after {
   transition: filter var(--dur-3) var(--ease-sci), transform var(--dur-3) var(--ease-sci);
 }
 
-.portrait:hover .portrait-frame img {
-  filter: saturate(1.06) contrast(1.03);
-  transform: scale(1.028);
-}
 
 .portrait-frame::before {
   content: "";
@@ -845,30 +841,25 @@ body:has(.hero.field-paused)::before,
 .hero.field-paused .status-dot { animation-play-state: paused; }
 
 .field-controls {
-  position: absolute;
-  inset: auto 0.8rem 0.8rem;
-  z-index: 3;
   display: flex;
   align-items: stretch;
-  background: rgb(8 9 12 / 88%);
-  backdrop-filter: blur(12px);
-  border-radius: 6px;
+  min-height: 44px;
 }
 
 .field-controls button {
-  color: #f3f1ea;
+  color: var(--ink);
   background: transparent;
   border: 0;
   padding: 0 0.55rem;
-  min-height: 40px;
-  min-width: 40px;
+  min-height: 44px;
+  min-width: 44px;
   font: 500 var(--type-floor) var(--font-mono);
   cursor: pointer;
 }
 
 .field-controls button:first-child { flex: 1; text-align: start; }
-.field-controls button:hover { color: #ff996f; }
-.field-controls button:focus-visible { outline: 2px solid #ff996f; outline-offset: -3px; }
+.field-controls button:hover { color: var(--copper); }
+.field-controls button:focus-visible { outline: 2px solid var(--copper); outline-offset: -3px; }
 
 @media print {
   .field-controls, .hero-three { display: none; }
@@ -1171,6 +1162,11 @@ body:has(.hero.field-paused)::before,
 }
 
 .card:hover .card-art > svg.fig-svg { opacity: 1; transform: scale(1.03); }
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .card:focus-within .card-art > svg.fig-svg { opacity: 1; transform: scale(1.03); }
+}
 
 .card-fig-no {
   position: absolute;

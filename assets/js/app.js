@@ -410,6 +410,37 @@
     Tooling: ["graph", "loglog", "scatter"]
   };
 
+  function studyDiagram(key, rnd) {
+    const parts = [];
+    if (key === "urban-growth-forecasting") {
+      for (let i = 0; i < 40; i++) {
+        const y = 15 + i * 3;
+        const points = Array.from({ length: 81 }, (_, j) => {
+          const x = 20 + j * 4.5;
+          const ridge = Math.exp(-((x - 138) ** 2 / 2400 + (Math.abs(y - 75) - 32) ** 2 / 340));
+          return `${x},${(y - ridge * 16 + 4 * Math.sin(x / 24)).toFixed(1)}`;
+        });
+        parts.push(`<polyline class="fig-series" points="${points.join(" ")}" fill="none" stroke="currentColor" stroke-width=".55"/>`);
+      }
+      parts.push('<path d="M198 42l28 72M98 72L155 72Q175 72 186 43T305 45M155 72Q179 76 194 110T328 91" stroke="var(--ink)" stroke-width="2" fill="none"/>');
+    } else if (key === "regime-conditioned-urban-morphology") {
+      for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+        const a = rnd(), b = rnd();
+        [a, b, Math.abs(b - a)].forEach((value, k) => {
+          parts.push(`<rect class="fig-cell" x="${36 + i * 11 + k * 120}" y="${31 + j * 11}" width="10" height="10" fill="currentColor" opacity="${value.toFixed(2)}"/>`);
+        });
+      }
+      parts.push('<text x="132" y="81">→</text><text x="252" y="81">|Δ|</text>');
+    } else if (key === "horizon-quantum-gravity-atlas") {
+      for (const k of [1, 2]) {
+        for (let j = 0; j < 17; j++) {
+          parts.push(`<ellipse class="fig-series" cx="${k * 150 - 25}" cy="75" rx="${k * 27 + j * 2}" ry="${k * 27 - j}" fill="none" stroke="currentColor" stroke-width="${j ? 0.55 : 2}"/>`);
+        }
+      }
+    } else return null;
+    return { parts };
+  }
+
   const FIG_CACHE = new Map();
   const FIG_USED = new Set();
 
@@ -423,7 +454,7 @@
     const seeded = options[Math.floor(rnd() * options.length)] || "loglog";
     const kind = options.find((k) => !FIG_USED.has(k)) || seeded;
     FIG_USED.add(kind);
-    const fig = (FIGS[kind] || FIGS.loglog)(rnd);
+    const fig = studyDiagram(key, rnd) || (FIGS[kind] || FIGS.loglog)(rnd);
     const body = fig.parts.join("");
     // Honest plate label: the drawing is a seeded schematic, so the caption says
     // so and the metric reports the generator's own seed and mark count — the
@@ -447,7 +478,7 @@
   }
 
   /* ---------- project card ---------- */
-  function projectCard(project, index) {
+  function projectCard(project, index, study) {
     const fig = figureFor(project);
     const plate = String(index + 1).padStart(2, "0");
     const tags = (pick(project.tags) || [])
@@ -472,7 +503,7 @@
 
     return `
       <article class="card" data-accent="${esc(project.accent || "ember")}" data-id="${esc(project.id)}" style="--delay:${Math.min(index * 55, 330)}ms">
-        <figure class="card-figure">
+        <figure class="card-figure" style="view-transition-name:plate-${esc(project.id)}">
           <div class="card-art" aria-hidden="true">
             ${fig.svg}
             <span class="card-fig-no">${esc(tr("figLabel", "Fig."))} ${plate}</span>
@@ -487,6 +518,7 @@
         <div class="card-body">
           <p class="card-meta"><span class="cat">${esc(categoryLabel(project.category))}</span><span>·</span><span>${esc(project.year)}</span><span class="card-plate">P–${plate}</span></p>
           <h3 class="card-title"><button type="button" data-project-open="${esc(project.id)}">${esc(pick(project.title))}</button></h3>
+          ${study ? `<p class="study-question">${esc(study[0])}</p><p>${esc(study[1])}</p>` : ""}
           <p class="card-blurb">${esc(pick(project.blurb))}</p>
           <div class="tag-row">${tags}</div>
           <div class="card-links">
@@ -522,8 +554,10 @@
   function renderFeatured() {
     const host = $("#featured-grid");
     if (!host) return;
-    const items = PROJECTS.filter((p) => p.featured).slice(0, 6);
-    host.innerHTML = items.map((p, i) => projectCard(p, i)).join("");
+    host.innerHTML = Object.entries(window.EDITION).map(([id, copy]) => {
+      const index = PROJECTS.findIndex(p => p.id === id);
+      return projectCard(PROJECTS[index], index, pick(copy));
+    }).join("");
   }
 
   function renderAll() {
@@ -607,6 +641,9 @@
         ref = `<sup class="fn-ref"><a href="#fn-${n}" id="fnref-${n}">${n}</a></sup>`;
         notes.push({ n, doiText, pub });
       }
+      const record = `${title} (${pub.year}). ${pick(pub.venue)}. ${pub.doi || ""}`.trim();
+      const missing = pick({ en: "No verified result in this record.", tr: "Bu kayıtta doğrulanmış sonuç yok.", de: "Kein verifiziertes Ergebnis in diesem Eintrag." });
+      const label = pick({ en: "Record & citation", tr: "Kayıt ve atıf", de: "Eintrag und Zitation" });
       return `
         <div class="pub-row">
           <span class="pub-year">${esc(pub.year)}</span>
@@ -616,9 +653,15 @@
                 ? `<a href="${esc(pub.doi)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`
                 : esc(title)
             }${ref}</p>
+            <p class="reading">${esc(pick(pub.reading))}</p>
+            <details><summary>${label}</summary>
+            ${pub.finding ? "" : `<p>${missing}</p>`}
             <p class="pub-venue"><span class="type-chip" data-type="${esc(typeKey)}">${esc(typeLabel)}</span><span>${esc(
               pick(pub.venue)
             )}</span></p>
+            <button class="bib-btn" type="button" data-copy="${esc(record)}">${pick({ en: "Copy record", tr: "Kaydı kopyala", de: "Eintrag kopieren" })}</button>
+            ${pub.doi ? `<a class="bib-btn" href="#fn-${notes.length}">BibTeX ↓</a>` : ""}
+            </details>
           </div>
           <div>${doi}</div>
         </div>`;
@@ -696,7 +739,7 @@
       {
         value: fmtNumber(PROJECTS.length),
         label: m.projects || "Projects",
-        sub: fill(m.projectsSub || "{n} featured", { n: fmtNumber(PROJECTS.filter((p) => p.featured).length) })
+        sub: fill(m.projectsSub || "{n} featured", { n: fmtNumber(Object.keys(window.EDITION).length) })
       },
       {
         value: fmtNumber(FOCUS.length),
@@ -1819,6 +1862,7 @@
     $$("[data-plate]").forEach((host) => {
       if ($(".fig-svg", host)) return;
       const id = host.getAttribute("data-plate");
+      host.style.viewTransitionName = `plate-${id}`;
       const index = PROJECTS.findIndex((p) => p.id === id);
       if (index === -1) return;
       const project = PROJECTS[index];

@@ -900,6 +900,24 @@ window.PROJECTS = [
 
 /* Published titles and journal names stay in their original language;
    only the venue descriptor and the type label are translated. */
+window.EDITION = {
+  "urban-growth-forecasting": {
+    en: ["Can a growth model beat a local forecast?", "Across six held-out İzmir transitions, mean RMSE was 0.149 for reaction–diffusion versus about 0.137 for local-delta boosting. Lower is better."],
+    tr: ["Büyüme modeli yerel öngörüyü geçebilir mi?", "İzmir’de sırayla dışarıda bırakılan altı geçişte ortalama RMSE, tepkime–difüzyon için 0,149, yerel değişime dayalı artırmalı model için yaklaşık 0,137 idi. Düşük hata daha iyi."],
+    de: ["Schlägt das Wachstumsmodell eine lokale Prognose?", "Über sechs einzeln zurückgehaltene Übergänge in İzmir lag der mittlere RMSE für Reaktion–Diffusion bei 0,149, für lokales Delta-Boosting bei etwa 0,137. Kleiner ist besser."]
+  },
+  "regime-conditioned-urban-morphology": {
+    en: ["Which comparisons survive a change of spatial support?", "The atlas separates seven audited level–difference pairs from 27 quarantined discrepancies. The descriptive audit does not establish predictive skill."],
+    tr: ["Mekânsal kapsam değişince hangi karşılaştırmalar geçerli kalır?", "Atlas, denetlenen yedi düzey–fark çiftini inceleme dışında tutulan 27 tutarsızlıktan ayırıyor. Bu betimsel denetim öngörü başarısını kanıtlamıyor."],
+    de: ["Welche Vergleiche tragen bei veränderter räumlicher Bezugsfläche?", "Der Atlas trennt sieben geprüfte Niveau-Differenz-Paare von 27 ausgesonderten Unstimmigkeiten. Die deskriptive Prüfung belegt keine Prognosegüte."]
+  },
+  "horizon-quantum-gravity-atlas": {
+    en: ["What sets the radius of a black hole?", "For a Schwarzschild black hole, doubling the mass doubles the horizon radius. This follows from the equation, not from a measurement."],
+    tr: ["Kara deliğin yarıçapını ne belirler?", "Schwarzschild kara deliğinde kütle iki katına çıkınca ufuk yarıçapı da iki katına çıkar. Bu bir ölçüm değil, denklemin doğrudan sonucudur."],
+    de: ["Was bestimmt den Radius eines Schwarzen Lochs?", "Bei einem Schwarzschild-Loch verdoppelt die doppelte Masse den Horizontradius. Das folgt aus der Gleichung und ist kein Messwert."]
+  }
+};
+
 window.PUBLICATIONS = [
   {
     year: "2026",
@@ -910,7 +928,13 @@ window.PUBLICATIONS = [
     },
     venue: { en: "Zenodo · conference paper", tr: "Zenodo · konferans bildirisi", de: "Zenodo · Konferenzbeitrag" },
     type: { en: "Paper", tr: "Bildiri", de: "Beitrag" },
-    doi: "https://doi.org/10.5281/zenodo.22109212"
+    doi: "https://doi.org/10.5281/zenodo.22109212",
+    finding: true,
+    reading: {
+      en: "How did the Aru plan redirect İzmir? Box counting and local fractal maps show a more hierarchical corridor network in the proposal and greater complexity by 1970.",
+      tr: "Aru Planı İzmir’i nasıl yönlendirdi? Kutu sayımı ve yerel fraktal haritalar, öneride daha hiyerarşik bir koridor ağına ve 1970’te artan karmaşıklığa işaret ediyor.",
+      de: "Wie lenkte der Aru-Plan İzmir? Box-Counting und lokale Fraktalkarten zeigen hierarchischere Korridore im Entwurf und eine höhere Komplexität bis 1970."
+    }
   },
   {
     year: "2026",
@@ -925,7 +949,13 @@ window.PUBLICATIONS = [
       de: "Environment and Planning B: Urban Analytics and City Science"
     },
     type: { en: "Journal", tr: "Dergi", de: "Zeitschrift" },
-    doi: "https://doi.org/10.1177/23998083251379282"
+    doi: "https://doi.org/10.1177/23998083251379282",
+    finding: true,
+    reading: {
+      en: "How adaptable is İzmir’s road network? Sub-fractal differences from the 1950s to the 2020s place the study’s adaptive capacity range between 0 and 0.25.",
+      tr: "İzmir’in yol ağı ne kadar uyarlanabilir? 1950’lerden 2020’lere uzanan alt-fraktal fark analizinde uyarlanabilirlik kapasitesi aralığı 0 ile 0,25 arasında kaldı.",
+      de: "Wie anpassungsfähig ist İzmirs Straßennetz? Subfraktale Differenzen von den 1950er bis zu den 2020er Jahren ergeben eine Anpassungsspanne von 0 bis 0,25."
+    }
   },
   {
     year: "2026",
@@ -935,6 +965,7 @@ window.PUBLICATIONS = [
       de: "From Awareness to Engagement: Shifting Perceptions of AI Among Planning Students"
     },
     venue: { en: "Manuscript · in review", tr: "Makale · değerlendirmede", de: "Manuskript · in Begutachtung" },
+    reading: { en: "How do planning students move from AI awareness to engagement?", tr: "Planlama öğrencileri YZ farkındalığından katılıma nasıl geçiyor?", de: "Wie kommen Planungsstudierende vom KI-Bewusstsein zur Beteiligung?" },
     type: { en: "Paper", tr: "Makale", de: "Beitrag" }
   },
   {
@@ -946,7 +977,8 @@ window.PUBLICATIONS = [
     },
     venue: { en: "Architecture — IAU Journal", tr: "Architecture — IAU Journal", de: "Architecture — IAU Journal" },
     type: { en: "Journal", tr: "Dergi", de: "Zeitschrift" },
-    doi: "https://doi.org/10.17932/IAU.ARCH.2015.017/arch_v011i2005"
+    doi: "https://doi.org/10.17932/IAU.ARCH.2015.017/arch_v011i2005",
+    reading: { en: "What distinguishes urban forms in Türkiye? A comparison using fractal geometry.", tr: "Türkiye’de kent biçimlerini ne ayırıyor? Fraktal geometriyle bir karşılaştırma.", de: "Was unterscheidet Stadtformen in der Türkei? Ein Vergleich mittels fraktaler Geometrie." }
   },
   {
     year: "2025",
@@ -961,7 +993,8 @@ window.PUBLICATIONS = [
       de: "Journal of Planning (Planlama)"
     },
     type: { en: "Journal", tr: "Dergi", de: "Zeitschrift" },
-    doi: "https://doi.org/10.14744/planlama.2024.52386"
+    doi: "https://doi.org/10.14744/planlama.2024.52386",
+    reading: { en: "How can open planning connect planners and the food sector?", tr: "Açık planlama, plancılarla gıda sektörünü nasıl buluşturabilir?", de: "Wie kann offene Planung die Verbindung zur Lebensmittelbranche stärken?" }
   },
   {
     year: "2025",
@@ -971,7 +1004,8 @@ window.PUBLICATIONS = [
       de: "Advanced Quantification of Urban Complexity and Adaptive Capacity: Sub-Fractal Analysis and Spatial Statistics in Izmir"
     },
     venue: { en: "AESOP 2025 · Istanbul", tr: "AESOP 2025 · İstanbul", de: "AESOP 2025 · Istanbul" },
-    type: { en: "Talk", tr: "Sunum", de: "Vortrag" }
+    type: { en: "Talk", tr: "Sunum", de: "Vortrag" },
+    reading: { en: "How can adaptability be measured? Sub-fractal analysis meets spatial statistics in İzmir.", tr: "Uyarlanabilirlik nasıl ölçülür? İzmir’de alt-fraktal analiz ile mekânsal istatistik birlikte ele alınıyor.", de: "Wie misst man Anpassungsfähigkeit? Subfraktale Analyse und Raumstatistik am Beispiel İzmir." }
   },
   {
     year: "2025",
@@ -981,7 +1015,8 @@ window.PUBLICATIONS = [
       de: "Exploring Regionalization and Centralization in Izmir: A Dual-Phase Analysis of Urban Morphology Using Sub-Fractal and Space Syntax Methods"
     },
     venue: { en: "AESOP 2025 · Istanbul", tr: "AESOP 2025 · İstanbul", de: "AESOP 2025 · Istanbul" },
-    type: { en: "Poster", tr: "Poster", de: "Poster" }
+    type: { en: "Poster", tr: "Poster", de: "Poster" },
+    reading: { en: "Where does İzmir centralise? A two-phase comparison using sub-fractals and space syntax.", tr: "İzmir nerede merkezileşiyor? Alt-fraktallar ve mekân dizimiyle iki aşamalı bir karşılaştırma.", de: "Wo zentralisiert sich İzmir? Zweiphasiger Vergleich mit Subfraktalen und Space Syntax." }
   },
   {
     year: "2024",
@@ -995,7 +1030,8 @@ window.PUBLICATIONS = [
       tr: "47. Dünya Şehircilik Günü Kolokyumu",
       de: "47. Kolloquium zum Weltstädtebautag"
     },
-    type: { en: "Talk", tr: "Sunum", de: "Vortrag" }
+    type: { en: "Talk", tr: "Sunum", de: "Vortrag" },
+    reading: { en: "How can digital tools measure complexity? Spatial statistics of sub-fractals.", tr: "Dijital araçlar karmaşıklığı nasıl ölçebilir? Alt-fraktalların mekânsal istatistiği.", de: "Wie messen digitale Werkzeuge Komplexität? Räumliche Statistik von Subfraktalen." }
   },
   {
     year: "2024",
@@ -1010,7 +1046,8 @@ window.PUBLICATIONS = [
       de: "Journal of Planning (Planlama)"
     },
     type: { en: "Journal", tr: "Dergi", de: "Zeitschrift" },
-    doi: "https://doi.org/10.14744/planlama.2024.38243"
+    doi: "https://doi.org/10.14744/planlama.2024.38243",
+    reading: { en: "What changes when a city is modelled as a complex system?", tr: "Kent karmaşık sistem olarak modellenince ne değişir?", de: "Was ändert sich, wenn die Stadt als komplexes System modelliert wird?" }
   },
   {
     year: "2023",
@@ -1024,7 +1061,8 @@ window.PUBLICATIONS = [
       tr: "Mimarlık Bilimleri · kitap bölümü",
       de: "Architekturwissenschaften · Buchkapitel"
     },
-    type: { en: "Chapter", tr: "Kitap bölümü", de: "Buchkapitel" }
+    type: { en: "Chapter", tr: "Kitap bölümü", de: "Buchkapitel" },
+    reading: { en: "How are city, countryside and region defined in an urban age?", tr: "Kentsel çağda kent, kır ve bölge nasıl tanımlanır?", de: "Wie definiert das urbane Zeitalter Stadt, Land und Region?" }
   },
   {
     year: "2023",
@@ -1038,7 +1076,8 @@ window.PUBLICATIONS = [
       tr: "23. Ulusal Bölge Bilimi ve Planlama Kongresi",
       de: "23. Nationaler Kongress für Regionalwissenschaft und Planung"
     },
-    type: { en: "Paper", tr: "Bildiri", de: "Beitrag" }
+    type: { en: "Paper", tr: "Bildiri", de: "Beitrag" },
+    reading: { en: "How can İzmir’s centralisation be traced? A regional sub-fractal analysis.", tr: "İzmir’in merkezileşmesi nasıl izlenir? Bölgesel alt-fraktal analiz.", de: "Wie lässt sich İzmirs Zentralisierung verfolgen? Regionale subfraktale Analyse." }
   }
 ];
 

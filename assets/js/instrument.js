@@ -122,11 +122,18 @@
       return null;
     }
     var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
-    if (!vs || !fs) return fallback();
+    if (!vs || !fs) {
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return fallback();
+    }
     var prog = gl.createProgram();
     gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
       console.warn("Hero field program failed to link:", gl.getProgramInfoLog(prog));
+      gl.deleteProgram(prog);
       return fallback();
     }
     gl.useProgram(prog);
@@ -138,7 +145,6 @@
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     var uRes = gl.getUniformLocation(prog, "u_res");
-    var uT = gl.getUniformLocation(prog, "u_t");
     var uSeed = gl.getUniformLocation(prog, "u_seed");
     var uInk = gl.getUniformLocation(prog, "u_ink");
     var uSignal = gl.getUniformLocation(prog, "u_signal");
@@ -175,66 +181,30 @@
       }
     }
 
-    var raf = 0, start = performance.now(), visible = true, onScreen = true, threeCleanup = null;
-    function draw(time) {
-      size();
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1f(uT, time);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    function frame(now) {
-      raf = 0;
-      if (!visible || !onScreen || REDUCE.matches) return;
-      draw((now - start) / 1000);
-      raf = window.requestAnimationFrame(frame);
-    }
-    function play() { if (!threeCleanup && !raf && visible && onScreen && !REDUCE.matches) raf = window.requestAnimationFrame(frame); }
-
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (rows) {
-        onScreen = rows[0].isIntersecting;
-        play();
-      }, { threshold: 0 }).observe(hero);
-    }
-    document.addEventListener("visibilitychange", function () {
-      visible = document.visibilityState === "visible";
-      play();
-    });
-    window.addEventListener("resize", function () {
-      size();
-      if (REDUCE.matches) draw(0);
-    }, { passive: true });
-    REDUCE.addEventListener("change", function () {
-      if (REDUCE.matches) {
-        if (raf) window.cancelAnimationFrame(raf);
-        raf = 0;
-        draw(0);
-      } else {
-        start = performance.now();
-        play();
-      }
-    });
-    new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
-    applyTheme();
     var pagePath = location.pathname
       .replace(/^\/(?:tr|de)(?:\/index\.html)?\/?$/, "/")
       .replace(/^\/index\.html$/, "/");
     var hash = parseInt(fnv("form-b|" + pagePath), 16);
     gl.uniform1f(uSeed, (hash / 4294967295) * 6.2831853);
-    size();
-    if (REDUCE.matches) draw(0);
-    else play();
-    import("./hero-three.js").then(function (module) {
-      threeCleanup = module.mountHeroThree(hero);
-      if (!threeCleanup) return;
-      if (raf) window.cancelAnimationFrame(raf);
-      raf = 0;
-      canvas.classList.add("is-suppressed");
-    }).catch(function (error) {
-      console.warn("Three.js hero scene unavailable; retaining the WebGL field.", error);
-    });
+    function still() {
+      if (hero.classList.contains("has-hero-three")) return;
+      size();
+      applyTheme();
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    still();
+    window.addEventListener("resize", still, { passive: true });
+    var observer = new MutationObserver(still);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    observer.observe(hero, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("pagehide", function (event) {
-      if (!event.persisted && threeCleanup) threeCleanup();
+      if (event.persisted) return;
+      window.removeEventListener("resize", still);
+      observer.disconnect();
+      gl.deleteBuffer(buf);
+      gl.useProgram(null);
+      gl.deleteProgram(prog);
     });
   }
 

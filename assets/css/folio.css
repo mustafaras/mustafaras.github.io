@@ -1,0 +1,179 @@
+:root { --copper: #ff813c; }
+[data-theme="light"] { --copper: #ac400d; }
+[data-theme="forge"] { --copper: #ff9d54; }
+.hero-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.16fr) minmax(0, .86fr);
+  gap: clamp(14px, 2vw, 36px);
+}
+.hero h1 { font-size: clamp(3.4rem, 5.65vw, 5.6rem); }
+.hero .lead { font-size: clamp(1.04rem, 1.34vw, 1.28rem); }
+.hero .portrait { max-width: none; }
+.portrait-plate { letter-spacing: .025em; flex-wrap: wrap; font-size: .68rem; color: var(--ink-2); }
+.portrait-frame::after {
+  background: linear-gradient(145deg, transparent 49.5%, var(--copper) 50%, transparent 50.6%) !important;
+  inset: auto auto calc(-34px + var(--thread, 0px)) -55px;
+  width: 182px;
+  height: 110px;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.field-controls button { padding: 0 4px; font-size: .76rem; }
+.field-controls button:not(:first-child) { font-size: 1rem; }
+.hero-three { opacity: .92; }
+.has-hero-three .engraving { visibility: hidden; }
+.hero-field { opacity: .14; }
+.folio {
+  text-align: center;
+}
+.folio h2, .notebook h2 {
+  font: 400 clamp(1.55rem, 2.25vw, 2.1rem)/1.08 var(--font-display);
+  color: var(--ink);
+}
+.folio h2 {
+  min-height: 2.2em;
+  display: grid;
+  align-content: end;
+  text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg), 0 0 15px var(--bg);
+}
+.engraving { width: 100%; height: auto; aspect-ratio: 1.42; display: block; margin-block: 1rem; }
+.score {
+  display: grid;
+  grid-template-rows: 7.2rem 2.8rem 3.3rem;
+  align-items: center;
+  background: radial-gradient(ellipse, var(--bg) 20%, transparent 78%);
+}
+.formula, .support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .34em;
+  font-size: clamp(1rem, 1.4vw, 1.3rem);
+  color: var(--ink);
+}
+.score .formula { grid-area: 1 / 1; justify-self: center; width: fit-content; max-width: 95%; }
+.formula math, .support math { font-family: math, "KaTeX_Main", serif; }
+.active-term, .notebook a { color: var(--copper); }
+.support { color: var(--ink-2); font-size: .92rem; gap: 1em; }
+.score small { font: .73rem/1.45 var(--font-mono); color: var(--ink-2); }
+.psi { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.psi math:first-child { grid-area: 1/2; color: var(--copper); }
+.psi math:nth-child(2), .psi math:last-child { grid-area: 1/3; }
+.psi math:nth-child(3) { grid-area: 1/1; justify-self: end; }
+.psi math:last-child, .psi math:nth-child(3) { opacity: 0; }
+.psi math:last-child { justify-self: start; }
+.folio-links { min-height: 44px; }
+.score .formula { font-variant-numeric: normal; }
+.score .support math { flex-shrink: 0; }
+.score .formula:first-child math { transition: color .35s ease; }
+.hero.field-paused .score math { transition: none; }
+.pub-list { grid-template-columns: minmax(0, 1fr); }
+.fn-doi, .fn-src, .pub-row { overflow-wrap: anywhere; min-width: 0; }
+.portrait::before { inset-inline: 0; }
+.folio-links { display: flex; justify-content: center; }
+.folio-links button, .notebook button {
+  min-height: 44px;
+  cursor: pointer;
+  font: 500 .88rem var(--font-body);
+  background: var(--bg);
+  color: var(--ink);
+  border: 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.folio-links button:hover, .notebook button:hover, .chapter[aria-current] { border-color: var(--copper); color: var(--copper); }
+.notebook {
+  margin: auto;
+  width: min(94vw, 34rem);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+.notebook::backdrop { background: rgb(5 5 8 / 78%); }
+.notebook form { float: right; }
+.notebook h2 { margin-bottom: 1rem; }
+.notebook .formula { margin: 1.1rem auto; clear: both; }
+.notebook .chapter { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; color: var(--ink); border-bottom: 1px solid var(--rule); }
+.notebook .chapter:is(:hover,[aria-current]) { color: var(--copper); }
+.chapter canvas { width: 96px; height: 64px; }
+.notebook:has(.chapter-list) { width: min(94vw, 48rem); }
+.chapter-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0 1.5rem; clear: both; }
+.chapter-list .chapter { min-width: 0; line-height: 1.25; }
+.chapter-list canvas { flex-shrink: 0; }
+.field-controls button:first-child { white-space: normal; text-align: left; line-height: 1.3; }
+.notebook :focus-visible, .folio-links :focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+@media screen and (max-width: 1100px) {
+  .hero-grid { grid-template-columns: 1.22fr 1fr .94fr; }
+  .hero .hero-role { font-size: .72rem; }
+  .hero h1 { font-size: 3.3rem; }
+  .support { font-size: .8rem; gap: .45rem; }
+}
+@media screen and (max-width: 860px) {
+  .hero-grid { grid-template-columns: minmax(0,1fr) minmax(0,1.16fr); gap: 12px; }
+  .hero-grid > div:first-child { grid-area: 6 / 1 / auto / -1; }
+  .hero .portrait, .folio { display: contents; }
+  .portrait::before { display: none; }
+  .portrait-frame { grid-area: 1 / 1 / 3; align-self: center; }
+  .folio h2 { grid-area: 1 / 2; font-size: clamp(1.4rem, 4.8vw, 2rem); align-self: end; }
+  .engraving { grid-area: 2 / 2; margin: 0; align-self: start; }
+  .score { grid-area: 3 / 1 / auto / -1; grid-template-rows: 6.6rem auto; }
+  .support { display: none; }
+  .portrait-plate { grid-area: 4 / 1; display: grid; gap: 0; margin: 0; padding: 0; font-size: .65rem; }
+  .field-controls { grid-area: 4 / 2; justify-content: center; }
+  .folio-links { grid-area: 5 / 1 / auto / -1; }
+  .hero-three { opacity: .78; }
+  .hero { padding-block: 1.4rem; }
+  .hero .portrait img { max-height: 300px; }
+  .hero .hero-eyebrow { margin-top: .8rem; }
+}
+@media screen and (max-width: 620px) {
+  .portrait-plate { grid-area: 4 / 1 / auto / -1; display: flex; justify-content: space-between; padding-top: .4rem; }
+  .field-controls { grid-area: 5 / 1 / auto / -1; }
+  .folio-links { grid-row: 6; }
+  .hero-grid > div:first-child { grid-row: 7; }
+  .hero-grid { row-gap: 4px; }
+  .hero .portrait img { max-height: 215px; }
+  .score { grid-template-rows: 6.7rem auto; }
+  .field-controls button { font-size: .85rem; }
+  .notebook .formula { font-size: 1rem; }
+}
+@media print {
+  .folio, .notebook { display: none; }
+}
+@media screen {
+  .hero .portrait-badge { display: none; }
+  #featured-grid { display: block; }
+  #featured-grid .card {
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--rule-strong);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 2rem 0;
+    align-items: center;
+  }
+  #featured-grid .card-figure { width: 100%; }
+  #featured-grid .card-blurb { display: block; }
+  #featured-grid .study-question { font: 1.8rem/1.1 var(--font-display); }
+  .pub-row .reading { color: var(--ink-2); line-height: 1.55; margin: .5rem 0; }
+  .pub-row summary { cursor: pointer; color: var(--copper); padding-block: .6rem; }
+  .pub-row details .bib-btn { min-height: 38px; display: inline-flex; align-items: center; }
+}
+@media screen and (min-width: 861px) {
+  #featured-grid .card { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  #featured-grid .card:nth-child(2) .card-figure { order: 1; }
+}
+@media screen and (min-width: 861px) and (max-height: 800px) {
+  .hero { padding-block: 1.5rem 2.5rem; }
+  .hero-grid { align-items: start; }
+  .hero .portrait { margin-top: 3rem; }
+  .hero h1 { font-size: clamp(3rem, 5vw, 4.5rem); }
+  .hero .lead { font-size: 1.05rem; }
+  .hero .hero-actions, .hero .hero-social { margin-top: 1rem; }
+  .folio h2 { min-height: 2.2em; align-content: center; }
+  .engraving { height: min(31vh, 250px); margin-block: .4rem; }
+  .score { grid-template-rows: 6.7rem 2.6rem 3rem; }
+}

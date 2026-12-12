@@ -34,7 +34,11 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── css/main.css        # design system, layout, themes, instrument layer, responsive, print
 │   ├── js/data.js          # ← ALL CONTENT LIVES HERE (all three languages)
 │   ├── js/app.js           # rendering, palette, drawer, filters, theme, language switch
-│   ├── js/instrument.js    # measurement layer: schematic hero field, plates, ticker, counters
+│   ├── js/instrument.js    # static shader fallback, plates, ticker, counters
+│   ├── js/hero.mjs         # local chapter clock, equations, navigation and lifecycle
+│   ├── js/chapters.mjs     # localized questions, explanations and sources
+│   ├── js/physics.mjs      # parametric surfaces and physical marker paths
+│   ├── js/hero-three.js    # optional pinned Three.js renderer
 │   ├── js/methods-prerender.js # generated — the five ledger rows + 20 sheets, as static KaTeX HTML
 │   ├── vendor/katex/       # KaTeX 0.16.9 CSS + the 7 WOFF2 faces the 20 equations reach
 │   ├── img/                # portrait, per-language OG cards, manifest icons
@@ -48,6 +52,8 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── build_pages.js      # generates the 48 project pages, then sitemap.xml
 │   ├── build_sitemap.js    # writes sitemap.xml from the pages that exist on disk
 │   ├── build_math.js       # pre-renders the 20 equations → math.html ×3 + methods-prerender.js
+│   ├── build_hero.js       # local MathML and sampled synthetic reference fields
+│   ├── test_model.mjs      # numerical checks for the reference plates
 │   ├── formulas.js         # build-time only: the verbatim LaTeX, titles, notes, legends, caveats
 │   └── vendor/katex.min.js # build-time only: KaTeX 0.16.9 renderer (never shipped, never loaded)
 ├── .gitignore              # keeps test artefacts (`.playwright-mcp/`) out of the repo
@@ -121,7 +127,8 @@ else needs editing.
 | Block            | What it controls                                                 |
 | ---------------- | ---------------------------------------------------------------- |
 | `SITE`           | Name, e-mails, ORCID, social links, roles, keywords              |
-| `PROJECTS`       | Project cards and the archive. `featured: true` → front page grid |
+| `PROJECTS`       | Project cards and the archive |
+| `EDITION`        | Ordered front-page project IDs with a localized question and evidence |
 | `PUBLICATIONS`   | The publication rows, newest first                               |
 | `TOOLBOX`        | Method groups shown in the stack section                         |
 | `FOCUS`          | The four focus cards (`icon`: `city`, `grid`, `agent`, `heart`)  |
@@ -167,7 +174,6 @@ A project entry:
   repo: "https://github.com/mustafaras/urban_growth_forcasting",
   demo: "https://mustafaras.github.io/urban_growth_forcasting/", // optional
   cite: "https://doi.org/10.5281/zenodo.17164863",                // optional
-  featured: true,
   accent: "ember"                         // ember | cyan | violet
 }
 ```
@@ -188,6 +194,8 @@ A publication entry:
     de: "Environment and Planning B: Urban Analytics and City Science"
   },
   type: { en: "Journal", tr: "Dergi", de: "Zeitschrift" },  // Journal | Paper | Talk | Poster | Chapter
+  reading: { en: "What was measured?", tr: "Ne ölçüldü?", de: "Was wurde gemessen?" },
+  finding: false, // true only if reading includes a verified finding
   doi: "https://doi.org/10.1177/23998083251379282"   // optional
 }
 ```
@@ -1066,7 +1074,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 
 | Id | Item | Where |
 | -- | ---- | ----- |
-| B-4 | Form B-inspired shader field + Three.js hero scene | `inst: heroField()` keeps the inline WebGL fallback; pinned dynamic Three.js adds rotating wireframes, phase curves and formula planes; reduced motion draws a fixed frame, with DPR/device-memory gates and a signal-colour CSS fallback |
+| B-4 | Form B and fifteen related chapters | `hero.mjs` drives one continuous Three.js surface with native MathML. A local engraving and `inst: heroField()` provide fallbacks. |
 | C-5 | No invented charts | `app: figureFor()` always emits the schematic plate and says so in the caption and `aria-label` |
 | H-3 | Crosshair cursor | see A · H-3 |
 
@@ -1227,33 +1235,36 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
   only, no images, no layout shift at 390 px. The hero translates the manuscript's Form B terms into
   a schematic animated field: intersecting phase contours, spatial flow and one orbiting signal
-  trace. On capable devices, a pinned Three.js ES module adds rotating translucent gradient
-  frames, stacked elevation contours and two perspective-projected sheets swept along
-  a Catmull–Rom curve. Local frames follow the curve, with paired helices for interference,
-  a folded domain wall for spins and branching channels for the city. Surface normals
-  drive highlights and the depth buffer separates overlapping folds. Each equation is mapped
-  onto a subdivided strip that bends along a moving wave, not rotated as a single flat label.
-  A Möbius band surrounds the portrait. Six rotating figures follow the same sequence
-  as the sheets and particles: the angular shape of a real d_xy orbital, a schematic
-  spin lattice, a doubled Flamm paraboloid, Lorenz and Rössler trajectories, a
-  trefoil vortex bundle and a recursively branching street network. The trajectories
-  use midpoint integration of example systems, not observations. The illustrations
-  are analogies, not a claim that quantum mechanics explains cities.
-  Each scene holds for 18 seconds and dissolves over six. Its lead equation has a
-  compact alternative; three pairs of supporting expressions take turns on two
-  staggered paths. The previous expression recedes before its replacement appears.
-  Manual advance shortens the dissolve without resetting the motion clock.
+  trace. The pinned Three.js module draws a single indexed surface and three
+  rotating portrait frames. The frames carry translucent ink-to-copper gradients
+  that fade before the caption. There are no independent figure meshes. The material coordinates
+  carry the city's density samples, the two-source intensity, domain arrows and
+  a moving copper filament. The same vertices bend into an orbital cross-section,
+  a gravity well, attractor trajectories and a prescribed trefoil. These are
+  illustrative deformations, not a claim that quantum mechanics explains cities.
+  Each scene holds for 18 seconds and morphs over six. The deformation travels
+  along the strip; MathML follows samples of the same surface. The local engraving
+  is visible only until WebGL succeeds, in chapter previews or on failure.
+  The connecting shapes and copper glints are illustrative. The urban chapter comes
+  first. A local canvas and native MathML remain usable independently of Three.js.
+  Three pairs of supporting expressions take turns on wide screens; the details
+  dialog includes the compact alternatives and all supporting expressions at every width.
+  Manual advance shortens the morph without resetting the motion clock. Rapid
+  requests finish the current handoff and retain only the latest destination.
   The Schwarzschild examples use exterior static observers (redshift to infinity).
   The diffusion, graph and scaling relations are separate examples, not identities
   derived from Form B.
-  The portrait controls advance or pause the sequence. Reduced motion starts still
-  and allows manual scene changes. The stacked layout uses one quarter of the particles.
+  The caption controls select, advance or pause a chapter. Reduced motion starts
+  still and allows manual scene changes. `?scene=urban` (or `waves`, `spins`,
+  `spacetime`, `chaos`, `flow`, `minimal`, `mobius`, `torus`, `lissajous`, `kepler`,
+  `light`, `string`, `drum`, `soliton`, `heat`) selects an entry point; unknown IDs start in the city.
+  Automatic playback does not add history entries. `chapters.mjs` owns this order.
+  Detail drops after sustained slow frames and recovers after 300 fast frames.
+  The entire ribbon updates on the same animation clock at both detail levels.
   Three.js loads dynamically from jsDelivr without a bundler. The
   scene does not present research data. If WebGL or the module is unavailable, the
   local shader field remains; reduced-motion users receive a fixed frame, and low-memory devices
-  receive a static signal-colour fallback.
-  The former multicolour portrait orbit and scroll-parameter rail were removed so the field is the
-  only moving hero artwork.
+  keep the local engraving with a static signal-colour fallback.
 - **Turkish copy**: academic register, consistent terminology (urban complexity → *kentsel
   karmaşıklık*, figure plate → *figür plakası*, space syntax → *mekân dizimi*, agentic AI →
   *etmen tabanlı YZ*). Proper nouns (ORCID, DOI, journal titles, AESOP, MONACO, Ankara) are
@@ -1262,6 +1273,59 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
   Komplexität*, sub-fractal → *subfraktal*, calibration → *Kalibrierung*, mask-aware →
   *maskenbewusst*, agentic AI → *agentische KI*, figure → *Abbildung*). Paper titles and journal
   names stay in English; brand-like project names are never translated.
+
+## Urban plate
+
+Serve from the repository root over HTTP. Run `node tools/build_hero.js` after changes
+to `tools/formulas.js`, the hero expressions, `field.mjs` or `model.mjs`, then
+`node tools/test_model.mjs`. Commit the generated `hero-math.mjs` and `plates.mjs`.
+No build or runtime KaTeX download is required to view the site. The six original
+sets each had one of two leads and six supporting equations (42 per layout). The
+detail dialogs preserve both variants, including the diffusion-only example.
+The ten additional studies each have three six-second passages, each with a
+lead equation and two supporting relations. This adds 90 expressions to the 48
+in the original chapter dialogs. Each study links its reference in all locales.
+Run `node tools/test_physics.mjs` to check the underlying material coordinates.
+
+The outer folds separate into three filament bundles and rejoin at the field.
+The surface coordinates illustrate the catenoid–helicoid associate family,
+Möbius identification, torus curvature, 3:2 Lissajous trace, Kepler ellipse,
+polarization, string and radial drum modes, a KdV pulse and the heat kernel.
+The projection, decorative folds and transitions between different models are
+not part of the equations. In particular, the Möbius identification is shown
+on a patch, not a topological change of the mesh. The drum uses a tabulated
+J₀ series through the third zero. The Kepler marker advances in mean anomaly;
+the KdV marker tracks the peak and the heat marker tracks one standard deviation.
+
+The source of the signs is `tools/formulas.js` → `eq-form-b`, checked against
+the manuscript macro `\eqFormB` and `data/impl/pde_forecast.py`. With positive β,
+the transport velocity is **+β∇A**. The negative divergence is not downhill drift.
+This teaching implementation is not a port of the research solver or a fit to İzmir.
+It uses dimensionless 48 × 32 unit cells, no exterior flux, a five-point diffusion
+stencil and conservative upwind drift across cell faces rather than a centred
+divergence. Each face transfers the same mass out of one cell and into its neighbour.
+Explicit Euler uses Δt = 0.16. For D, β ≤ 0.6 and A in [0,1], even the loose
+outgoing bound is 4 × 0.16 × (0.6 + 0.6) = 0.768; decay adds at most 0.096.
+The logistic term is evaluated locally. Drift can concentrate density above one;
+negative or non-finite states stop plate generation rather than being clipped.
+Upwinding introduces numerical diffusion. No physical time or distance is implied.
+
+The terrain and route are schematic. Blocks interpolate reference samples every
+80 steps through step 320, rounded to thousandths and sampled at alternate cells.
+Only the sampled plates are needed in the browser; integration runs offline.
+
+The Lorenz traces use explicit midpoint steps of 0.01 from (1,1,1) and
+(1.0001,1,1) with σ=10, ρ=28, β=8/3, projected onto x,z. Rössler is separate.
+The two-source intensity is (1+cos(kΔr−φ))/2; the orbital is a separate example.
+Spins, embedding paths and prescribed flow are illustrative, not simulations.
+
+Editorial sources: the public [forecasting abstract](https://mustafaras.github.io/urban_growth_forcasting/),
+[audit scope](https://mustafaras.github.io/regime_conditioned_urban_morphology/),
+and [Schwarzschild formula](https://github.com/mustafaras/horizon-quantum-gravity-atlas/blob/main/js/formula/library/black-holes.mjs).
+The two İzmir readings use the [conference record](https://doi.org/10.5281/zenodo.22109212)
+and [journal abstract](https://doi.org/10.1177/23998083251379282).
+Other title-based readings do not infer findings. Do not replace the schematics
+with city comparisons without licensed dated networks in matched projections and extents.
 
 ## Licence
 
