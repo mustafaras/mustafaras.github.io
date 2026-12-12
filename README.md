@@ -245,26 +245,26 @@ this is a 77 % cut.
 Page-owner bytes, gzip, KiB (÷ 1024), measured on the **deployed** site with
 `curl -H 'Accept-Encoding: gzip'` and a `content-encoding: gzip` response — not from a local
 server, which gzips harder than the CDN in front of GitHub Pages. Shared bundle: `main.css`
-25.9 + `data.js` 22.1 + `app.js` 19.5 + `instrument.js` 10.6 = 78.0 KiB, `katex.min.css` 3.2,
+28.0 + `data.js` 22.1 + `app.js` 19.5 + `instrument.js` 10.8 = 80.4 KiB, `katex.min.css` 3.2,
 `methods-prerender.js` 5.1.
 
 | counted against the 90 KB budget | `/` | `/tr/` | `/de/` | `/work.html` | `/math.html` | `/tr/math.html` | `/de/math.html` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| HTML | 6.3 | 6.5 | 6.6 | 4.5 | 20.1 | 20.6 | 20.7 |
-| shared CSS + JS | 78.0 | 78.0 | 78.0 | 78.0 | 78.0 | 78.0 | 78.0 |
+| HTML | 6.3 | 6.5 | 6.6 | 4.5 | 20.0 | 20.6 | 20.7 |
+| shared CSS + JS | 80.4 | 80.4 | 80.4 | 80.4 | 80.4 | 80.4 | 80.4 |
 | `katex.min.css` | 3.2 | 3.2 | 3.2 | — | 3.2 | 3.2 | 3.2 |
 | `methods-prerender.js` | 5.1 | 5.1 | 5.1 | — | — | — | — |
-| **total, live** | **92.6** | **92.9** | **93.0** | **82.6** | **101.4** | **101.9** | **102.0** |
+| **total, live** | **94.9** | **95.2** | **95.3** | **84.9** | **103.7** | **104.2** | **104.4** |
 | budget | 90 | 90 | 90 | 90 | 90 | 90 | 90 |
 
 Raw transferred bytes: 6,412 / 6,668 / 6,754 / 4,560 / 20,532 / 21,124 / 21,237 B of HTML,
-26,482 B of `main.css`, 3,268 B of `katex.min.css`, 22,665 + 19,986 + 10,853 B of JavaScript,
-5,192 B of `methods-prerender.js`. The archive pages sit at 82.6–82.7 KiB and `404.html` at
-2.7 KiB (8,167 B raw); KaTeX fonts (67.2 KiB, already compressed, fetched once and cached) are listed apart and
-are **not** inside the 90 KB figure.
+28,639 B of `main.css`, 3,268 B of `katex.min.css`, 22,665 + 19,998 + 11,051 B of JavaScript,
+5,192 B of `methods-prerender.js`. The archive pages sit at 84.9 KiB and `404.html` at 83.1 KiB
+(2,787 B raw). KaTeX fonts (67.2 KiB, already compressed, fetched once and cached) are listed
+apart and are **not** inside the 90 KB figure.
 
 **The 90 KB line this site holds itself to is now missed on five of these seven pages**: the front
-pages by 2.6–3.0 KiB and the formula sheets by 11.4–12.0 KiB. Both prose archive pages and the
+pages by 4.9–5.3 KiB and the formula sheets by 13.7–14.4 KiB. Both prose archive pages and the
 not-found page stay inside. Be precise about *why*, because the two causes are different:
 
 - The formula sheets are over because 20 KB of their HTML is twenty equations arriving
@@ -275,14 +275,15 @@ not-found page stay inside. Be precise about *why*, because the two causes are d
 - The front pages had essentially **no headroom** at `0b3eef1` — within about a kilobyte of the
   line, whichever way it is computed, and the deployed figure for that revision cannot be
   re-measured now that Pages serves a newer commit. The design round then added **+3.2 KiB** of
-  `gzip -9` bytes (CSS 22,798 → 25,271 B, `instrument.js` 10,013 → 10,768 B, index HTML +82 B), and
-  that is what carries them to 92.6–93.0. The delta is quoted by comparing the two revisions of the
-  *same* file locally, never by subtracting a local delta from a deployed total, which would mix
-  two different gzip tunings. Nothing was optimised away to hide the overrun; the honest fix is a
-  minify step, and there isn't one — see [Budget](#budget).
+  `gzip -9` bytes, and the closed-records round added **+2.3 KiB** more (`main.css` 25,271 →
+  27,387 B gzip, `instrument.js` 10,768 → 10,951 B, `app.js` +10 B), which is what carries them to
+  94.9–95.3. The delta is quoted by comparing the two revisions of the *same* file locally, never
+  by subtracting a local delta from a deployed total, which would mix two different gzip tunings.
+  Nothing was optimised away to hide the overrun; the honest fix is a minify step, and there isn't
+  one — see [Budget](#budget).
 
-The design round stayed inside its own caps: added CSS **+2.5 KB gzip** (limit 6 KB) and added JS
-**+0.75 KB gzip** (limit 12 KB).
+The closed-records round spent **+2,116 B gzip of CSS and +193 B of JavaScript** on one grid fix,
+one plate design, one focus-ring pass and one responsive tail.
 
 Measured on the three formula pages: CLS between 0.0000 and 0.0003 at 390 px and at 1440 px (the
 markup is static and nothing animates on load), zero console errors, and one host contacted — the
@@ -492,6 +493,75 @@ Exit status 1, nothing written. That is the regression this guard exists for.
 with an id, one sentence and a status note, rendered on the front page and in the archive. No
 repository name, URL, DOI, number or result is stored — keep it that way when editing. If the
 list is empty, the whole section hides itself.
+
+### The record grid (why the rows were broken, and the rule that keeps them fixed)
+
+The section shipped with `.restricted-row` declaring **three** columns while the DOM held **four**
+children, because `restricted()` in `instrument.js` injects the stamp at runtime. Implicit
+auto-placement then shifted every child after the stamp one cell, and the status note wrapped onto
+a phantom second row in column 1:
+
+| viewport | grid columns before | row height | `.restricted-body` |
+|---|---|---|---|
+| 1440 | `74 / 493 / 542` | 186 px | starts at 53 % of the page, 542 wide |
+| 768 | `74 / 83 / 520` | 169 px | 520 wide, note orphaned under the stamp |
+| 390 | `51 / 272` | 380 / 347 / 229 / 314 / 281 | **51 px** — one word per line |
+
+Fix: **name the areas**, so the child count stops being load-bearing.
+
+```css
+.restricted-row {
+  display: grid;
+  grid-template-areas: "meta body status";
+  grid-template-columns: var(--rec-rail) minmax(0, 1fr) var(--rec-status);
+  align-items: first baseline;
+}
+.restricted-stamp { grid-area: meta; }
+.restricted-id    { grid-area: meta; align-self: end; }
+.restricted-body  { grid-area: body; }
+.restricted-note  { grid-area: status; justify-self: end; }
+```
+
+The stamp is injected into a `.restricted-meta` wrapper, so markup order no longer matters. The
+test is that the row measures identically with the stamp removed: at 1440 the columns, areas,
+`bodyX 322`, `bodyW 740`, all five row heights and the section height are unchanged; at 390 the
+only difference is ≤0.6 px from the stamp occupying one line of the meta rail. Note that the whole
+site is rendered from `data.js`, so "identical with JavaScript disabled" is not observable — the
+stamp-removal measurement is the substitute.
+
+### Redaction, not a smear
+
+The withheld text used to be a grey block-character smear at 50 % opacity, which reads as broken
+type. It is now three elements: `.redact-hold` (the row), `.redact-band` (a 6.5 rem × 0.7em band
+with a 20 % `--ink-3` fill, `aria-hidden`, no text) and `.redact-cap` — real text carrying the
+localized `redacted` / `gizlenmiş` / `geschwärzt` string. The band's **top edge** is the element
+that must be perceivable, so it is drawn at 80 % `--ink-3`:
+
+| theme | band edge vs `--bg` | stamp border vs `--bg` |
+|---|---|---|
+| light | 3.27:1 | 3.57:1 |
+| dark | 3.76:1 | 4.79:1 |
+| forge | 5.75:1 | 3.45:1 |
+
+At 55 % both sat at 2.14–2.76:1 (below the 3:1 non-text threshold); 80 % is the smallest alpha that
+clears it in all three themes. Under `forced-colors: active` the band becomes `CanvasText`/black and
+the caption stays real text; under `print` the band is solid black, the rail black, and every
+record row is pinned `opacity: 1` with transitions and animations off — a reveal transition that
+has not finished yet would otherwise print a blank row (three of five rows did).
+
+### One record primitive, two behaviours
+
+`--rec-rail: 9.5rem` and `--rec-status: 13rem` are declared once in `:root` and consumed by both
+`.pub-row` and `.restricted-row`, so publications and closed records read as two states of one
+list. Two judgement calls, with reasons:
+
+- **`#papers` adopts the rail width but keeps its own status slot.** The DOI/BibTeX actions stay
+  there instead of a status readout: one rhythm, two behaviours. Forcing a status column onto
+  publications would have to invent a state the data does not carry.
+- **The copper hairline belongs to the whole list, not to the hovered row.** It sits at 12 %
+  `--signal` on every row and brightens to a 100 % 3 px tick on the hovered or focused record. A
+  rail that only appears on hover reads as an accident rather than as the spine of an archive.
+
 
 ### ORCID
 
@@ -746,6 +816,12 @@ is touched.
 | Field geometry | 353 × 353 at 390, 480 × 480 at 768 and 1440 — aspect 1.000 at every width, ≤ 62 vh |
 | Chapter index | six chapters, exactly one `aria-current="true"` at any scroll position, `sw == cw` throughout |
 | `node --check` on changed JS, `tools/build_math.js` twice | clean, and idempotent (`git status` clean on the second run) |
+| Closed records, deployed at 390 / 768 / 1024 / 1440 (German) | `"meta body status"` → `"meta status" / "body body"` below 900; body 344.3 / 709.1 / 535.4 / 740 px; rows 114.8–137.2; section 978.5 / 1,213.8 / 1,104.9 / 1,153.9 (was 1,897 at 390 with a 51 px body) |
+| Closed records, stamp removed | columns, areas, `bodyX`, `bodyW`, all row heights and the section height identical at 1440; ≤0.6 px at 390 |
+| Baseline delta, mono id vs title first baseline | 0.00 px on `.restricted-row` (1440, 1024) and `.pub-row` (1440, 1024, 768) |
+| Hairlines, `#papers`→`#stack` and `#restricted`→`#contact` | last row `border-bottom: 0`, list closes with 1 px, no double rule |
+| Print, closed records (3 themes) | band, cap, stamp, id and rail all `#000`; row opacities `[1,1,1,1,1]` at a 400 ms wait — before the static pin, `[0.996, 0.855, 0, 0, 0]` |
+| Closed-records round, `gzip -9` both revisions | CSS 25,271 → 27,387 B, `instrument.js` 10,768 → 10,951 B, `app.js` +10 B |
 
 ## Implemented items
 
@@ -833,8 +909,8 @@ geometry, typography, mobile index) added **+2,473 B gzip of CSS, +755 B gzip of
 figure of today, because GitHub Pages sits behind a differently tuned gzip and mixing the two
 methods invents growth.
 
-**There is no minify step and no bundler**, and this is where that shows. `main.css` is 124,164 B
-raw (26,482 B gzipped by Pages) of which 13,040 B are comments — the doc comments that record why
+**There is no minify step and no bundler**, and this is where that shows. `main.css` is 132,443 B
+raw (28,639 B gzipped by Pages) of which 13,040 B are comments — the doc comments that record why
 each block exists. Trimming those, or adding a minifier over the hand-written CSS and the four
 `defer` scripts, is the only real way back under 90 KB per page; neither is done, because the
 comments are the part of this sheet that keeps it honest and a minifier is a build step this site
@@ -925,7 +1001,30 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 - **Motion**: one timing scale for the whole sheet — `--dur-1..4` and `--ease-sci`/`--ease-meas`,
   with entrance/state/feedback mapped to fixed pairs (see [The motion scale](#the-motion-scale)).
   Gated behind `.js` so content is always visible without JavaScript, and disabled under
-  `prefers-reduced-motion`.
+  `prefers-reduced-motion`. Every record list — publications, closed records, notation ledger —
+  enters with `--dur-3 --ease-sci` and a stagger capped at `min(i, 5) * 45ms`, so a five-row list
+  never spends more than 225 ms arriving.
+- **Display optics**: large type is tracked, not shrunk. `.display` at `--step-4` carries
+  `-0.025em`, `--step-3` to `-0.015em`, everything below `-0.005em`. The type scale has no
+  `--step-5`/`--step-6`, so the ladder is mapped onto the steps that exist rather than naming
+  tokens nobody declares.
+- **Link geometry**: inline prose links are always underlined — `1px`, `text-underline-offset:
+  0.18em`, colour `color-mix(in oklab, currentColor 45%, transparent)` at rest and `--signal` on
+  hover/focus. `text-decoration: none` is not used on prose links anywhere.
+- **One focus ring**: `2px solid var(--signal)`, `2px` offset, `2px` radius — header, drawer,
+  palette, chips, tags, record rows, the ledger. Nothing in the sheet declares a different
+  offset (a search for `outline-offset: 3px` returns zero hits), and `forced-colors` maps the ring
+  to `2px Highlight`.
+- **Baseline discipline**: `.pub-row` and `.restricted-row` both use `align-items: first baseline`,
+  declared once at the end of the sheet so a later refactor cannot quietly drop it back to `start`.
+  Measured delta between the mono id and the title's first baseline: **0.00 px**.
+- **Hairline hygiene**: two stacked lists must not produce a double 1 px rule — the last row of a
+  list drops its bottom border and the list supplies the closing rule. Checked at the
+  `#papers` → `#stack` and `#restricted` → `#contact` boundaries at 1440 and 390.
+- **The header yields before the document widens**: German labels ("Geschlossene Linien") pushed the
+  link rail past the viewport between 900 and 1140 px, making the document wider than the window
+  at 1024 (`scrollWidth` 1077 vs 1024). Below 1140 px the rail scrolls horizontally with its
+  scrollbar hidden and the search field gives up four characters.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
