@@ -1009,17 +1009,71 @@
   function initNav() {
     const toggle = $(".nav-toggle");
     const links = $("#nav-links");
+    const offcanvas = window.matchMedia("(max-width: 860px)");
+    let open = false;
+
+    const focusables = () => $$("a[href], button", links).filter((el) => !el.hasAttribute("disabled"));
+
+    /* One writer for class, aria-expanded, inert and aria-hidden, so the panel
+       can never be visually closed while still reachable by Tab. inert applies
+       only while the panel is off-canvas and closed: at and above the
+       breakpoint the same markup is the permanent visible navigation. */
+    function sync(next, moveFocus) {
+      open = next;
+      links.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+      const hidden = offcanvas.matches && !open;
+      links.toggleAttribute("inert", hidden);
+      if (hidden) links.setAttribute("aria-hidden", "true");
+      else links.removeAttribute("aria-hidden");
+      if (moveFocus) (open ? focusables()[0] || toggle : toggle).focus();
+    }
+
+    function setOpen(next) {
+      if (next === open) return;
+      /* focus leaves the panel before it turns inert, otherwise the active
+         element would be stranded inside an unreachable subtree */
+      if (!next && links.contains(document.activeElement)) toggle.focus();
+      sync(next, next);
+    }
+
     if (toggle && links) {
-      toggle.addEventListener("click", () => {
-        const open = links.classList.toggle("is-open");
-        toggle.setAttribute("aria-expanded", String(open));
-      });
+      sync(false, false);
+      toggle.addEventListener("click", () => setOpen(!open));
       links.addEventListener("click", (event) => {
-        if (event.target.closest("a")) {
-          links.classList.remove("is-open");
-          toggle.setAttribute("aria-expanded", "false");
+        if (event.target.closest("a")) setOpen(false);
+      });
+
+      /* modal semantics while open: Escape closes and restores focus, Tab
+         cycles inside the panel instead of walking into the page behind it */
+      document.addEventListener("keydown", (event) => {
+        if (!open) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setOpen(false);
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const items = focusables();
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const current = document.activeElement;
+        if (!links.contains(current)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (!event.shiftKey && current === last) {
+          event.preventDefault();
+          first.focus();
+        } else if (event.shiftKey && current === first) {
+          event.preventDefault();
+          last.focus();
         }
       });
+
+      const onBreakpoint = () => sync(false, false);
+      if (offcanvas.addEventListener) offcanvas.addEventListener("change", onBreakpoint);
+      else offcanvas.addListener(onBreakpoint);
     }
 
     const header = $(".site-header");
