@@ -118,8 +118,14 @@
   --ember: #ff6b35;
   --cyan: #5fd8d4;
   --violet: #a98cff;
-  --accent: var(--ember);
+  /* the signal hue: one per theme, outside the ink ramp, used on state only —
+     current section, links, focus ring, ledger id, chart highlight. Body copy
+     never takes it. Swap the hex on this single line to re-signal a theme. */
+  --signal: #ff6b35;
+  --on-signal: #0a0a0f;
+  --accent: var(--signal);
   --accent-soft: rgba(255, 107, 53, 0.14);
+  --accent-quiet: color-mix(in oklab, var(--accent) 45%, transparent);
   --shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9);
 
   --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
@@ -149,7 +155,9 @@
   --ink-3: #6f6b61;
   --rule: rgba(20, 19, 15, 0.12);
   --rule-strong: rgba(20, 19, 15, 0.22);
-  --accent-soft: rgba(214, 78, 24, 0.1);
+  --signal: #b8430f;
+  --on-signal: #ffffff;
+  --accent-soft: rgba(184, 67, 15, 0.1);
   --ember: #d64e18;
   --cyan: #0f7f7c;
   --violet: #6b4fd6;
@@ -452,7 +460,7 @@ body::after {
   height: 30px;
   border-radius: 9px;
   background: var(--accent);
-  color: #0a0a0f;
+  color: var(--on-signal);
   font-family: var(--font-display);
   font-size: 1.05rem;
   line-height: 1;
@@ -1474,7 +1482,7 @@ body::after {
   color: var(--ink-3);
 }
 
-.type-chip[data-type="Journal"] { color: var(--accent); border-color: color-mix(in oklab, var(--accent) 40%, transparent); }
+.type-chip[data-type="Journal"] { color: var(--accent); border-color: var(--accent-quiet); }
 
 .pub-doi {
   font-family: var(--font-mono);
@@ -2377,15 +2385,19 @@ main#main { counter-reset: register; }
    Every label here reads a value the page actually has.
    ========================================================================== */
 
-/* ---------- B-1 third theme: forge / mint emerald ----------
+/* ---------- B-1 third theme: forge / emerald ground, copper signal ----------
    The palette is the user's own: magenta #E749DA, gold #E8B71F, lavender
    #B6A3EF, rose #CF5E8D, mint #CCE1D6 — the green is the ground. Its OKLCH hue
    is 163, and the field is that hue taken deep, so every pixel of the page is
-   green; mint at its exact value carries the accent slot and the ink scale,
-   gold is the spark, lavender the third slot, and magenta and rose appear only
-   where no ratio applies (auroras, hairline rules).
+   green; gold is the spark, mint and lavender the other two data slots, and
+   magenta and rose appear only where no ratio applies (auroras, hairlines).
+   The signal is copper, deliberately outside the ink ramp: mint as the signal
+   sat 0.0877 luminance from --ink-3, i.e. indistinguishable from body text, so
+   it could not mark state. Copper sits 0.284 from --ink-3, so the two can never
+   be confused. Mint keeps its cyan slot for data encoding; it is no longer
+   the accent.
    Measured against the four gradient stops: --ink 9.96 → 17.68, --ink-2
-   8.57 → 15.22, --ink-3 6.62 → 11.76, gold 5.49 → 9.74, mint 7.48 → 13.28.
+   8.57 → 15.22, --ink-3 6.62 → 11.76, gold 5.49 → 9.74.
    slots: ember = gold, cyan = mint, violet = lavender */
 [data-theme="forge"] {
   --bg: #0a3b29;
@@ -2400,8 +2412,12 @@ main#main { counter-reset: register; }
   --ember: #e8b71f;
   --cyan: #cce1d6;
   --violet: #b6a3ef;
-  --accent: #cce1d6;
-  --accent-soft: rgba(204, 225, 214, 0.16);
+  /* copper against the emerald ground — a second mint would sit 0.09 luminance
+     from --ink-3 and could not mark state. Measured on #0a3b29: 4.72:1, on
+     --surface 6.07:1, luminance delta against --ink-3 0.284. */
+  --signal: #e08a42;
+  --on-signal: #0a0a0f;
+  --accent-soft: rgba(224, 138, 66, 0.16);
   --shadow: 0 30px 80px -40px rgba(2, 12, 8, 0.92);
 }
 
@@ -3075,7 +3091,7 @@ body.grid-fading::after {
   margin-left: auto;
   padding-bottom: 1px;
   color: var(--accent);
-  border-bottom: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+  border-bottom: 1px solid var(--accent-quiet);
   text-transform: none;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -3463,7 +3479,7 @@ body.grid-fading::after {
 .px-read::after {
   content: "";
   position: absolute;
-  background: color-mix(in oklab, var(--accent) 45%, transparent);
+  background: var(--accent-quiet);
 }
 
 .px-read::before { left: var(--px, 50%); top: 0; bottom: 0; width: 1px; }
@@ -3949,8 +3965,11 @@ body.grid-fading::after {
     --ember: #000;
     --cyan: #000;
     --violet: #000;
+    --signal: #000;
+    --on-signal: #fff;
     --accent: #000;
     --accent-soft: transparent;
+    --accent-quiet: #6b6b6b;
     --shadow: none;
   }
 
@@ -4534,7 +4553,7 @@ body.grid-fading::after {
 }
 
 .fm-eqbox::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--accent) 45%, transparent);
+  background: var(--accent-quiet);
   border-radius: 3px;
 }
 
