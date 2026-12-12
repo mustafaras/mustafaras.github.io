@@ -1262,7 +1262,8 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
   Detail drops after sustained slow frames and recovers after 300 fast frames.
   The entire ribbon updates on the same animation clock at both detail levels.
   On wide screens the same indexed surface curves down the left margin and
-  turns back through the lower right, sampling the current chapter again.
+  turns into a free travelling fold at lower right. Its waves respond to
+  nearby pointers and touches without repeating the chapter geometry.
   Filaments and copper pulses share continuous UVs through both turns.
   Three.js loads dynamically from jsDelivr without a bundler. The
   scene does not present research data. If WebGL or the module is unavailable, the

@@ -3,7 +3,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.m
 // A single strip, with denser sampling where its fibres trace the equations.
 // The outer columns carry the very same UVs into and out of the viewport.
 function ribbon() {
-  const samples = 256, rows = 24, turn = 64, tail = turn + samples / 2;
+  const samples = 256, rows = 24, tail = 128;
   const margin = 128 + tail, columns = samples + 2 * margin;
   const geometry = new THREE.PlaneGeometry(1, 1, columns, rows);
   const { position, uv } = geometry.attributes;
@@ -87,15 +87,25 @@ function ribbon() {
             pixel = mix(pixel, contour, lift);
             p.z = mix(p.z, 5.*fold + 7.*depth, lift);
           } else {
-            // The last two thirds of the return follow the chapter surface.
-            vec2 trace = position.xy + vec2(.19, -.34) * position.z;
             float curl = 12.*t + .48*sin(tide);
             vec2 arc = vec2(viewport.x - gutter*.46 + reach*(.19*sin(curl) + fan),
               viewport.y*(.24 + 1.36*t) + reach*.12*depth);
-            vec2 tip = vec2(viewport.x - .46*gutter, .736*viewport.y) + trace * reach / 57.;
-            float imprint = smoothstep(.21,.47,t);
-            pixel = mix(pixel, mix(arc,tip,imprint),lift);
-            p.z = mix(p.z, mix(6.*depth,position.z*.34,imprint),lift);
+            // A travelling fold on the free end, not a second chapter projection.
+            float s = (t - .2) * 1.25;
+            float size = min(reach, viewport.y*.56);
+            vec2 axis = vec2(viewport.x - gutter*(.46 + .21*sin(4.6*s) - .49*s*s),
+              viewport.y*(.5 + .31*sin(2.1*s)));
+            vec2 offset = (.5*(cursor + 1.)*viewport - axis) / size;
+            float pull = exp(-5.*dot(offset,offset));
+            float wave = 9.*s - 1.65*time + .72*sin(4.*s - .67*time);
+            float rollAngle = 6.8*s - time + .64*v + 1.6*pull;
+            float spread = .17*v + .055*branch;
+            float ripple = .13*sin(wave) + .052*sin(15.*s - 2.27*time + .7*v);
+            vec2 fold = vec2(.105*cos(wave) + spread*cos(rollAngle), ripple + spread*sin(rollAngle));
+            vec2 tip = axis + size*(fold + .7*offset*pull);
+            float release = smoothstep(.2,.49,t);
+            pixel = mix(pixel, mix(arc,tip,release),lift);
+            p.z = mix(p.z, mix(6.*depth, 4.*cos(wave) + 8.*v*cos(rollAngle),release),lift);
           }
           separation = mix(separation, .32 + .22*sin(roll - tide), lift);
           pixel += cursor * p.z * .45 * lift;
@@ -145,7 +155,7 @@ function ribbon() {
         heat += separation * filamentEdge;
         alpha += separation * filamentEdge * .64;
         alpha *= mix(1., energy, front);
-        alpha *= 1. - chaos * (1. - smoothstep(.043,.065,abs(v-.5)));
+        alpha *= 1. - chaos * front * (1. - smoothstep(.043,.065,abs(v-.5)));
         heat = mix(heat, step(.5,v), chaos * front);
         vec2 xy = vec2(u, v) * vec2(48.,32.);
         if (urban > 0. && front > 0.) {
@@ -199,12 +209,6 @@ function ribbon() {
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
-  // Ease into the return without a velocity jump at the first sample.
-  const offsets = Float32Array.from({ length: tail + 1 }, (_, j) => {
-    const k = Math.max(0, j - turn);
-    const t = Math.min(1, k / 16);
-    return 2 * k * t * (2 - t);
-  });
   function layoutEdges(gutter) {
     const wide = uniforms.copyEdge.value > 0 && gutter > 94;
     uniforms.gutter.value = wide ? gutter : 0;
@@ -259,24 +263,6 @@ function ribbon() {
         const [x,y,z,e = 1] = path(u, 32 * (r / rows - .5));
         position.setXYZ(i, x - 24, y - 16, z);
         power.setX(i, e);
-      }
-    }
-    if (uniforms.gutter.value) {
-      for (let r = 0; r <= rows; r++) {
-        const start = r * (columns + 1);
-        for (let j = 0; j <= tail; j++) {
-          const offset = offsets[j], k = Math.floor(offset);
-          const source = start + margin + k;
-          const dest = start + columns - tail + j;
-          if (offset === k) position.copyAt(dest, position, source);
-          else {
-            const a = position.array;
-            for (let axis = 0; axis < 3; axis++) {
-              const i = source * 3 + axis;
-              a[dest * 3 + axis] = a[i] + (a[i + 3] - a[i]) * (offset - k);
-            }
-          }
-        }
       }
     }
     position.needsUpdate = power.needsUpdate = true;
@@ -336,12 +322,16 @@ export function mountHeroThree(hero) {
     console.error("Hero shader", gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment));
   };
   const pointer = new THREE.Vector2();
+  let touchUntil = 0;
   function steer(event) {
-    if (event.pointerType === "touch") return;
+    if (event.pointerType === "touch" && !uniforms.gutter.value) return;
     const rect = hero.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) * 2 / rect.width - 1, (event.clientY - rect.top) * 2 / rect.height - 1);
+    touchUntil = event.pointerType === "touch" ? uniforms.time.value + .65 : 0;
   }
-  function recenter() { pointer.set(0, 0); }
+  function recenter() {
+    if (!touchUntil) pointer.set(0, 0);
+  }
   function applyTheme() {
     const css = getComputedStyle(hero);
     uniforms.ink.value.set(css.getPropertyValue("--ink").trim());
@@ -369,7 +359,14 @@ export function mountHeroThree(hero) {
     });
   }
   function render(time, path, frozen) {
-    if (!frozen) uniforms.cursor.value.lerp(pointer, .055);
+    if (touchUntil && time >= touchUntil) {
+      touchUntil = 0;
+      recenter();
+    }
+    if (!frozen) {
+      const dt = Math.max(0, time - uniforms.time.value);
+      uniforms.cursor.value.lerp(pointer, 1 - Math.exp(-dt * (touchUntil ? 12 : 6)));
+    }
     update(time, path);
     frames.forEach((frame,i) => frame.rotation.set(.14 * Math.sin(time * .2 + i),
       .18 * Math.cos(time * .24 + i), time * [.11,-.14,.065][i] + .37 * i));
@@ -384,6 +381,7 @@ export function mountHeroThree(hero) {
     }
   }
   function dispose() {
+    hero.removeEventListener("pointerdown", steer);
     hero.removeEventListener("pointermove", steer);
     hero.removeEventListener("pointerleave", recenter);
     mesh.geometry.dispose();
@@ -398,6 +396,7 @@ export function mountHeroThree(hero) {
   try {
     applyTheme();
     layout(false);
+    hero.addEventListener("pointerdown", steer);
     hero.addEventListener("pointermove", steer);
     hero.addEventListener("pointerleave", recenter);
     return { render, layout, applyTheme, dispose };
