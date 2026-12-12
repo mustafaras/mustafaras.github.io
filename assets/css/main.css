@@ -2821,11 +2821,29 @@ main#main { counter-reset: register; }
   position: absolute;
   inset: 0;
   z-index: 0;
+  display: block;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.55;
-  mix-blend-mode: screen;
+  /* no blend mode: the contour stroke is drawn in the theme's own ink so the
+     field reads as ink on paper in both themes instead of a glow */
+  opacity: 1;
+}
+
+.hero-note {
+  position: absolute;
+  left: 0;
+  bottom: 0.15rem;
+  z-index: 2;
+  margin: 0;
+  max-width: min(80ch, 100%);
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: var(--type-floor);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  /* ink-2, not ink-3: this line carries information, so it owes AA at this size */
+  color: var(--ink-2);
 }
 
 .hero-field.is-fallback {
@@ -3753,6 +3771,7 @@ body.grid-fading::after {
     min-width: 0;
     font-size: var(--type-floor);
   }
+  .hero-note { position: static; margin-top: 0.55rem; max-width: none; }
   .hero-instrument .hi-ticks { opacity: 0.22; }
   .topo { display: none; }
   .plate-scale { font-size: var(--type-instr); }
@@ -3779,7 +3798,8 @@ body.grid-fading::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-field { display: none; }
+  /* the field itself stays: JS draws exactly one static frame and stops, so a
+     reader who asks for less motion still gets the plate, just never moving */
   .fig-line, .fig-fit, .fig-series { stroke-dashoffset: 0; animation: none !important; }
   .hero.is-tracking .hero-instrument .hi-cross { opacity: 0; }
   .is-drawn .fig-line, .is-drawn .fig-fit, .is-drawn .fig-series { animation: none !important; }
@@ -4334,6 +4354,7 @@ body.grid-fading::after {
   .marquee,
   .ticker,
   .hero-field,
+  .hero-note,
   .hero-instrument,
   .topo,
   .hero-grid::before,

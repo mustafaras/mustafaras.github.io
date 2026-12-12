@@ -989,7 +989,7 @@ is touched.
 | `scrollWidth == clientWidth`, 390 px and 1440 px, 10 URLs | true everywhere |
 | Wire per page (gzip, P4 round) | `/index.html` 70.4 KB, `work.html` 69.0 KB, `404.html` 2.7 KB — budget 90 KB |
 | CSS growth from this round | 16.4 → 18.2 KB gzip (+1.8 KB: print, forced colours, focus, distributions skeleton) |
-| Reduced motion | no drawing animation, no WebGL field, no count-up, ticker static |
+| Reduced motion | no drawing animation; the hero field renders one deterministic static frame; no count-up, ticker static |
 | Print | instrument layers hidden, links still readable, no card split across pages |
 | Forced colours / high contrast | rules and focus visible in both emulations |
 | Drawer | opens with focus inside, `Esc` exits, focus returns to the invoking card |
@@ -1049,7 +1049,7 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 | M-4 | Ticker with unit labels instead of a marquee | `inst: ticker()` — keywords + real units (`n = 6`, `2026-12-10`) |
 | I-3 | "last computed" stamp | `inst: STAMP` from `document.lastModified`, never a hard-coded date |
 | I-4 | Reproducibility badges (code / data / seed) | `app: projectCard()` (`.repro-row`), only for links that actually exist |
-| B-2 | Static topographic contour lines | `inst: topo()` (`aria-hidden` SVG) |
+| B-2 | Static topographic contour lines | Removed from the hero; replaced by the scalar-field isolines in B-4 |
 
 ### C · Editorial scientific
 
@@ -1066,17 +1066,21 @@ round can trace a request to its code. "CSS" means `assets/css/main.css`, "inst"
 
 | Id | Item | Where |
 | -- | ---- | ----- |
-| B-4 | WebGL curl-noise hero field, no library | `inst: heroField()` — inline shader, `prefers-reduced-motion`, DPR cap, `deviceMemory` gate, tab-visibility pause; `.is-fallback` gradient when WebGL is unavailable |
+| B-4 | Seeded advection–diffusion hero field, no library | `inst: heroField()` — divergence-free Fourier flow, semi-Lagrangian advection, diffusion/relaxation and marching-squares isolines; one static frame under `prefers-reduced-motion`; labelled schematic, not data |
 | C-5 | No invented charts | `app: figureFor()` always emits the schematic plate and says so in the caption and `aria-label` |
 | H-3 | Crosshair cursor | see A · H-3 |
 
 ### Honesty rules (keep them when editing)
 
-- Every number that is rendered is either a real array length, a real date from
-  `document.lastModified`, a computed check digit, or the scroll ratio. There are no placeholder
-  years, invented metrics or fake measurement units.
+- Every live readout is computed from the current document or simulation: time, viewport, heading
+  size, scroll ratio, contrast ratio and field CFL/FPS. The Ankara coordinates are a fixed location
+  label, and the ORCID check digit is computed from the displayed identifier. There are no
+  placeholder years, invented metrics or fake measurement units.
 - Card artwork is a *seeded schematic*, not data. The caption, the `aria-label` and `C-5` all say
   so; do not relabel it as a chart.
+- The hero field is a deterministic illustration seeded from the page path, not observed
+  environmental or urban data. Its caption says so; the computed field diagnostics describe the
+  simulation only.
 - `window.RESTRICTED` stays anonymous (see [Restricted work](#restricted-work)).
 
 ### Budget
@@ -1216,6 +1220,17 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
   scrollbar hidden and the search field gives up four characters.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
+- **Hero field** (2026-12-12): replaced the WebGL curl-noise shader and separate static
+  topographic contours with a seeded 2D incompressible advection–diffusion field. Its isolines are
+  traced with marching squares; the single accent contour is anchored to a seeded mid-range focus
+  so it remains visible across all three locale seeds. A provenance caption explicitly calls the
+  image schematic and not data. Reduced-motion users receive one frozen frame rather than a blank
+  hero. The live readout now measures the simulation CFL/FPS, viewport, heading size, scroll
+  progress and theme contrast; the pointer-coordinate row was removed because it did not describe
+  the field. The model was chosen to make the background's motion legible and reproducible rather
+  than merely atmospheric. In local Chromium at 1440 × 900, the three locales reported CFL
+  0.38–0.43 at 60 fps; each reduced-motion frame repeated identically on reload. The caption's
+  `ink-2` contrast measured 8.05:1 (light), 9.60:1 (dark) and 10.50:1 (forge).
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
 - **Themes**: three cycles — light (warm paper), dark (near-black) and forge, a mint emerald field
   (`#0a3b29` mid, `#0d4a34` → `#04170e` gradient) with copper instrument accents, gold sparks,
@@ -1226,8 +1241,8 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 - **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
   only, no images, no extra markup, no layout shift at 390 px. The hero rig (crop marks, ticks,
-  crosshair, WebGL field) is decorative and `pointer-events: none`; it is off under
-  `prefers-reduced-motion`, on touch-only devices and when WebGL is unavailable.
+  crosshair and field) is `pointer-events: none`; the field is seeded per page and remains visible
+  as a still frame under `prefers-reduced-motion`.
 - **Turkish copy**: academic register, consistent terminology (urban complexity → *kentsel
   karmaşıklık*, figure plate → *figür plakası*, space syntax → *mekân dizimi*, agentic AI →
   *etmen tabanlı YZ*). Proper nouns (ORCID, DOI, journal titles, AESOP, MONACO, Ankara) are
