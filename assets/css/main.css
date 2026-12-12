@@ -1432,6 +1432,44 @@ body::after {
 
 .card-links a:hover { color: var(--accent); }
 
+/* ---------- private repository ---------- */
+/* A withheld record is stated, not offered: same signal dot as the closed
+   records plate, never a pill and never a button that looks pressable. */
+.priv-note,
+.btn--note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  cursor: default;
+  user-select: none;
+  transition: none;
+}
+
+.priv-note::before,
+.btn--note::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  flex: none;
+  background: color-mix(in oklab, var(--signal) 60%, transparent);
+}
+
+.btn--note {
+  padding: 0.6rem 0.9rem;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 2px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.btn--note:hover { border-color: var(--rule-strong); transform: none; }
+
 .card-links .live { color: var(--ink); margin-left: auto; }
 
 .card-links .live::after {
@@ -4369,7 +4407,9 @@ body.grid-fading::after {
   .card-links,
   .project-links { gap: 0.35rem 0.8rem; flex-wrap: wrap; }
   .card-links a,
-  .project-links a {
+  .project-links a,
+  .priv-note,
+  .btn--note {
     font-family: var(--font-mono);
     font-size: 8pt;
   }
@@ -4416,6 +4456,16 @@ body.grid-fading::after {
     forced-color-adjust: none;
     background: CanvasText;
     color: Canvas;
+  }
+
+  .priv-note,
+  .btn--note,
+  .fm-prov-link--closed { color: CanvasText; }
+
+  .priv-note::before,
+  .btn--note::before {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 
   .btn--accent,
@@ -4926,6 +4976,8 @@ body.grid-fading::after {
   color: var(--accent);
   border-bottom-color: var(--accent);
 }
+
+.fm-prov-link--closed { color: var(--ink-3); cursor: default; }
 
 .fm-prov-path { color: var(--ink-3); word-break: break-word; }
 

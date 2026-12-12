@@ -81,6 +81,7 @@ window.UI = {
     themeLight: "Switch to light theme",
     themeDark: "Switch to dark theme",
     source: "Source",
+    privateRepo: "Private — on request",
     live: "Live",
     sourceCode: "Source code",
     openLive: "Open live",
@@ -187,6 +188,7 @@ window.UI = {
     themeLight: "Açık temaya geç",
     themeDark: "Koyu temaya geç",
     source: "Kaynak",
+    privateRepo: "Özel — talep üzerine",
     live: "Canlı",
     sourceCode: "Kaynak kodu",
     openLive: "Canlıyı aç",
@@ -293,6 +295,7 @@ window.UI = {
     themeLight: "Zum hellen Thema wechseln",
     themeDark: "Zum dunklen Thema wechseln",
     source: "Quelle",
+    privateRepo: "Privat — auf Anfrage",
     live: "Live",
     sourceCode: "Quellcode",
     openLive: "Live öffnen",
@@ -500,7 +503,8 @@ window.PROJECTS = [
       tr: ["Kentsel değişim", "Öngörü", "Tanılama", "Araştırma arayüzü"],
       de: ["Urbaner Wandel", "Vorhersage", "Diagnostik", "Forschungsoberfläche"]
     },
-    repo: "https://github.com/mustafaras/regime_conditioned_urban_morphology",
+    /* private repository, not linked: https://github.com/mustafaras/regime_conditioned_urban_morphology */
+    repoPrivate: true,
     demo: "https://mustafaras.github.io/regime_conditioned_urban_morphology/",
     featured: true,
     accent: "violet"
@@ -526,7 +530,8 @@ window.PROJECTS = [
       tr: ["Tepkime–difüzyon", "Kalibrasyon", "Belirsizlik", "Görsel analitik"],
       de: ["Reaktions-Diffusion", "Kalibrierung", "Unsicherheit", "Visuelle Analytik"]
     },
-    repo: "https://github.com/mustafaras/urban_growth_forcasting",
+    /* private repository, not linked: https://github.com/mustafaras/urban_growth_forcasting */
+    repoPrivate: true,
     demo: "https://mustafaras.github.io/urban_growth_forcasting/",
     featured: true,
     accent: "ember"
@@ -552,7 +557,8 @@ window.PROJECTS = [
       tr: ["Yeniden üretilebilirlik", "Panel verisi", "LaTeX", "Vite"],
       de: ["Reproduzierbarkeit", "Paneldaten", "LaTeX", "Vite"]
     },
-    repo: "https://github.com/mustafaras/belief_emergence",
+    /* private repository, not linked: https://github.com/mustafaras/belief_emergence */
+    repoPrivate: true,
     demo: "https://mustafaras.github.io/belief_emergence/",
     featured: true,
     accent: "cyan"
@@ -1220,8 +1226,8 @@ window.RESEARCH = [
       tr: "Planlama pratiği için tepkime–difüzyon dinamikleri, kalibrasyon ve belirsizlik nicelendirmesiyle maske duyarlı kentsel büyüme modellemesi.",
       de: "Maskenbewusste urbane Wachstumsmodellierung mit Reaktions-Diffusions-Dynamik, Kalibrierung und Unsicherheitsquantifizierung für die Planungspraxis."
     },
-    link: "https://github.com/mustafaras/LUP-D-26-02193",
-    linkLabel: { en: "Manuscript sources", tr: "Makale kaynakları", de: "Manuskriptquellen" }
+    /* private repository, not linked: github.com/mustafaras/LUP-D-26-02193 */
+    private: true
   },
   {
     title: { en: "Belief Emergence", tr: "İnancın Belirişi", de: "Entstehung von Überzeugungen" },
@@ -1235,8 +1241,7 @@ window.RESEARCH = [
       tr: "İnançların panel popülasyonları boyunca nasıl toplandığı: uyumlaştırılmış veri, türetilmiş ölçütler ve tamamen betiklenmiş bir analiz hattı.",
       de: "Wie sich Überzeugungen über Panelpopulationen aggregieren: harmonisierte Daten, abgeleitete Kennzahlen und eine vollständig skriptgesteuerte Analyse-Pipeline."
     },
-    link: "https://github.com/mustafaras/belief_emergence",
-    linkLabel: { en: "Open the study", tr: "Çalışmayı aç", de: "Studie öffnen" }
+    private: true
   },
   {
     title: {
@@ -1250,8 +1255,7 @@ window.RESEARCH = [
       tr: "Kentsel değişim öngörülerinin tanılama öncelikli değerlendirmesi: PR-AUC, MAE, Moran's I ve kalibrasyon, yeniden üretilebilir haritalarla birlikte raporlanır.",
       de: "Diagnostikorientierte Bewertung urbaner Wandelprognosen: PR-AUC, MAE, Moran's I und Kalibrierung, berichtet neben reproduzierbaren Karten."
     },
-    link: "https://github.com/mustafaras/regime_conditioned_urban_morphology",
-    linkLabel: { en: "Explore the lab", tr: "Laboratuvarı keşfet", de: "Labor erkunden" }
+    private: true
   }
 ];
 

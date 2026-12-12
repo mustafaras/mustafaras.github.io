@@ -239,14 +239,19 @@ const NUMBERS = numbering();
 function provenance(eq, meta) {
   const repo = F.REPOS[eq.source.repo];
   const href = repo.url + "/blob/main/" + eq.source.path;
-  const tag = repo.access === "public" ? "" : ` <span class="fm-prov-tag">${esc(meta.privateTag)}</span>`;
+  const file = `<span class="fm-prov-repo">${esc(repo.label)}</span><span class="fm-prov-sep">/</span><span class="fm-prov-path">${esc(
+    eq.source.path
+  )}</span><span class="fm-prov-sep">·</span><code class="fm-prov-label">${esc(eq.source.label)}</code>`;
+  /* A private repository answers 404 to every anonymous reader, so the file is
+     named without being linked and the tag carries the reason. */
+  if (repo.access !== "public") {
+    return `<p class="fm-prov">
+        <span class="fm-prov-link fm-prov-link--closed">${file}</span> <span class="fm-prov-tag">${esc(meta.privateTag)}</span>
+      </p>`;
+  }
   return `<p class="fm-prov">
         <svg class="fm-prov-glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg>
-        <a class="fm-prov-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><span class="fm-prov-repo">${esc(
-    repo.label
-  )}</span><span class="fm-prov-sep">/</span><span class="fm-prov-path">${esc(eq.source.path)}</span><span class="fm-prov-sep">·</span><code class="fm-prov-label">${esc(
-    eq.source.label
-  )}</code></a>${tag}
+        <a class="fm-prov-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${file}</a>
       </p>`;
 }
 

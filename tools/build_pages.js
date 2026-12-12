@@ -96,11 +96,15 @@ function page(project, lang) {
       ? `<a class="${cls}" href="../${item.id}/"><span class="pn-label">${esc(label)}</span>${esc(pick(item.title, lang))}</a>`
       : "<span></span>";
 
+  /* A private repository has no public URL, so the row states the fact instead
+     of offering a button that answers 404 to every anonymous reader. */
   const links = [];
   if (project.repo) {
     links.push(
       `<a class="btn btn--ghost" href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon("github")}${esc(ui.source)}</a>`
     );
+  } else if (project.repoPrivate) {
+    links.push(`<span class="btn btn--ghost btn--note">${esc(ui.privateRepo)}</span>`);
   }
   if (project.demo) {
     links.push(

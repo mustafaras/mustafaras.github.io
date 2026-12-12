@@ -69,6 +69,11 @@
 
   const tr = (key, fallback) => (STRINGS[key] != null ? STRINGS[key] : fallback);
 
+  /* A private repository is a fact, not a link: the URL returns 404 to anyone
+     who is not signed in, so the record states its status instead. */
+  const privateNote = (cls) =>
+    `<span class="${cls || "priv-note"}">${esc(tr("privateRepo", "Private — on request"))}</span>`;
+
   /* Pages keep the language in the first path segment, so a link to another
      page of the same language must be resolved from the page root rather than
      from the current file. data-root carries that prefix ("" at the top level,
@@ -457,6 +462,13 @@
           tr("live", "Live")
         )}</a>`
       : "";
+    const source = project.repo
+      ? `<a href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon("github")}${esc(
+          tr("source", "Source")
+        )}</a>`
+      : project.repoPrivate
+        ? privateNote()
+        : "";
 
     return `
       <article class="card" data-accent="${esc(project.accent || "ember")}" data-id="${esc(project.id)}" style="--delay:${Math.min(index * 55, 330)}ms">
@@ -478,9 +490,7 @@
           <p class="card-blurb">${esc(pick(project.blurb))}</p>
           <div class="tag-row">${tags}</div>
           <div class="card-links">
-            <a href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon("github")}${esc(
-              tr("source", "Source")
-            )}</a>
+            ${source}
             ${cite}
             ${demo}
             <a class="card-page" href="${esc(pageHref(project.id))}">${icon("arrow-ur")}${esc(
@@ -533,9 +543,15 @@
           <h3 class="card-title">${esc(pick(item.title))}</h3>
           <p class="card-blurb" style="-webkit-line-clamp:4">${esc(pick(item.blurb))}</p>
           <div class="card-links">
-            <a href="${esc(item.link)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(
-              pick(item.linkLabel) || tr("read", "Read")
-            )}</a>
+            ${
+              item.link
+                ? `<a href="${esc(item.link)}" target="_blank" rel="noopener noreferrer">${icon("external")}${esc(
+                    pick(item.linkLabel) || tr("read", "Read")
+                  )}</a>`
+                : item.private
+                  ? privateNote()
+                  : ""
+            }
           </div>
         </div>
       </article>`
@@ -1233,9 +1249,15 @@
             .map((t) => `<span class="tag">${esc(t)}</span>`)
             .join("")}</div>
           <div class="drawer-links">
-            <a class="btn btn--ghost" href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon(
-              "github"
-            )}${esc(tr("sourceCode", "Source code"))}</a>
+            ${
+              project.repo
+                ? `<a class="btn btn--ghost" href="${esc(project.repo)}" target="_blank" rel="noopener noreferrer">${icon(
+                    "github"
+                  )}${esc(tr("sourceCode", "Source code"))}</a>`
+                : project.repoPrivate
+                  ? privateNote("btn btn--ghost btn--note")
+                  : ""
+            }
             ${
               project.demo
                 ? `<a class="btn btn--accent" href="${esc(project.demo)}" target="_blank" rel="noopener noreferrer">${icon(
