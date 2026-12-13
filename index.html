@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
 <link rel="stylesheet" href="assets/css/main.css">
 <link rel="stylesheet" href="assets/css/folio.css">
+<link rel="stylesheet" href="assets/css/genesis.css">
 <script>
   (function () {
     /* theme-color belongs to first paint, not to app.js boot: a #07070a bar
@@ -40,7 +41,7 @@
     var root = document.documentElement;
     root.classList.add("js");
     var meta = document.querySelector('meta[name="theme-color"]');
-    var BG = { light: "#f6f4ef", dark: "#07070a", forge: "#0a3b29" };
+    var BG = { light: "#f6f4ef", dark: "#07070a", forge: "#0b1f16" };
     try {
       var saved = localStorage.getItem("mrs-theme");
       if (saved && /^(light|dark|forge)$/.test(saved)) {
@@ -488,6 +489,7 @@
 <script src="assets/js/methods-prerender.js" defer></script>
 <script src="assets/js/app.js" defer></script>
 <script src="assets/js/instrument.js" defer></script>
+<script src="assets/js/genesis.js" defer></script>
 <script type="module" src="assets/js/hero.mjs"></script>
 </body>
 </html>

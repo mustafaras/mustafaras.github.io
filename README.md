@@ -40,6 +40,8 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/physics.mjs      # parametric surfaces and physical marker paths
 │   ├── js/hero-three.js    # optional pinned Three.js renderer
 │   ├── js/methods-prerender.js # generated — the five ledger rows + 20 sheets, as static KaTeX HTML
+│   ├── js/genesis.js       # generated — the opening film (see Opening film); built by tools/build_genesis.js
+│   ├── css/genesis.css     # the film's own styles, scoped to #genesis and html.genesis-*
 │   ├── vendor/katex/       # KaTeX 0.16.9 CSS + the 7 WOFF2 faces the 20 equations reach
 │   ├── img/                # portrait, per-language OG cards, manifest icons
 │   └── fonts/              # self-hosted WOFF2 subsets (latin, latin-ext, greek) + OFL.txt
@@ -53,6 +55,8 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── build_sitemap.js    # writes sitemap.xml from the pages that exist on disk
 │   ├── build_math.js       # pre-renders the 20 equations → math.html ×3 + methods-prerender.js
 │   ├── build_hero.js       # local MathML and sampled synthetic reference fields
+│   ├── genesis.src.js      # source of the opening film (WebGL2 + canvas, no dependency)
+│   ├── build_genesis.js    # prerenders the film's equations with KaTeX → assets/js/genesis.js
 │   ├── test_model.mjs      # numerical checks for the reference plates
 │   ├── formulas.js         # build-time only: the verbatim LaTeX, titles, notes, legends, caveats
 │   └── vendor/katex.min.js # build-time only: KaTeX 0.16.9 renderer (never shipped, never loaded)
@@ -495,6 +499,95 @@ Add <link rel="stylesheet" href="…assets/vendor/katex/katex.min.css"> before m
 
 Exit status 1, nothing written. That is the regression this guard exists for.
 
+### Forge: Doomsday green
+
+The third theme was re-cut from a mint emerald field with copper accents to the green of
+*Avengers: Doomsday*. Marvel publishes no brand values, so the two public references are used
+together: the weathered dark-green stone of the film's logo for the **ground**, and the Russo
+brothers' teaser swatch, Calke Green 34 `#71826a`, for the **accents**. The figures in the older
+rounds below were measured on the previous palette and are kept as history.
+
+| token | value | worst case (4 gradient stops + `--surface`) |
+| --- | --- | --- |
+| `--ink` | `#eef2ec` | 12.63:1 |
+| `--ink-2` | `#cfd9cc` | 9.84:1 |
+| `--ink-3` | `#909c90` | 5.00:1 |
+| `--signal` | `#b9d895` (lifted Calke) | 9.07:1 |
+| `--on-signal` on `--signal` | `#0b1f16` | 10.90:1 |
+| Calke `#71826a` | hairlines, plate edges only | 3.48:1 — never used for text |
+
+Calke itself measures 4.18:1 on the mid-field, below AA for text, which is why state is carried by
+its lifted variant. That signal sits 0.299 of relative luminance above `--ink-3` and 0.261 below
+`--ink`: outside the ink ramp, so it still marks state (the old copper sat 0.284 away). Every
+`theme-color` map (`THEME_BOOT` in all 61 pages, `app.js`, `build_math.js`, `build_pages.js`) now
+reads `forge: "#0b1f16"`. The opening film reads these tokens live and needs no change.
+
+## Opening film
+
+The three front pages (`/`, `/tr/`, `/de/`) open with a short film, *Genesis*, that runs
+through the author's own formula corpus and then hands over to the hero. It is wired in with
+exactly two lines per page — `assets/css/genesis.css` in the head and
+`<script src="assets/js/genesis.js" defer>` placed **before** `hero.mjs` — and it never writes to
+the page's DOM or styles: it only reads positions (`.hero h1`, `.brand-dot`,
+`.hero .score .formula`).
+
+**How it sits on top of the page.** The film is a modal `<dialog>` in the top layer. `hero.mjs`
+already pauses its chapter clock while any `dialog[open]` exists, so the hero waits at chapter 1
+(Form B) for as long as the film runs and resumes from there when the dialog is removed. A
+CSS-only cover (`html.js:not(.genesis-done)::after`) hides the first paint until the script
+decides, with a 3.5 s keyframe failsafe so a missing or failed script can never leave the page
+covered. The site's generic `dialog::backdrop` blur is neutralised for `#genesis` only.
+
+**When it plays.** Once per browser session (`sessionStorage["genesis-seen"]`). Never under
+`prefers-reduced-motion: reduce`, never without WebGL2 + `EXT_color_buffer_float`, never without
+`HTMLDialogElement`. `#genesis` or `?genesis` in the URL forces a replay. `Esc`, the *Skip*
+button, a wheel or a touch-move ends it with a fast version of the hand-off. A resize of more than
+40 px also ends it.
+
+**The twelve scenes (≈ 37 s).** Every equation is prerendered at build time with the same KaTeX
+0.16.9 the formula sheet uses, from `tools/formulas.js` (`LUP-D-26-02193`, horizon atlas) and the
+homepage chapters in `tools/build_hero.js`; each scene prints its source label.
+
+| # | scene | equation source | computed live |
+| --- | --- | --- | --- |
+| 01 | Planck length, Planck foam | `eq-planck-length` | ℓ_P from ħ, G, c (CODATA 2018) |
+| 02 | horizon sphere tiled in Planck cells | `eq-bh-entropy`, `eq-hawking` | T_H(M), S/k_B(M) |
+| 03 | Schwarzschild sheet, conceptual paths | `eq-einstein`, `eq-geodesic` | 2GM/c², embedding z(r) |
+| 04 | Poincaré disk, minimal geodesic γ_A | `eq-ryu-takayanagi` | L(θ) = 2 ln[(2/ε) sin(θ/2)] |
+| 05 | Form base: fronts from five synthetic seeds | `eq-form-base` | explicit Euler on 256×160 (GPU) |
+| 06 | circular membrane, 92×58 columns | chapter *drum* | Σ Aₙ J₀(kₙr) cos(ωₙt), J₀ by quadrature |
+| 07–09 | one lattice surface: catenoid → helicoid → Möbius → torus | chapters *minimal*, *mobius*, *torus* | colour = K or its sign |
+| 10 | change classes raised as a city | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
+| 11 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
+| 12 | Form B over the relief, then hand-off | `eq-form-b` | — |
+
+Under scenes 06–09 the governing form keeps running with a synthetic potential A (recovered by the
+manuscript's Jacobi sweep, 48 sweeps, α = 12) and a synthetic barrier B, so that scene 10 has
+growth, stability and decline to classify. Synthetic inputs are labelled on screen as synthetic;
+tower heights in scene 10 are u(t₁) with a seeded variation and are labelled *schematic*.
+
+**The hand-off.** The fabric's points condense onto the real `h1`, glyph by glyph at the browser's
+own positions; Form B flies onto the hero's own Form B and leaves exactly when the tile above it
+turns; the frame breaks into ~600 tiles that turn over in a wave from the city's centre (instanced
+WebGL2 quads sampling the last composited frame), revealing the untouched page; the spark lands on
+`.brand-dot` with a comet trail and a ring; a band of light reads the name and hands it to the real
+heading. Then the dialog is closed, removed, and the WebGL context is released.
+
+**Themes and languages.** The palette is read from the site's own tokens (`--bg`, `--ink`,
+`--ink-3`, `--signal`, `--cyan`, `--copper`, `--rule-strong`) and re-read whenever `data-theme`
+changes, so dark, light (ink on paper, no bloom) and forge (Calke Green on Doom stone)
+all render from the same code. Titles come from `formulas.js` in the page's language; notes, HUD
+and controls are written in English, Turkish and German.
+
+**Editing.** Change `tools/genesis.src.js`, then `node tools/build_genesis.js`. `--proto` builds a
+version that plays on every visit and shows a replay pill (used for the review prototype). For a
+frame-exact check, `?gxat=12.6` runs the film to that second and freezes it.
+
+**Cost.** One deferred script and one stylesheet, no dependency, no network request beyond the
+two files. `genesis.js` is 225 KB raw, 39.8 KB by `gzip -9` (most of it the prerendered KaTeX
+markup); `genesis.css` is 2.4 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
+Gray–Scott solver, both RGBA32F, plus two blur levels; nothing runs after the dialog closes.
+
 ## Restricted work
 
 `window.RESTRICTED` is deliberately anonymous: five conceptual research lines (`R-01` … `R-05`)
@@ -739,7 +832,7 @@ on the page, but the page must still answer for it.
 Every page shipped `<meta name="theme-color" content="#07070a">`, so a reader in the light theme got
 a black browser bar above a cream page. The meta is now written by the inline `THEME_BOOT` script —
 the one that already restores the saved theme before first paint — from a small
-`{light: "#f6f4ef", dark: "#07070a", forge: "#0a3b29"}` map, and again by `applyTheme()` on every
+`{light: "#f6f4ef", dark: "#07070a", forge: "#0b1f16"}` map, and again by `applyTheme()` on every
 toggle. Both maps must stay in sync with the `--bg` values in `:root`.
 
 Verified by blocking **all** of `assets/js/**` so only the inline boot could run: 27 of 27
@@ -1182,18 +1275,16 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 
 - **Type**: Instrument Serif for display, Instrument Sans for text, JetBrains Mono for data.
 - **Colour**: one **signal** hue per theme, used only on state — burnt orange `#b8430f` on warm
-  paper `#f6f4ef` (4.97:1), ember `#ff6b35` on near-black `#07070a` (7.10:1), and copper `#e08a42`
-  against the forge ground (4.72:1). The signal is deliberately *outside* the ink ramp: the third
+  paper `#f6f4ef` (4.97:1), ember `#ff6b35` on near-black `#07070a` (7.10:1), and lifted Calke Green
+  `#b9d895` against the forge ground (9.07:1 at its worst stop). The signal is deliberately *outside* the ink ramp: the third
   theme used to carry its accent as mint `#cce1d6`, which sat 0.0877 of OKLab lightness from its own
   `--ink-3` and could not mark anything — see [The signal hue](#the-signal-hue-the-fix-for-the-palette-has-no-colour).
-  In forge the rest of the palette is held at its exact values: magenta `#e749da`, gold `#e8b71f`,
-  lavender `#b6a3ef`, rose `#cf5e8d`, and mint `#cce1d6` demoted to the cyan slot where it is
-  decoration and not state. The green is the ground: mint's own hue (OKLCH 163) taken deep becomes
-  the field, so the page is green edge to edge. Gold is the spark and takes every affordance that
-  needs to shout; lavender is the third slot on plates; magenta and rose appear only where no ratio
-  applies (auroras, hairline rules, selection).
-  The field is a four-stop gradient (`#0d4a34 → #0a3b29 → #07291c → #04170e`), so no two viewports
-  of a page share a ground, and the plates sit *darker* than the field (`#062619`) so cards read as
+  Forge is **Doomsday green** (see [Forge: Doomsday green](#forge-doomsday-green)): weathered Doom
+  stone for the ground, the "Avengers: Doomsday" teaser's Calke Green `#71826a` for hairlines and plate
+  edges, its lifted variant `#b9d895` for state, a Doom glow `#a6d67c` in the ember slot, emerald mint
+  `#7fc9a2` in the cyan slot and steel `#b3bfd0` in the violet slot.
+  The field is a four-stop gradient (`#12301f → #0b1f16 → #08170f → #050e09`), so no two viewports
+  of a page share a ground, and the plates sit *darker* than the field (`#07160f`) so cards read as
   engraved rather than lifted.
 - **Motion**: one timing scale for the whole sheet — `--dur-1..4` and `--ease-sci`/`--ease-meas`,
   with entrance/state/feedback mapped to fixed pairs (see [The motion scale](#the-motion-scale)).
@@ -1225,11 +1316,10 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
-- **Themes**: three cycles — light (warm paper), dark (near-black) and forge, a mint emerald field
-  (`#0a3b29` mid, `#0d4a34` → `#04170e` gradient) with copper instrument accents, gold sparks,
-  lavender in the third slot, and engraved plates cut *below* the field. It is the high-contrast
-  member of the set: no text token measures below 6.6:1 against any stop of the gradient, against
-  dark's 9.60 / 7.10 / 5.37 and light's 4.83 for `--ink-3`. Stored in `localStorage` under
+- **Themes**: three cycles — light (warm paper), dark (near-black) and forge, Doomsday green: a Doom
+  stone field (`#0b1f16` mid, `#12301f` → `#050e09` gradient) with Calke Green hairlines, a lifted
+  Calke signal and engraved plates cut *below* the field. No text token measures below 5.00:1
+  against any stop of the gradient or `--surface`. Stored in `localStorage` under
   `mrs-theme`; a tiny inline `<head>` script applies it before paint so there is no flash.
 - **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements

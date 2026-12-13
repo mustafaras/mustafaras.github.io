@@ -1,0 +1,114 @@
+/* genesis.css — the opening film. Everything is scoped under #genesis or
+   html.genesis-*; no homepage selector is touched. The page underneath is
+   laid out and running from the first frame; the film is a modal <dialog>
+   in the top layer, so the hero (which pauses while any dialog is open)
+   waits at chapter 1 until the film hands over. */
+
+/* pre-paint cover: only while the script decides, with a CSS failsafe so a
+   missing or failed script can never leave the page covered */
+html.js:not(.genesis-done)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: var(--bg, #07070a);
+  pointer-events: none;
+  animation: genesis-failsafe 1ms linear 3.5s forwards;
+}
+@keyframes genesis-failsafe { to { opacity: 0; visibility: hidden; } }
+html.genesis-on { overflow: hidden; }
+
+#genesis {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: hidden;
+  outline: none;
+}
+#genesis::backdrop { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#genesis { box-shadow: none; animation: none; transform: none; opacity: 1; }
+#genesis canvas { display: block; }
+#genesis .gx-stage {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), transparent var(--ir, 0px), #000 calc(var(--ir, 0px) + 2px));
+          mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), transparent var(--ir, 0px), #000 calc(var(--ir, 0px) + 2px));
+}
+#genesis .gx-gl, #genesis .gx-fx, #genesis .gx-top { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* equation plate */
+#genesis .gx-eq {
+  position: absolute;
+  left: clamp(24px, 4.4vw, 72px);
+  top: 50%;
+  width: min(44vw, 640px);
+  transform: translateY(-50%);
+  pointer-events: none;
+  text-shadow: 0 0 16px var(--bg), 0 0 4px var(--bg);
+}
+#genesis .gx-eq::before { content: ""; position: absolute; inset: -70px -110px -70px -90px; z-index: -1; background: radial-gradient(closest-side, color-mix(in oklab, var(--bg) 82%, transparent), transparent); pointer-events: none; }
+#genesis .gx-src { font: 500 11px/1.4 var(--font-mono, ui-monospace, monospace); letter-spacing: .04em; color: var(--signal); margin: 0 0 .9rem; }
+#genesis .gx-title { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: clamp(2rem, 3.1vw, 3.1rem); line-height: 1.04; letter-spacing: -.015em; color: var(--ink); margin: 0 0 1.2rem; }
+#genesis .gx-m { display: grid; gap: .5rem; font-size: clamp(1rem, 1.35vw, 1.4rem); color: var(--ink); transform-origin: 0 0; }
+#genesis .gx-m .katex-display { margin: 0; text-align: left; }
+#genesis .gx-m .katex-display > .katex { text-align: left; }
+#genesis .gx-m .katex { color: var(--ink); }
+#genesis .gx-line { opacity: 0; filter: blur(6px); transform: translateY(10px); clip-path: inset(0 100% 0 0); animation: gx-write 900ms var(--ease-sci, cubic-bezier(.16,1,.3,1)) forwards; }
+#genesis .gx-note { margin: 1rem 0 0; font: 500 11px/1.5 var(--font-mono, ui-monospace, monospace); letter-spacing: .03em; color: var(--ink-3); max-width: 34rem; }
+#genesis .gx-swap { transition: opacity 320ms, filter 320ms, transform 320ms; }
+#genesis .gx-out { opacity: 0 !important; filter: blur(6px); transform: translateY(-8px); }
+#genesis .gx-eq.gx-fly .gx-src, #genesis .gx-eq.gx-fly .gx-title, #genesis .gx-eq.gx-fly .gx-note { opacity: 0; transition: opacity 300ms; }
+#genesis .gx-eq.gx-fly .gx-m { transition: transform 1100ms var(--ease-sci, cubic-bezier(.16,1,.3,1)); }
+@keyframes gx-write { 60% { clip-path: inset(0 0 0 0); } to { opacity: 1; filter: none; transform: none; clip-path: inset(0 0 0 0); } }
+
+/* instrument HUD */
+#genesis .gx-hud { position: absolute; inset: 0; pointer-events: none; font: 400 11px/1.3 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-variant-numeric: tabular-nums; text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg); transition: opacity 500ms; }
+#genesis .gx-hud.gx-off { opacity: 0; }
+#genesis .gx-mk { position: absolute; width: 14px; height: 14px; border: 0 solid var(--rule-strong); }
+#genesis .gx-mk.a { top: 18px; left: 18px; border-width: 1px 0 0 1px; }
+#genesis .gx-mk.b { top: 18px; right: 18px; border-width: 1px 1px 0 0; }
+#genesis .gx-mk.c { bottom: 18px; left: 18px; border-width: 0 0 1px 1px; }
+#genesis .gx-mk.d { bottom: 18px; right: 18px; border-width: 0 1px 1px 0; }
+#genesis .gx-tl { position: absolute; top: 28px; left: 40px; display: grid; gap: 6px; }
+#genesis .gx-tl b { color: var(--ink-2); font-weight: 500; }
+#genesis .gx-tr { position: absolute; top: 28px; right: 40px; display: grid; gap: 6px; text-align: right; text-transform: none; letter-spacing: .04em; }
+#genesis .gx-honest { color: var(--ink-3); opacity: .8; }
+#genesis .gx-bl { position: absolute; bottom: 28px; left: 40px; right: 40px; display: flex; gap: 6px; align-items: center; }
+#genesis .gx-seg { flex: 1; max-width: 72px; height: 2px; background: var(--rule-strong); position: relative; overflow: hidden; }
+#genesis .gx-seg i { position: absolute; inset: 0; background: var(--signal); transform-origin: 0 50%; transform: scaleX(0); }
+#genesis .gx-bl span { margin-left: 10px; white-space: nowrap; }
+#genesis .gx-br { position: absolute; bottom: 28px; right: 40px; text-transform: none; letter-spacing: .04em; }
+#genesis .gx-params { position: absolute; bottom: 52px; left: 40px; text-transform: none; letter-spacing: .03em; }
+#genesis .gx-coord { position: absolute; left: 50%; top: 50%; transform: translate(22px, 18px); white-space: nowrap; color: var(--ink-2); font-size: 12px; transition: opacity 600ms; }
+#genesis .gx-coord small { display: block; color: var(--ink-3); font-size: 10px; margin-top: 4px; }
+#genesis .gx-cross { position: absolute; background: var(--rule-strong); transition: opacity 700ms; }
+#genesis .gx-cross.x { left: 0; right: 0; top: 50%; height: 1px; transform: scaleX(0); animation: gx-dx 900ms var(--ease-sci, ease-out) 120ms forwards; }
+#genesis .gx-cross.y { top: 0; bottom: 0; left: 50%; width: 1px; transform: scaleY(0); animation: gx-dy 900ms var(--ease-sci, ease-out) 220ms forwards; }
+#genesis .gx-off { opacity: 0 !important; }
+@keyframes gx-dx { to { transform: scaleX(1); } }
+@keyframes gx-dy { to { transform: scaleY(1); } }
+
+#genesis .gx-spark { position: absolute; left: 0; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 1px color-mix(in oklab, var(--signal) 60%, transparent), 0 0 18px 4px color-mix(in oklab, var(--signal) 55%, transparent), 0 0 60px 10px color-mix(in oklab, var(--signal) 40%, transparent); opacity: 0; pointer-events: none; will-change: transform; }
+
+#genesis .gx-skip { position: absolute; right: 40px; bottom: 54px; font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); background: transparent; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 8px 12px; cursor: pointer; transition: opacity 400ms; }
+#genesis .gx-skip kbd { font: inherit; color: var(--ink-3); margin-left: 6px; }
+#genesis .gx-skip:focus-visible, .genesis-replay:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* prototype only: a replay pill, outside the page's own layout */
+.genesis-replay { position: fixed; z-index: 2147483646; left: 50%; bottom: 18px; transform: translateX(-50%); font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); background: color-mix(in oklab, var(--surface, #101017) 85%, transparent); border: 1px solid var(--rule-strong); border-radius: 999px; padding: 9px 14px; cursor: pointer; backdrop-filter: blur(10px); }
+
+@media (max-width: 900px) {
+  #genesis .gx-eq { width: auto; right: 24px; top: auto; bottom: 96px; transform: none; }
+  #genesis .gx-bl, #genesis .gx-params { display: none; }
+  #genesis .gx-title { font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { #genesis { display: none; } }
