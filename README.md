@@ -540,8 +540,15 @@ covered. The site's generic `dialog::backdrop` blur is neutralised for `#genesis
 
 **When it plays.** Once per browser session (`sessionStorage["genesis-seen"]`). Never under
 `prefers-reduced-motion: reduce`, never without WebGL2 + `EXT_color_buffer_float`, never without
-`HTMLDialogElement`. `#genesis` or `?genesis` in the URL forces a replay — on the same page too, since
-`genesis.js` reloads on a `hashchange` to `#genesis`. While it plays, a Light · Dark · Doomsday group
+`HTMLDialogElement`. On the three front pages `genesis.js` also mounts a **replay button** in the
+header, next to the theme toggle (`.genesis-magic`: a four-point star in the signal colour, a
+conic ring that turns with a registered `--gm-a` angle, an orbiting spark and a breathing halo;
+all still under reduced motion). A press sends a burst of sparks out of the button and a wave of the
+current `--bg`, edged in the signal, across the page, then reloads with `?genesis`: the film plays in
+whatever theme is on, even if it was already seen this session and even under reduced motion, since
+the reader asked for it (`html.genesis-force`). The `?genesis` is removed from the address once the
+film has started. `#genesis` typed into the address bar does the same. The two `<link>`/`<script>`
+lines carry `?v=5` so a stale cached copy cannot hide the button. While it plays, a Light · Dark · Doomsday group
 next to *Skip* (and the `t` key) switches the theme through the site's own `.theme-toggle`, so the
 stored choice, `theme-color` and the toggle's label stay in step; the film re-reads its palette live. `Esc`, the *Skip*
 button, a wheel or a touch-move ends it with a fast version of the hand-off. A resize of more than

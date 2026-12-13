@@ -16,19 +16,59 @@ const TEX = {"planckLength":"<span class=\"katex-display\"><span class=\"katex\"
 const META = {"eq-class":{"title":["Three-class target (δ = 0.1)","Üç sınıflı hedef (δ = 0.1)","Dreiklassen-Ziel (δ = 0.1)"],"src":"LUP-D-26-02193 · eq:class"},"eq-clip":{"title":["Normalisation to the unit interval","Birim aralığa normalizasyon","Normierung auf das Einheitsintervall"],"src":"LUP-D-26-02193 · eq:xu"},"eq-form-base":{"title":["Governing form — no potential fields","Ana form — potansiyel alan yok","Grundform — ohne Potenzialfelder"],"src":"LUP-D-26-02193 · \\eqFormBase"},"eq-form-a":{"title":["Governing form A — source and saturation","Ana form A — kaynak ve doygunlaşma","Grundform A — Quelle und Sättigung"],"src":"LUP-D-26-02193 · \\eqFormA"},"eq-form-b":{"title":["Governing form B — drift and advection","Ana form B — sürüklenme ve taşınım","Grundform B — Drift und Advektion"],"src":"LUP-D-26-02193 · \\eqFormB"},"eq-inv-residual":{"title":["Inverse step — residual and regressor","Ters adım — artık ve regresör","Inverser Schritt — Residuum und Regressor"],"src":"LUP-D-26-02193 · eq:inverse-residual"},"eq-inv-raw":{"title":["Raw potential field","Ham potansiyel alanı","Rohes Potenzialfeld"],"src":"LUP-D-26-02193 · eq:inverse-raw"},"eq-tikhonov":{"title":["Regularised objective","Düzenlileştirilmiş amaç işlevi","Regularisiertes Zielfunktional"],"src":"LUP-D-26-02193 · eq:tikhonov"},"eq-jacobi":{"title":["Jacobi sweep","Jacobi taraması","Jacobi-Sweep"],"src":"LUP-D-26-02193 · eq:inverse-jacobi"},"eq-forward":{"title":["Linearised forward evaluation","Doğrusallaştırılmış ileri değerlendirme","Linearisierte Vorwärtsauswertung"],"src":"LUP-D-26-02193 · forward evaluation"},"eq-bal-acc":{"title":["Balanced accuracy","Dengeli doğruluk","Balancierte Genauigkeit"],"src":"LUP-D-26-02193 · balanced accuracy, §scoring"},"eq-moran":{"title":["Moran's I","Moran I","Morans I"],"src":"LUP-D-26-02193 · residual Moran's I, §evaluation"},"eq-einstein":{"title":["Einstein field equations","Einstein alan denklemleri","Einstein-Feldgleichungen"],"src":"horizon-quantum-gravity-atlas · einsteinFieldEquations"},"eq-geodesic":{"title":["Geodesic equation","Jeodezik denklemi","Geodätengleichung"],"src":"horizon-quantum-gravity-atlas · geodesicEquation"},"eq-eh-action":{"title":["Einstein–Hilbert action","Einstein–Hilbert etkisi","Einstein–Hilbert-Wirkung"],"src":"horizon-quantum-gravity-atlas · einsteinHilbertAction"},"eq-schwarzschild":{"title":["Schwarzschild radius","Schwarzschild yarıçapı","Schwarzschild-Radius"],"src":"horizon-quantum-gravity-atlas · schwarzschildRadius"},"eq-hawking":{"title":["Hawking temperature","Hawking sıcaklığı","Hawking-Temperatur"],"src":"horizon-quantum-gravity-atlas · bh-hawking-temperature"},"eq-bh-entropy":{"title":["Bekenstein–Hawking entropy","Bekenstein–Hawking entropisi","Bekenstein–Hawking-Entropie"],"src":"horizon-quantum-gravity-atlas · bh-entropy-area-law"},"eq-planck-length":{"title":["Planck length","Planck uzunluğu","Planck-Länge"],"src":"horizon-quantum-gravity-atlas · planckLength"},"eq-ryu-takayanagi":{"title":["Ryu–Takayanagi formula","Ryu–Takayanagi formülü","Ryu–Takayanagi-Formel"],"src":"horizon-quantum-gravity-atlas · bh-ryu-takayanagi"}};
 const done = () => html.classList.add("genesis-done");
 
-/* #genesis on the same page replays the film (a hash change does not reload by itself) */
-addEventListener("hashchange", () => { if (location.hash === "#genesis" && !document.getElementById("genesis")) location.reload(); });
+const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
+const L3 = (en, tr, de) => [en, tr, de][LANG];
+const probe = document.createElement("canvas").getContext("webgl2");
+const capable = !!(probe && probe.getExtension("EXT_color_buffer_float")) && !!window.HTMLDialogElement;
+
+/* ---------------- the magic replay button ----------------
+   Lives in the header next to the theme toggle on the three front pages.
+   A press casts a burst of sparks and a wave of the current ground across
+   the page, then the page reopens with the film in whatever theme is on. */
+function replay(btn) {
+  if (document.getElementById("genesis") || html.classList.contains("genesis-casting")) return;
+  html.classList.add("genesis-casting");
+  try { sessionStorage.removeItem("genesis-seen"); } catch (e) {}
+  const r = btn ? btn.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+  const x = r.left + r.width / 2, y = r.top + r.height / 2, d = 2.1 * Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const warp = document.createElement("div"); warp.className = "genesis-warp";
+  warp.style.cssText = `left:${x}px;top:${y}px;--d:${d}px`;
+  const burst = document.createElement("div"); burst.className = "genesis-burst";
+  burst.innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="left:${x}px;top:${y}px;--a:${(i / 14 * 360 + Math.random() * 18).toFixed(1)}deg;--r:${(46 + Math.random() * 46).toFixed(0)}px;--s:${(.6 + Math.random() * .9).toFixed(2)}"></i>`).join("");
+  document.body.append(warp, burst);
+  if (btn) btn.classList.add("is-casting");
+  requestAnimationFrame(() => requestAnimationFrame(() => warp.classList.add("go")));
+  const url = new URL(location.href); url.hash = ""; url.searchParams.delete("genesis");
+  const q = url.search ? url.search + "&genesis" : "?genesis";
+  setTimeout(() => location.assign(url.pathname + q), still ? 40 : 760);
+}
+function mountMagic() {
+  const host = document.querySelector(".nav-actions");
+  if (!host || !capable || host.querySelector(".genesis-magic")) return;
+  const label = L3("Replay the opening film", "Açılış filmini yeniden oynat", "Eröffnungsfilm erneut abspielen");
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "icon-btn genesis-magic"; b.setAttribute("aria-label", label); b.title = label;
+  b.innerHTML = `<span class="gm-halo" aria-hidden="true"></span><span class="gm-ring" aria-hidden="true"></span><i class="gm-orbit" aria-hidden="true"><b></b></i>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path class="gm-star" d="M12 3l1.85 5.65L19.5 10.5l-5.65 1.85L12 18l-1.85-5.65L4.5 10.5l5.65-1.85z"/><path class="gm-mini" d="M18.6 15.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/><path class="gm-mini b" d="M5.4 15.6l.45 1.3 1.3.45-1.3.45-.45 1.3-.45-1.3-1.3-.45 1.3-.45z"/></svg>`;
+  b.addEventListener("click", () => replay(b));
+  host.insertBefore(b, host.querySelector(".theme-toggle"));
+}
+mountMagic();
+/* #genesis typed into the address bar on the same page casts the same spell */
+addEventListener("hashchange", () => { if (location.hash === "#genesis") replay(document.querySelector(".genesis-magic")); });
+
 let seen = false;
 try { seen = sessionStorage.getItem("genesis-seen") === "1"; } catch (e) {}
 const force = PROTO || /[?&#]genesis\b/.test(location.href);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-if ((seen && !force) || reduced || !window.HTMLDialogElement) { done(); return; }
+/* autoplay respects reduced motion; a replay the reader asked for does not need to */
+if ((seen && !force) || (reduced && !force) || !capable) { done(); return; }
+if (force) {
+  html.classList.add("genesis-force");
+  try { const u = new URL(location.href); u.searchParams.delete("genesis"); if (u.hash === "#genesis") u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+}
 
-const probe = document.createElement("canvas").getContext("webgl2");
-if (!probe || !probe.getExtension("EXT_color_buffer_float")) { done(); return; }
-
-const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
-const L3 = (en, tr, de) => [en, tr, de][LANG];
 const qs = new URLSearchParams(location.search);
 const AT = parseFloat(qs.get("gxat"));
 

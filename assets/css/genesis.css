@@ -116,4 +116,70 @@ html.genesis-on { overflow: hidden; }
   #genesis .gx-bl, #genesis .gx-params { display: none; }
   #genesis .gx-title { font-size: 1.7rem; }
 }
-@media (prefers-reduced-motion: reduce) { #genesis { display: none; } }
+/* autoplay never runs under reduced motion (the script decides); a replay the
+   reader asked for (html.genesis-force) is allowed to play */
+@media (prefers-reduced-motion: reduce) { html:not(.genesis-force) #genesis { display: none; } }
+
+/* ---------- the magic replay button (header, front pages only) ---------- */
+@property --gm-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.genesis-magic {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border-radius: 999px;
+  color: var(--signal);
+  border: 1px solid color-mix(in oklab, var(--signal) 35%, transparent);
+  background: color-mix(in oklab, var(--signal) 9%, transparent);
+  cursor: pointer;
+  transition: transform var(--dur-2, 240ms) var(--ease-meas, ease), background var(--dur-2, 240ms) var(--ease-meas, ease);
+}
+.genesis-magic svg { width: 19px; height: 19px; overflow: visible; fill: currentColor; position: relative; z-index: 2; }
+.genesis-magic .gm-star { transform-origin: 12px 10.5px; transition: transform 700ms var(--ease-sci, cubic-bezier(.16,1,.3,1)); filter: drop-shadow(0 0 3px color-mix(in oklab, var(--signal) 70%, transparent)); }
+.genesis-magic .gm-mini { transform-box: fill-box; transform-origin: center; animation: gm-twinkle 1.9s ease-in-out infinite; }
+.genesis-magic .gm-mini.b { animation-delay: .95s; }
+.genesis-magic .gm-ring {
+  position: absolute; inset: -2px; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 1;
+  background: conic-gradient(from var(--gm-a), transparent 0deg 200deg, color-mix(in oklab, var(--signal) 35%, transparent) 255deg, var(--signal) 320deg, #fff 336deg, transparent 352deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  animation: gm-spin 2.6s linear infinite;
+}
+.genesis-magic .gm-halo {
+  position: absolute; inset: -9px; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in oklab, var(--signal) 45%, transparent), transparent 68%);
+  opacity: .35; animation: gm-breathe 3.2s ease-in-out infinite;
+}
+.genesis-magic .gm-orbit { position: absolute; inset: -6px; border-radius: 50%; pointer-events: none; animation: gm-orbit 4.2s linear infinite; z-index: 3; }
+.genesis-magic .gm-orbit b { position: absolute; top: 0; left: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 6px 2px color-mix(in oklab, var(--signal) 65%, transparent); }
+.genesis-magic:hover, .genesis-magic:focus-visible { transform: translateY(-1px); background: color-mix(in oklab, var(--signal) 16%, transparent); }
+.genesis-magic:hover .gm-star, .genesis-magic:focus-visible .gm-star { transform: rotate(45deg) scale(1.14); }
+.genesis-magic:hover .gm-halo { opacity: 1; animation-duration: 1.4s; }
+.genesis-magic:hover .gm-ring { animation-duration: 1.1s; }
+.genesis-magic:hover .gm-orbit { animation-duration: 1.6s; }
+.genesis-magic:active { transform: scale(.94); }
+.genesis-magic.is-casting .gm-star { transform: rotate(225deg) scale(1.7); }
+.genesis-magic.is-casting .gm-halo { opacity: 1; transform: scale(1.8); transition: transform 600ms; }
+@keyframes gm-spin { to { --gm-a: 360deg; } }
+@keyframes gm-orbit { to { transform: rotate(360deg); } }
+@keyframes gm-twinkle { 0%, 100% { opacity: .25; transform: scale(.55); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes gm-breathe { 0%, 100% { opacity: .25; transform: scale(.9); } 50% { opacity: .6; transform: scale(1.08); } }
+
+/* the cast: sparks fly from the button while the ground sweeps the page */
+.genesis-warp {
+  position: fixed; z-index: 2147483646; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border-radius: 50%; pointer-events: none; transform: scale(0);
+  background: radial-gradient(circle closest-side, var(--bg) 0 93%, color-mix(in oklab, var(--signal) 80%, #fff) 96.5%, transparent 100%);
+  transition: transform 740ms cubic-bezier(.7, 0, .2, 1);
+}
+.genesis-warp.go { transform: scale(1); }
+.genesis-burst i {
+  position: fixed; z-index: 2147483647; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; pointer-events: none;
+  background: var(--signal); box-shadow: 0 0 10px 2px color-mix(in oklab, var(--signal) 70%, transparent);
+  animation: gm-burst 700ms cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes gm-burst { from { transform: rotate(var(--a)) translateX(0) scale(var(--s)); opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--r)) scale(.1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .genesis-magic .gm-ring, .genesis-magic .gm-orbit, .genesis-magic .gm-mini, .genesis-magic .gm-halo { animation: none; }
+  .genesis-warp { transition: none; } .genesis-burst { display: none; }
+}
+@media print { .genesis-magic { display: none; } }
