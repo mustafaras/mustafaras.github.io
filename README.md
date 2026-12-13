@@ -512,13 +512,13 @@ rounds below were measured on the previous palette and are kept as history.
 | `--ink` | `#eef2ec` | 12.63:1 |
 | `--ink-2` | `#cfd9cc` | 9.84:1 |
 | `--ink-3` | `#909c90` | 5.00:1 |
-| `--signal` | `#b9d895` (lifted Calke) | 9.07:1 |
-| `--on-signal` on `--signal` | `#0b1f16` | 10.90:1 |
+| `--signal` | `#ff9d4f` (orange, as in light and dark) | 6.94:1 |
+| `--on-signal` on `--signal` | `#0b1f16` | 8.34:1 |
 | Calke `#71826a` | hairlines, plate edges only | 3.48:1 — never used for text |
 
-Calke itself measures 4.18:1 on the mid-field, below AA for text, which is why state is carried by
-its lifted variant. That signal sits 0.299 of relative luminance above `--ink-3` and 0.261 below
-`--ink`: outside the ink ramp, so it still marks state (the old copper sat 0.284 away). Every
+Calke itself measures 4.18:1 on the mid-field, below AA for text, so it never carries text or state.
+State keeps the orange the other two themes use: `#ff9d4f`, the complement of the green ground. It is
+outside the grey-green ink ramp by hue and sits 0.142 of relative luminance above `--ink-3`. Every
 `theme-color` map (`THEME_BOOT` in all 61 pages, `app.js`, `build_math.js`, `build_pages.js`) now
 reads `forge: "#0b1f16"`. The opening film reads these tokens live and needs no change.
 
@@ -540,7 +540,10 @@ covered. The site's generic `dialog::backdrop` blur is neutralised for `#genesis
 
 **When it plays.** Once per browser session (`sessionStorage["genesis-seen"]`). Never under
 `prefers-reduced-motion: reduce`, never without WebGL2 + `EXT_color_buffer_float`, never without
-`HTMLDialogElement`. `#genesis` or `?genesis` in the URL forces a replay. `Esc`, the *Skip*
+`HTMLDialogElement`. `#genesis` or `?genesis` in the URL forces a replay — on the same page too, since
+`genesis.js` reloads on a `hashchange` to `#genesis`. While it plays, a Light · Dark · Doomsday group
+next to *Skip* (and the `t` key) switches the theme through the site's own `.theme-toggle`, so the
+stored choice, `theme-color` and the toggle's label stay in step; the film re-reads its palette live. `Esc`, the *Skip*
 button, a wheel or a touch-move ends it with a fast version of the hand-off. A resize of more than
 40 px also ends it.
 
@@ -575,8 +578,8 @@ heading. Then the dialog is closed, removed, and the WebGL context is released.
 
 **Themes and languages.** The palette is read from the site's own tokens (`--bg`, `--ink`,
 `--ink-3`, `--signal`, `--cyan`, `--copper`, `--rule-strong`) and re-read whenever `data-theme`
-changes, so dark, light (ink on paper, no bloom) and forge (Calke Green on Doom stone)
-all render from the same code. Titles come from `formulas.js` in the page's language; notes, HUD
+changes, so dark, light (ink on paper, no bloom) and forge (orange on Doom stone)
+all render from the same code; every theme keeps the orange signal on its own ground. Titles come from `formulas.js` in the page's language; notes, HUD
 and controls are written in English, Turkish and German.
 
 **Editing.** Change `tools/genesis.src.js`, then `node tools/build_genesis.js`. `--proto` builds a
@@ -1275,14 +1278,15 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 
 - **Type**: Instrument Serif for display, Instrument Sans for text, JetBrains Mono for data.
 - **Colour**: one **signal** hue per theme, used only on state — burnt orange `#b8430f` on warm
-  paper `#f6f4ef` (4.97:1), ember `#ff6b35` on near-black `#07070a` (7.10:1), and lifted Calke Green
-  `#b9d895` against the forge ground (9.07:1 at its worst stop). The signal is deliberately *outside* the ink ramp: the third
+  paper `#f6f4ef` (4.97:1), ember `#ff6b35` on near-black `#07070a` (7.10:1), and orange `#ff9d4f`
+  against the forge ground (6.94:1 at its worst stop). The signal is deliberately *outside* the ink ramp: the third
   theme used to carry its accent as mint `#cce1d6`, which sat 0.0877 of OKLab lightness from its own
   `--ink-3` and could not mark anything — see [The signal hue](#the-signal-hue-the-fix-for-the-palette-has-no-colour).
   Forge is **Doomsday green** (see [Forge: Doomsday green](#forge-doomsday-green)): weathered Doom
   stone for the ground, the "Avengers: Doomsday" teaser's Calke Green `#71826a` for hairlines and plate
-  edges, its lifted variant `#b9d895` for state, a Doom glow `#a6d67c` in the ember slot, emerald mint
-  `#7fc9a2` in the cyan slot and steel `#b3bfd0` in the violet slot.
+  edges, the family's orange `#ff9d4f` for state (copper `#ff8a3d` on the hero ribbon), a Doom glow
+  `#a6d67c` in the ember slot, emerald mint `#7fc9a2` in the cyan slot and steel `#b3bfd0` in the
+  violet slot.
   The field is a four-stop gradient (`#12301f → #0b1f16 → #08170f → #050e09`), so no two viewports
   of a page share a ground, and the plates sit *darker* than the field (`#07160f`) so cards read as
   engraved rather than lifted.
@@ -1317,8 +1321,8 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
 - **Themes**: three cycles — light (warm paper), dark (near-black) and forge, Doomsday green: a Doom
-  stone field (`#0b1f16` mid, `#12301f` → `#050e09` gradient) with Calke Green hairlines, a lifted
-  Calke signal and engraved plates cut *below* the field. No text token measures below 5.00:1
+  stone field (`#0b1f16` mid, `#12301f` → `#050e09` gradient) with Calke Green hairlines, the
+  orange signal every theme shares, and engraved plates cut *below* the field. No text token measures below 5.00:1
   against any stop of the gradient or `--surface`. Stored in `localStorage` under
   `mrs-theme`; a tiny inline `<head>` script applies it before paint so there is no flash.
 - **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler

@@ -16,6 +16,8 @@ const TEX = {"planckLength":"<span class=\"katex-display\"><span class=\"katex\"
 const META = {"eq-class":{"title":["Three-class target (δ = 0.1)","Üç sınıflı hedef (δ = 0.1)","Dreiklassen-Ziel (δ = 0.1)"],"src":"LUP-D-26-02193 · eq:class"},"eq-clip":{"title":["Normalisation to the unit interval","Birim aralığa normalizasyon","Normierung auf das Einheitsintervall"],"src":"LUP-D-26-02193 · eq:xu"},"eq-form-base":{"title":["Governing form — no potential fields","Ana form — potansiyel alan yok","Grundform — ohne Potenzialfelder"],"src":"LUP-D-26-02193 · \\eqFormBase"},"eq-form-a":{"title":["Governing form A — source and saturation","Ana form A — kaynak ve doygunlaşma","Grundform A — Quelle und Sättigung"],"src":"LUP-D-26-02193 · \\eqFormA"},"eq-form-b":{"title":["Governing form B — drift and advection","Ana form B — sürüklenme ve taşınım","Grundform B — Drift und Advektion"],"src":"LUP-D-26-02193 · \\eqFormB"},"eq-inv-residual":{"title":["Inverse step — residual and regressor","Ters adım — artık ve regresör","Inverser Schritt — Residuum und Regressor"],"src":"LUP-D-26-02193 · eq:inverse-residual"},"eq-inv-raw":{"title":["Raw potential field","Ham potansiyel alanı","Rohes Potenzialfeld"],"src":"LUP-D-26-02193 · eq:inverse-raw"},"eq-tikhonov":{"title":["Regularised objective","Düzenlileştirilmiş amaç işlevi","Regularisiertes Zielfunktional"],"src":"LUP-D-26-02193 · eq:tikhonov"},"eq-jacobi":{"title":["Jacobi sweep","Jacobi taraması","Jacobi-Sweep"],"src":"LUP-D-26-02193 · eq:inverse-jacobi"},"eq-forward":{"title":["Linearised forward evaluation","Doğrusallaştırılmış ileri değerlendirme","Linearisierte Vorwärtsauswertung"],"src":"LUP-D-26-02193 · forward evaluation"},"eq-bal-acc":{"title":["Balanced accuracy","Dengeli doğruluk","Balancierte Genauigkeit"],"src":"LUP-D-26-02193 · balanced accuracy, §scoring"},"eq-moran":{"title":["Moran's I","Moran I","Morans I"],"src":"LUP-D-26-02193 · residual Moran's I, §evaluation"},"eq-einstein":{"title":["Einstein field equations","Einstein alan denklemleri","Einstein-Feldgleichungen"],"src":"horizon-quantum-gravity-atlas · einsteinFieldEquations"},"eq-geodesic":{"title":["Geodesic equation","Jeodezik denklemi","Geodätengleichung"],"src":"horizon-quantum-gravity-atlas · geodesicEquation"},"eq-eh-action":{"title":["Einstein–Hilbert action","Einstein–Hilbert etkisi","Einstein–Hilbert-Wirkung"],"src":"horizon-quantum-gravity-atlas · einsteinHilbertAction"},"eq-schwarzschild":{"title":["Schwarzschild radius","Schwarzschild yarıçapı","Schwarzschild-Radius"],"src":"horizon-quantum-gravity-atlas · schwarzschildRadius"},"eq-hawking":{"title":["Hawking temperature","Hawking sıcaklığı","Hawking-Temperatur"],"src":"horizon-quantum-gravity-atlas · bh-hawking-temperature"},"eq-bh-entropy":{"title":["Bekenstein–Hawking entropy","Bekenstein–Hawking entropisi","Bekenstein–Hawking-Entropie"],"src":"horizon-quantum-gravity-atlas · bh-entropy-area-law"},"eq-planck-length":{"title":["Planck length","Planck uzunluğu","Planck-Länge"],"src":"horizon-quantum-gravity-atlas · planckLength"},"eq-ryu-takayanagi":{"title":["Ryu–Takayanagi formula","Ryu–Takayanagi formülü","Ryu–Takayanagi-Formel"],"src":"horizon-quantum-gravity-atlas · bh-ryu-takayanagi"}};
 const done = () => html.classList.add("genesis-done");
 
+/* #genesis on the same page replays the film (a hash change does not reload by itself) */
+addEventListener("hashchange", () => { if (location.hash === "#genesis" && !document.getElementById("genesis")) location.reload(); });
 let seen = false;
 try { seen = sessionStorage.getItem("genesis-seen") === "1"; } catch (e) {}
 const force = PROTO || /[?&#]genesis\b/.test(location.href);
@@ -90,7 +92,10 @@ dlg.innerHTML = `
 <div class="gx-eq" aria-live="off"></div>
 <canvas class="gx-top"></canvas>
 <div class="gx-spark"></div>
-<button class="gx-skip" type="button">${L3("Skip intro", "Girişi geç", "Intro überspringen")}<kbd>esc</kbd></button>`;
+<div class="gx-ctl">
+  <div class="gx-theme" role="group" aria-label="${L3("Theme", "Tema", "Farbschema")}">${["light", "dark", "forge"].map(k => `<button type="button" data-t="${k}">${{ light: L3("Light", "Açık", "Hell"), dark: L3("Dark", "Koyu", "Dunkel"), forge: L3("Doomsday", "Doomsday", "Doomsday") }[k]}</button>`).join("")}</div>
+  <button class="gx-skip" type="button">${L3("Skip intro", "Girişi geç", "Intro überspringen")}<kbd>esc</kbd></button>
+</div>`;
 const $ = s => dlg.querySelector(s);
 const stage = $(".gx-stage"), cv = $(".gx-gl"), fx = $(".gx-fx"), top = $(".gx-top"), hud = $(".gx-hud"), eqbox = $(".gx-eq"), spark = $(".gx-spark"), skipBtn = $(".gx-skip");
 
@@ -114,6 +119,24 @@ readPalette();
 new MutationObserver(readPalette).observe(html, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
 const n3 = c => c.map(v => v / 255);
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+/* ---------------- theme: switchable while the film plays ---------------- */
+const THEMES = ["light", "dark", "forge"];
+function setTheme(th) {
+  const btn = document.querySelector(".theme-toggle");
+  for (let i = 0; i < 3 && btn && html.getAttribute("data-theme") !== th; i++) btn.click();
+  if (html.getAttribute("data-theme") !== th) {   /* fallback, same effect as the site's applyTheme */
+    html.setAttribute("data-theme", th);
+    try { localStorage.setItem("mrs-theme", th); } catch (e) {}
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", { light: "#f6f4ef", dark: "#07070a", forge: "#0b1f16" }[th]);
+  }
+}
+function markTheme() { const cur = html.getAttribute("data-theme") || "dark"; dlg.querySelectorAll(".gx-theme [data-t]").forEach(b => { b.classList.toggle("cur", b.dataset.t === cur); b.setAttribute("aria-pressed", String(b.dataset.t === cur)); }); }
+dlg.querySelectorAll(".gx-theme [data-t]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); setTheme(b.dataset.t); }));
+dlg.addEventListener("keydown", e => { if ((e.key === "t" || e.key === "T") && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); const cur = html.getAttribute("data-theme") || "dark"; setTheme(THEMES[(THEMES.indexOf(cur) + 1) % 3]); } });
+new MutationObserver(markTheme).observe(html, { attributes: true, attributeFilter: ["data-theme"] });
+markTheme();
 
 /* ---------------- open ---------------- */
 document.body.appendChild(dlg);
@@ -1085,7 +1108,7 @@ function hudFrame(t) {
   $(".gx-coord").classList.toggle("gx-off", !showC);
   dlg.querySelectorAll(".gx-cross").forEach(c => c.classList.toggle("gx-off", t > 1.4 && !showC));
   hud.classList.toggle("gx-off", t > T.c0 + .1);
-  skipBtn.classList.toggle("gx-off", t > T.c0 + .1);
+    $(".gx-ctl").classList.toggle("gx-off", t > T.c0 + .1);
   if (t < T.fly) showScene(i);
 }
 
@@ -1170,7 +1193,7 @@ function frame(now) {
     if (flipFrame(t) >= 1 && t >= T.end) return finish();
   } else {
     startFlip(t, 1.9);
-    spark.style.opacity = "0"; hud.classList.add("gx-off"); skipBtn.classList.add("gx-off");
+    spark.style.opacity = "0"; hud.classList.add("gx-off"); $(".gx-ctl").classList.add("gx-off");
     if (flipFrame(t) >= 1) return finish();
   }
   raf = requestAnimationFrame(frame);

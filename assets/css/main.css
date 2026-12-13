@@ -2547,11 +2547,12 @@ main#main { counter-reset: register; }
 /* forge — Doomsday. The field is weathered Doom stone (#0b1f16, lit to #12301f
    at the crown, falling to #050e09); the accents are the Calke Green of the
    "Avengers: Doomsday" teaser (#71826a, hairlines and plate edges only, since it
-   measures 4.18:1 on the field) and its lifted variant #b9d895 for state.
+   measures 4.18:1 on the field). State keeps the family's orange, as in light
+   and dark: #ff9d4f, the complement of the green ground.
    Measured against the four gradient stops and --surface (worst case first):
-   --ink 12.63, --ink-2 9.84, --ink-3 5.00, --signal 9.07; --on-signal on
-   --signal 10.90. The signal sits 0.299 luminance above --ink-3 and 0.261 below
-   --ink, so it is outside the ink ramp and can mark state.
+   --ink 12.63, --ink-2 9.84, --ink-3 5.00, --signal 6.94; --on-signal on
+   --signal 8.34. The signal is orange against a grey-green ink ramp and sits
+   0.142 luminance above --ink-3, so it cannot be read as ink.
    slots: ember = Doom glow, cyan = emerald mint, violet = steel */
 [data-theme="forge"] {
   --bg: #0b1f16;
@@ -2562,13 +2563,13 @@ main#main { counter-reset: register; }
   --ink-2: #cfd9cc;
   --ink-3: #909c90;
   --rule: rgba(113, 130, 106, 0.34);
-  --rule-strong: rgba(185, 216, 149, 0.55);
+  --rule-strong: rgba(255, 157, 79, 0.5);
   --ember: #a6d67c;
   --cyan: #7fc9a2;
   --violet: #b3bfd0;
-  --signal: #b9d895;
+  --signal: #ff9d4f;
   --on-signal: #0b1f16;
-  --accent-soft: rgba(185, 216, 149, 0.14);
+  --accent-soft: rgba(255, 157, 79, 0.15);
   --shadow: 0 30px 80px -40px rgba(1, 6, 3, 0.94);
 }
 
@@ -2596,13 +2597,13 @@ main#main { counter-reset: register; }
 }
 
 /* plates are cut into the ground: darker than the field, lit by a Calke Green
-   hairline and a lifted-Calke hairline along the top edge */
+   hairline and an orange hairline along the top edge */
 [data-theme="forge"] .card,
 [data-theme="forge"] .contact,
 [data-theme="forge"] .identity {
   box-shadow:
     inset 0 0 0 1px rgba(113, 130, 106, 0.26),
-    inset 0 1px 0 rgba(185, 216, 149, 0.24);
+    inset 0 1px 0 rgba(255, 157, 79, 0.26);
 }
 
 /* ---------- P5: mobile chapter index ----------
@@ -4340,7 +4341,7 @@ body.grid-fading::after {
     --ink-2: #e2eadf;
     --ink-3: #c2ccbf;
     --rule: rgba(185, 216, 149, 0.5);
-    --rule-strong: rgba(185, 216, 149, 0.85);
+    --rule-strong: rgba(255, 157, 79, 0.85);
   }
 
   .card,
@@ -4897,7 +4898,7 @@ body.grid-fading::after {
   background-position: 0 0;
   box-shadow:
     inset 0 0 0 1px rgba(113, 130, 106, 0.22),
-    inset 0 1px 0 rgba(185, 216, 149, 0.24);
+    inset 0 1px 0 rgba(255, 157, 79, 0.26);
 }
 
 /* ---------- print: equations on paper ---------- */
