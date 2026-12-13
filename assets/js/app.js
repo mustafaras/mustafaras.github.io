@@ -1026,7 +1026,7 @@
   const THEME_KEY = "mrs-theme";
   const THEMES = ["light", "dark", "forge"];
   const THEME_NEXT = { light: "dark", dark: "forge", forge: "light" };
-  const THEME_META = { light: "#f6f4ef", dark: "#07070a", forge: "#0a3b29" };
+  const THEME_META = { light: "#f6f4ef", dark: "#07070a", forge: "#0b1f16" };
   const THEME_LABEL = { light: "themeToDark", dark: "themeToForge", forge: "themeToLight" };
 
   function inst(key, fallback) {

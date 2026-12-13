@@ -499,6 +499,29 @@ Add <link rel="stylesheet" href="…assets/vendor/katex/katex.min.css"> before m
 
 Exit status 1, nothing written. That is the regression this guard exists for.
 
+### Forge: Doomsday green
+
+The third theme was re-cut from a mint emerald field with copper accents to the green of
+*Avengers: Doomsday*. Marvel publishes no brand values, so the two public references are used
+together: the weathered dark-green stone of the film's logo for the **ground**, and the Russo
+brothers' teaser swatch, Calke Green 34 `#71826a`, for the **accents**. The figures in the older
+rounds below were measured on the previous palette and are kept as history.
+
+| token | value | worst case (4 gradient stops + `--surface`) |
+| --- | --- | --- |
+| `--ink` | `#eef2ec` | 12.63:1 |
+| `--ink-2` | `#cfd9cc` | 9.84:1 |
+| `--ink-3` | `#909c90` | 5.00:1 |
+| `--signal` | `#b9d895` (lifted Calke) | 9.07:1 |
+| `--on-signal` on `--signal` | `#0b1f16` | 10.90:1 |
+| Calke `#71826a` | hairlines, plate edges only | 3.48:1 — never used for text |
+
+Calke itself measures 4.18:1 on the mid-field, below AA for text, which is why state is carried by
+its lifted variant. That signal sits 0.299 of relative luminance above `--ink-3` and 0.261 below
+`--ink`: outside the ink ramp, so it still marks state (the old copper sat 0.284 away). Every
+`theme-color` map (`THEME_BOOT` in all 61 pages, `app.js`, `build_math.js`, `build_pages.js`) now
+reads `forge: "#0b1f16"`. The opening film reads these tokens live and needs no change.
+
 ## Opening film
 
 The three front pages (`/`, `/tr/`, `/de/`) open with a short film, *Genesis*, that runs
@@ -552,7 +575,7 @@ heading. Then the dialog is closed, removed, and the WebGL context is released.
 
 **Themes and languages.** The palette is read from the site's own tokens (`--bg`, `--ink`,
 `--ink-3`, `--signal`, `--cyan`, `--copper`, `--rule-strong`) and re-read whenever `data-theme`
-changes, so dark, light (ink on paper, no bloom) and forge (copper and mint on the green field)
+changes, so dark, light (ink on paper, no bloom) and forge (Calke Green on Doom stone)
 all render from the same code. Titles come from `formulas.js` in the page's language; notes, HUD
 and controls are written in English, Turkish and German.
 
@@ -809,7 +832,7 @@ on the page, but the page must still answer for it.
 Every page shipped `<meta name="theme-color" content="#07070a">`, so a reader in the light theme got
 a black browser bar above a cream page. The meta is now written by the inline `THEME_BOOT` script —
 the one that already restores the saved theme before first paint — from a small
-`{light: "#f6f4ef", dark: "#07070a", forge: "#0a3b29"}` map, and again by `applyTheme()` on every
+`{light: "#f6f4ef", dark: "#07070a", forge: "#0b1f16"}` map, and again by `applyTheme()` on every
 toggle. Both maps must stay in sync with the `--bg` values in `:root`.
 
 Verified by blocking **all** of `assets/js/**` so only the inline boot could run: 27 of 27
@@ -1252,18 +1275,16 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 
 - **Type**: Instrument Serif for display, Instrument Sans for text, JetBrains Mono for data.
 - **Colour**: one **signal** hue per theme, used only on state — burnt orange `#b8430f` on warm
-  paper `#f6f4ef` (4.97:1), ember `#ff6b35` on near-black `#07070a` (7.10:1), and copper `#e08a42`
-  against the forge ground (4.72:1). The signal is deliberately *outside* the ink ramp: the third
+  paper `#f6f4ef` (4.97:1), ember `#ff6b35` on near-black `#07070a` (7.10:1), and lifted Calke Green
+  `#b9d895` against the forge ground (9.07:1 at its worst stop). The signal is deliberately *outside* the ink ramp: the third
   theme used to carry its accent as mint `#cce1d6`, which sat 0.0877 of OKLab lightness from its own
   `--ink-3` and could not mark anything — see [The signal hue](#the-signal-hue-the-fix-for-the-palette-has-no-colour).
-  In forge the rest of the palette is held at its exact values: magenta `#e749da`, gold `#e8b71f`,
-  lavender `#b6a3ef`, rose `#cf5e8d`, and mint `#cce1d6` demoted to the cyan slot where it is
-  decoration and not state. The green is the ground: mint's own hue (OKLCH 163) taken deep becomes
-  the field, so the page is green edge to edge. Gold is the spark and takes every affordance that
-  needs to shout; lavender is the third slot on plates; magenta and rose appear only where no ratio
-  applies (auroras, hairline rules, selection).
-  The field is a four-stop gradient (`#0d4a34 → #0a3b29 → #07291c → #04170e`), so no two viewports
-  of a page share a ground, and the plates sit *darker* than the field (`#062619`) so cards read as
+  Forge is **Doomsday green** (see [Forge: Doomsday green](#forge-doomsday-green)): weathered Doom
+  stone for the ground, the "Avengers: Doomsday" teaser's Calke Green `#71826a` for hairlines and plate
+  edges, its lifted variant `#b9d895` for state, a Doom glow `#a6d67c` in the ember slot, emerald mint
+  `#7fc9a2` in the cyan slot and steel `#b3bfd0` in the violet slot.
+  The field is a four-stop gradient (`#12301f → #0b1f16 → #08170f → #050e09`), so no two viewports
+  of a page share a ground, and the plates sit *darker* than the field (`#07160f`) so cards read as
   engraved rather than lifted.
 - **Motion**: one timing scale for the whole sheet — `--dur-1..4` and `--ease-sci`/`--ease-meas`,
   with entrance/state/feedback mapped to fixed pairs (see [The motion scale](#the-motion-scale)).
@@ -1295,11 +1316,10 @@ purchased domain — for example `mrsts.dev`, `mrsts.io` or `mrsts.me`.
 - **Artwork**: every project card draws a deterministic SVG pattern from a hash of its `id` —
   no image files, and a project's art never changes between visits.
 - **Keyboard**: `⌘K` / `Ctrl+K` or `/` opens the command palette; `Esc` closes the drawer.
-- **Themes**: three cycles — light (warm paper), dark (near-black) and forge, a mint emerald field
-  (`#0a3b29` mid, `#0d4a34` → `#04170e` gradient) with copper instrument accents, gold sparks,
-  lavender in the third slot, and engraved plates cut *below* the field. It is the high-contrast
-  member of the set: no text token measures below 6.6:1 against any stop of the gradient, against
-  dark's 9.60 / 7.10 / 5.37 and light's 4.83 for `--ink-3`. Stored in `localStorage` under
+- **Themes**: three cycles — light (warm paper), dark (near-black) and forge, Doomsday green: a Doom
+  stone field (`#0b1f16` mid, `#12301f` → `#050e09` gradient) with Calke Green hairlines, a lifted
+  Calke signal and engraved plates cut *below* the field. No text token measures below 5.00:1
+  against any stop of the gradient or `--surface`. Stored in `localStorage` under
   `mrs-theme`; a tiny inline `<head>` script applies it before paint so there is no flash.
 - **Measurement layer**: each section carries a mono register stamp (`id · date · unit`), a ruler
   strip of hairlines and a faint spectrum rule under the heading — gradients and pseudo-elements
