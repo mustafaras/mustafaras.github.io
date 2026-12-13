@@ -16,19 +16,59 @@ const TEX = __TEX__;
 const META = __META__;
 const done = () => html.classList.add("genesis-done");
 
-/* #genesis on the same page replays the film (a hash change does not reload by itself) */
-addEventListener("hashchange", () => { if (location.hash === "#genesis" && !document.getElementById("genesis")) location.reload(); });
+const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
+const L3 = (en, tr, de) => [en, tr, de][LANG];
+const probe = document.createElement("canvas").getContext("webgl2");
+const capable = !!(probe && probe.getExtension("EXT_color_buffer_float")) && !!window.HTMLDialogElement;
+
+/* ---------------- the magic replay button ----------------
+   Lives in the header next to the theme toggle on the three front pages.
+   A press casts a burst of sparks and a wave of the current ground across
+   the page, then the page reopens with the film in whatever theme is on. */
+function replay(btn) {
+  if (document.getElementById("genesis") || html.classList.contains("genesis-casting")) return;
+  html.classList.add("genesis-casting");
+  try { sessionStorage.removeItem("genesis-seen"); } catch (e) {}
+  const r = btn ? btn.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+  const x = r.left + r.width / 2, y = r.top + r.height / 2, d = 2.1 * Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const warp = document.createElement("div"); warp.className = "genesis-warp";
+  warp.style.cssText = `left:${x}px;top:${y}px;--d:${d}px`;
+  const burst = document.createElement("div"); burst.className = "genesis-burst";
+  burst.innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="left:${x}px;top:${y}px;--a:${(i / 14 * 360 + Math.random() * 18).toFixed(1)}deg;--r:${(46 + Math.random() * 46).toFixed(0)}px;--s:${(.6 + Math.random() * .9).toFixed(2)}"></i>`).join("");
+  document.body.append(warp, burst);
+  if (btn) btn.classList.add("is-casting");
+  requestAnimationFrame(() => requestAnimationFrame(() => warp.classList.add("go")));
+  const url = new URL(location.href); url.hash = ""; url.searchParams.delete("genesis");
+  const q = url.search ? url.search + "&genesis" : "?genesis";
+  setTimeout(() => location.assign(url.pathname + q), still ? 40 : 760);
+}
+function mountMagic() {
+  const host = document.querySelector(".nav-actions");
+  if (!host || !capable || host.querySelector(".genesis-magic")) return;
+  const label = L3("Replay the opening film", "Açılış filmini yeniden oynat", "Eröffnungsfilm erneut abspielen");
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "icon-btn genesis-magic"; b.setAttribute("aria-label", label); b.title = label;
+  b.innerHTML = `<span class="gm-halo" aria-hidden="true"></span><span class="gm-ring" aria-hidden="true"></span><i class="gm-orbit" aria-hidden="true"><b></b></i>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path class="gm-star" d="M12 3l1.85 5.65L19.5 10.5l-5.65 1.85L12 18l-1.85-5.65L4.5 10.5l5.65-1.85z"/><path class="gm-mini" d="M18.6 15.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/><path class="gm-mini b" d="M5.4 15.6l.45 1.3 1.3.45-1.3.45-.45 1.3-.45-1.3-1.3-.45 1.3-.45z"/></svg>`;
+  b.addEventListener("click", () => replay(b));
+  host.insertBefore(b, host.querySelector(".theme-toggle"));
+}
+mountMagic();
+/* #genesis typed into the address bar on the same page casts the same spell */
+addEventListener("hashchange", () => { if (location.hash === "#genesis") replay(document.querySelector(".genesis-magic")); });
+
 let seen = false;
 try { seen = sessionStorage.getItem("genesis-seen") === "1"; } catch (e) {}
 const force = PROTO || /[?&#]genesis\b/.test(location.href);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-if ((seen && !force) || reduced || !window.HTMLDialogElement) { done(); return; }
+/* autoplay respects reduced motion; a replay the reader asked for does not need to */
+if ((seen && !force) || (reduced && !force) || !capable) { done(); return; }
+if (force) {
+  html.classList.add("genesis-force");
+  try { const u = new URL(location.href); u.searchParams.delete("genesis"); if (u.hash === "#genesis") u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+}
 
-const probe = document.createElement("canvas").getContext("webgl2");
-if (!probe || !probe.getExtension("EXT_color_buffer_float")) { done(); return; }
-
-const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
-const L3 = (en, tr, de) => [en, tr, de][LANG];
 const qs = new URLSearchParams(location.search);
 const AT = parseFloat(qs.get("gxat"));
 
