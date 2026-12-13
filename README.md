@@ -40,6 +40,8 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/physics.mjs      # parametric surfaces and physical marker paths
 │   ├── js/hero-three.js    # optional pinned Three.js renderer
 │   ├── js/methods-prerender.js # generated — the five ledger rows + 20 sheets, as static KaTeX HTML
+│   ├── js/genesis.js       # generated — the opening film (see Opening film); built by tools/build_genesis.js
+│   ├── css/genesis.css     # the film's own styles, scoped to #genesis and html.genesis-*
 │   ├── vendor/katex/       # KaTeX 0.16.9 CSS + the 7 WOFF2 faces the 20 equations reach
 │   ├── img/                # portrait, per-language OG cards, manifest icons
 │   └── fonts/              # self-hosted WOFF2 subsets (latin, latin-ext, greek) + OFL.txt
@@ -53,6 +55,8 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── build_sitemap.js    # writes sitemap.xml from the pages that exist on disk
 │   ├── build_math.js       # pre-renders the 20 equations → math.html ×3 + methods-prerender.js
 │   ├── build_hero.js       # local MathML and sampled synthetic reference fields
+│   ├── genesis.src.js      # source of the opening film (WebGL2 + canvas, no dependency)
+│   ├── build_genesis.js    # prerenders the film's equations with KaTeX → assets/js/genesis.js
 │   ├── test_model.mjs      # numerical checks for the reference plates
 │   ├── formulas.js         # build-time only: the verbatim LaTeX, titles, notes, legends, caveats
 │   └── vendor/katex.min.js # build-time only: KaTeX 0.16.9 renderer (never shipped, never loaded)
@@ -494,6 +498,72 @@ Add <link rel="stylesheet" href="…assets/vendor/katex/katex.min.css"> before m
 ```
 
 Exit status 1, nothing written. That is the regression this guard exists for.
+
+## Opening film
+
+The three front pages (`/`, `/tr/`, `/de/`) open with a short film, *Genesis*, that runs
+through the author's own formula corpus and then hands over to the hero. It is wired in with
+exactly two lines per page — `assets/css/genesis.css` in the head and
+`<script src="assets/js/genesis.js" defer>` placed **before** `hero.mjs` — and it never writes to
+the page's DOM or styles: it only reads positions (`.hero h1`, `.brand-dot`,
+`.hero .score .formula`).
+
+**How it sits on top of the page.** The film is a modal `<dialog>` in the top layer. `hero.mjs`
+already pauses its chapter clock while any `dialog[open]` exists, so the hero waits at chapter 1
+(Form B) for as long as the film runs and resumes from there when the dialog is removed. A
+CSS-only cover (`html.js:not(.genesis-done)::after`) hides the first paint until the script
+decides, with a 3.5 s keyframe failsafe so a missing or failed script can never leave the page
+covered. The site's generic `dialog::backdrop` blur is neutralised for `#genesis` only.
+
+**When it plays.** Once per browser session (`sessionStorage["genesis-seen"]`). Never under
+`prefers-reduced-motion: reduce`, never without WebGL2 + `EXT_color_buffer_float`, never without
+`HTMLDialogElement`. `#genesis` or `?genesis` in the URL forces a replay. `Esc`, the *Skip*
+button, a wheel or a touch-move ends it with a fast version of the hand-off. A resize of more than
+40 px also ends it.
+
+**The twelve scenes (≈ 37 s).** Every equation is prerendered at build time with the same KaTeX
+0.16.9 the formula sheet uses, from `tools/formulas.js` (`LUP-D-26-02193`, horizon atlas) and the
+homepage chapters in `tools/build_hero.js`; each scene prints its source label.
+
+| # | scene | equation source | computed live |
+| --- | --- | --- | --- |
+| 01 | Planck length, Planck foam | `eq-planck-length` | ℓ_P from ħ, G, c (CODATA 2018) |
+| 02 | horizon sphere tiled in Planck cells | `eq-bh-entropy`, `eq-hawking` | T_H(M), S/k_B(M) |
+| 03 | Schwarzschild sheet, conceptual paths | `eq-einstein`, `eq-geodesic` | 2GM/c², embedding z(r) |
+| 04 | Poincaré disk, minimal geodesic γ_A | `eq-ryu-takayanagi` | L(θ) = 2 ln[(2/ε) sin(θ/2)] |
+| 05 | Form base: fronts from five synthetic seeds | `eq-form-base` | explicit Euler on 256×160 (GPU) |
+| 06 | circular membrane, 92×58 columns | chapter *drum* | Σ Aₙ J₀(kₙr) cos(ωₙt), J₀ by quadrature |
+| 07–09 | one lattice surface: catenoid → helicoid → Möbius → torus | chapters *minimal*, *mobius*, *torus* | colour = K or its sign |
+| 10 | change classes raised as a city | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
+| 11 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
+| 12 | Form B over the relief, then hand-off | `eq-form-b` | — |
+
+Under scenes 06–09 the governing form keeps running with a synthetic potential A (recovered by the
+manuscript's Jacobi sweep, 48 sweeps, α = 12) and a synthetic barrier B, so that scene 10 has
+growth, stability and decline to classify. Synthetic inputs are labelled on screen as synthetic;
+tower heights in scene 10 are u(t₁) with a seeded variation and are labelled *schematic*.
+
+**The hand-off.** The fabric's points condense onto the real `h1`, glyph by glyph at the browser's
+own positions; Form B flies onto the hero's own Form B and leaves exactly when the tile above it
+turns; the frame breaks into ~600 tiles that turn over in a wave from the city's centre (instanced
+WebGL2 quads sampling the last composited frame), revealing the untouched page; the spark lands on
+`.brand-dot` with a comet trail and a ring; a band of light reads the name and hands it to the real
+heading. Then the dialog is closed, removed, and the WebGL context is released.
+
+**Themes and languages.** The palette is read from the site's own tokens (`--bg`, `--ink`,
+`--ink-3`, `--signal`, `--cyan`, `--copper`, `--rule-strong`) and re-read whenever `data-theme`
+changes, so dark, light (ink on paper, no bloom) and forge (copper and mint on the green field)
+all render from the same code. Titles come from `formulas.js` in the page's language; notes, HUD
+and controls are written in English, Turkish and German.
+
+**Editing.** Change `tools/genesis.src.js`, then `node tools/build_genesis.js`. `--proto` builds a
+version that plays on every visit and shows a replay pill (used for the review prototype). For a
+frame-exact check, `?gxat=12.6` runs the film to that second and freezes it.
+
+**Cost.** One deferred script and one stylesheet, no dependency, no network request beyond the
+two files. `genesis.js` is 225 KB raw, 39.8 KB by `gzip -9` (most of it the prerendered KaTeX
+markup); `genesis.css` is 2.4 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
+Gray–Scott solver, both RGBA32F, plus two blur levels; nothing runs after the dialog closes.
 
 ## Restricted work
 

@@ -1,0 +1,40 @@
+"use strict";
+/* Builds assets/js/genesis.js — the opening film — from tools/genesis.src.js.
+   Every equation is prerendered here with the same KaTeX 0.16.9 the formula
+   sheet uses, from the same sources: tools/formulas.js (the formula sheet)
+   and tools/build_hero.js (the homepage chapters). Nothing is retyped.
+   Usage: node tools/build_genesis.js            → assets/js/genesis.js
+          node tools/build_genesis.js --proto    → adds a replay pill, plays every visit */
+const katex = require("./vendor/katex.min.js");
+const fs = require("fs"), path = require("path");
+const F = require("./formulas.js");
+const src = fs.readFileSync(path.join(__dirname, "genesis.src.js"), "utf8");
+const byId = Object.fromEntries(F.EQUATIONS.map(e => [e.id, e]));
+const T = id => byId[id].tex;
+const TEX = {
+  planckLength: T("eq-planck-length"), bhEntropy: T("eq-bh-entropy"), hawking: T("eq-hawking"),
+  einstein: T("eq-einstein"), geodesic: T("eq-geodesic"), ryuTakayanagi: T("eq-ryu-takayanagi"),
+  formBase: T("eq-form-base"), invRaw: T("eq-inv-raw"), jacobi: T("eq-jacobi"), formA: T("eq-form-a"),
+  class: T("eq-class"), moran: T("eq-moran"),
+  box: String.raw`D_0=\lim_{\varepsilon\to 0}\frac{\log N(\varepsilon)}{\log(1/\varepsilon)}`,
+  formB2: T("eq-form-b")
+};
+/* the homepage chapters' own TeX (tools/build_hero.js), verbatim pieces */
+const HERO = fs.readFileSync(path.join(__dirname, "build_hero.js"), "utf8");
+const piece = id => HERO.match(new RegExp(id + ": String\\.raw`([^`]*)`"))[1].split("|");
+const drum = piece("drum"), mins = piece("minimal"), mob = piece("mobius"), tor = piece("torus");
+Object.assign(TEX, {
+  drumA: drum[0], drumB: drum[6], drumC: `${drum[3]},\\qquad ${drum[5]}`,
+  mobA: mob[0], mobB: `${mob[3]},\\quad ${mob[4]},\\quad ${mob[5]}`, mobC: `${mob[6]},\\qquad ${mob[7]},\\quad ${mob[8]}`,
+  torA: `${tor[0]},\\qquad ${tor[2]}`, torB: tor[6], torC: `${tor[7]},\\qquad ${tor[8]}`,
+  minA: mins[0], minB: `${mins[6]},\\qquad ${mins[7]}`, minC: `${mins[2]},\\qquad ${mins[8]}`
+});
+const html = {};
+for (const [k, tex] of Object.entries(TEX)) html[k] = katex.renderToString(tex, { displayMode: true, output: "htmlAndMathml", throwOnError: true, trust: false, strict: "error" });
+const META = {};
+for (const e of F.EQUATIONS) META[e.id] = { title: F.LANGS.map(l => e.title[l]), src: `${F.REPOS[e.source.repo].label} · ${e.source.label}` };
+const proto = process.argv.includes("--proto");
+const out = src.replace("__PROTO__", proto ? "true" : "false").replace("__TEX__", JSON.stringify(html)).replace("__META__", JSON.stringify(META));
+const dest = path.join(__dirname, "..", "assets", "js", "genesis.js");
+fs.writeFileSync(dest, out);
+console.log(path.relative(process.cwd(), dest), out.length, "bytes", proto ? "(prototype)" : "");
