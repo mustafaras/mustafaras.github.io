@@ -1,6 +1,6 @@
 :root { --copper: #ff813c; }
 [data-theme="light"] { --copper: #ac400d; }
-[data-theme="forge"] { --copper: #9fc27f; }
+[data-theme="forge"] { --copper: #ff8a3d; }
 .hero-grid {
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.16fr) minmax(0, .86fr);
   gap: clamp(14px, 2vw, 36px);

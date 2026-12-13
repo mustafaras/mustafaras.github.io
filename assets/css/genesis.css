@@ -99,7 +99,12 @@ html.genesis-on { overflow: hidden; }
 
 #genesis .gx-spark { position: absolute; left: 0; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 1px color-mix(in oklab, var(--signal) 60%, transparent), 0 0 18px 4px color-mix(in oklab, var(--signal) 55%, transparent), 0 0 60px 10px color-mix(in oklab, var(--signal) 40%, transparent); opacity: 0; pointer-events: none; will-change: transform; }
 
-#genesis .gx-skip { position: absolute; right: 40px; bottom: 54px; font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); background: transparent; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 8px 12px; cursor: pointer; transition: opacity 400ms; }
+#genesis .gx-ctl { position: absolute; right: 40px; bottom: 54px; display: flex; align-items: center; gap: 10px; transition: opacity 400ms; }
+#genesis .gx-theme { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--rule-strong); border-radius: 999px; background: color-mix(in oklab, var(--bg) 70%, transparent); }
+#genesis .gx-theme button { font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); background: none; border: 0; border-radius: 999px; padding: 7px 10px; cursor: pointer; }
+#genesis .gx-theme button.cur { background: var(--signal); color: var(--on-signal); }
+#genesis .gx-theme button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+#genesis .gx-skip { font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); background: transparent; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
 #genesis .gx-skip kbd { font: inherit; color: var(--ink-3); margin-left: 6px; }
 #genesis .gx-skip:focus-visible, .genesis-replay:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 

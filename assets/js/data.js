@@ -163,7 +163,7 @@ window.UI = {
       searchHint: "title, tag, blurb",
       help: "This panel",
       theme: "Cycle theme",
-      themeHint: "light → dark → mint",
+      themeHint: "light → dark → Doomsday green",
       home: "Front page",
       close: "Close"
     },
@@ -270,7 +270,7 @@ window.UI = {
       searchHint: "başlık, etiket, özet",
       help: "Bu panel",
       theme: "Temayı değiştir",
-      themeHint: "açık → koyu → nane",
+      themeHint: "açık → koyu → Doomsday yeşili",
       home: "Ana sayfa",
       close: "Kapat"
     },
@@ -377,7 +377,7 @@ window.UI = {
       searchHint: "Titel, Schlagwort, Kurztext",
       help: "Dieses Panel",
       theme: "Design wechseln",
-      themeHint: "hell → dunkel → Minze",
+      themeHint: "hell → dunkel → Doomsday-Grün",
       home: "Startseite",
       close: "Schließen"
     },
@@ -1385,7 +1385,7 @@ window.INSTRUMENT = {
   en: {
     themeToLight: "Switch to light theme",
     themeToDark: "Switch to dark theme",
-    themeToForge: "Switch to the mint theme",
+    themeToForge: "Switch to the Doomsday green theme",
     themeNow: "theme",
     readout: "Live readout",
     clock: "Ankara time",
@@ -1437,7 +1437,7 @@ window.INSTRUMENT = {
   tr: {
     themeToLight: "Açık temaya geç",
     themeToDark: "Koyu temaya geç",
-    themeToForge: "Nane temaya geç",
+    themeToForge: "Doomsday yeşili temaya geç",
     themeNow: "tema",
     readout: "Canlı okuma",
     clock: "Ankara saati",
@@ -1489,7 +1489,7 @@ window.INSTRUMENT = {
   de: {
     themeToLight: "Zum hellen Thema wechseln",
     themeToDark: "Zum dunklen Thema wechseln",
-    themeToForge: "Zum Minze-Thema wechseln",
+    themeToForge: "Zum Doomsday-Grün-Thema wechseln",
     themeNow: "Thema",
     readout: "Live-Ablesung",
     clock: "Ankara-Zeit",
