@@ -1,0 +1,26 @@
+/* the film page (genesis.html ×3): every scene of the opening film as a static section */
+.gn-page { padding-bottom: 6rem; }
+.gn-hero { padding-top: clamp(3rem, 8vw, 6rem); padding-bottom: 2.5rem; }
+.gn-eyebrow { font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--signal); margin: 0 0 1.2rem; }
+.gn-h1 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: clamp(3.4rem, 9vw, 7.5rem); line-height: .95; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 1.6rem; color: var(--ink); }
+.gn-lede { max-width: 62ch; font-size: 1.05rem; line-height: 1.6; color: var(--ink-2); margin: 0 0 2rem; }
+.gn-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.gn-btn { display: inline-flex; align-items: center; font: 500 12px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; padding: 13px 18px; border-radius: 999px; background: var(--signal); color: var(--on-signal, #fff); border: 1px solid var(--signal); }
+.gn-btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule-strong); }
+.gn-btn:hover, .gn-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+.gn-act { padding-top: 3.5rem; }
+.gn-acth { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; align-items: baseline; border-bottom: 1px solid var(--rule-strong); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+.gn-acth p:first-child { font: 500 12px/1 var(--font-mono, ui-monospace, monospace); color: var(--signal); letter-spacing: .14em; margin: 0; }
+.gn-acth h2 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: clamp(1.8rem, 3.4vw, 2.6rem); margin: 0; color: var(--ink); }
+.gn-acth .gn-q { grid-column: 2; margin: .4rem 0 0; color: var(--ink-3); font-size: .95rem; }
+.gn-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 14px; }
+.gn-scene { border: 1px solid var(--rule-strong); border-radius: 12px; padding: 20px 22px 18px; display: flex; flex-direction: column; gap: .6rem; background: color-mix(in oklab, var(--bg) 92%, var(--ink) 3%); scroll-margin-top: 90px; }
+.gn-scene:target { border-color: var(--signal); }
+.gn-src { margin: 0; font: 500 11px/1.4 var(--font-mono, ui-monospace, monospace); color: var(--signal); }
+.gn-src span { color: var(--ink-3); margin-right: .4rem; }
+.gn-scene h3 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: 1.45rem; line-height: 1.15; margin: 0; color: var(--ink); }
+.gn-eq { overflow-x: auto; color: var(--ink); font-size: .92rem; }
+.gn-eq .katex-display { margin: .4rem 0; text-align: left; }
+.gn-note { margin: 0; color: var(--ink-2); line-height: 1.55; font-size: .95rem; }
+.gn-open { margin-top: auto; align-self: flex-start; font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule-strong); padding: 6px 0; }
+.gn-open:hover, .gn-open:focus-visible { color: var(--signal); border-color: var(--signal); outline: none; }

@@ -43,9 +43,11 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/genesis.js       # generated — the film's boot: replay button, deep links, the decision (2.6 KB gzip)
 │   ├── js/genesis-film.js  # generated — the opening film itself, fetched only when it plays
 │   ├── css/genesis.css     # the film's own styles, scoped to #genesis and html.genesis-*
+│   ├── css/genesis-page.css # the film page
 │   ├── vendor/katex/       # KaTeX 0.16.9 CSS + the 7 WOFF2 faces the 20 equations reach
 │   ├── img/                # portrait, per-language OG cards, manifest icons
 │   └── fonts/              # self-hosted WOFF2 subsets (latin, latin-ext, greek) + OFL.txt
+├── genesis.html            # generated — the film page (also tr/, de/), by tools/build_genesis.js
 ├── robots.txt              # crawler rules + sitemap pointer
 ├── sitemap.xml             # generated — do not edit by hand
 ├── site.webmanifest        # name, icons, theme colour for install / mobile
@@ -547,6 +549,21 @@ already pauses its chapter clock while any `dialog[open]` exists, so the hero wa
 CSS-only cover (`html.js:not(.genesis-done)::after`) hides the first paint until the script
 decides, with a 3.5 s keyframe failsafe so a missing or failed script can never leave the page
 covered. The site's generic `dialog::backdrop` blur is neutralised for `#genesis` only.
+
+**Trailer, full film, acts.** A first visit plays the **trailer** (≈ 27 s): the same film, cut to seven spans
+(title and Planck, horizon, Chladni, Hessian, rank–size, Ankara and İzmir, LISA, then the coda and the
+hand-off). Between two spans the models run on unseen, so every number on screen is still computed for its
+frame, and the cut is carried by the relief's mosaic. A *Full film* button in the controls (and on the end card)
+starts the whole film; any hand on the transport (scroll, arrows, the timeline, the chapters) also turns the
+trailer into the full film. The replay button, `?genesis` and deep links play the full film; `?genesis&trailer`
+plays the trailer on demand. The 24 scenes form five acts — I Cosmos, II Form, III Fields, IV City, V Coda —
+each opened by a short caption with its question; the chapter menu is grouped by them.
+
+**The film page.** `genesis.html` (and `tr/`, `de/`) shows every scene as a static section: source, title,
+equations (the same prerendered KaTeX), note, and a link that opens the film at that scene. `build_genesis.js`
+reads the text from the film's own `SCENES` and `ACTS`, and the chrome from the generated formula sheet, so the
+page cannot drift from the film; it needs no WebGL and no script, and it is in the sitemap. The chapter menu
+links to it.
 
 **When it plays.** Once per browser session (`sessionStorage["genesis-seen"]`). Never under
 `prefers-reduced-motion: reduce`, never without WebGL2 + `EXT_color_buffer_float`, never without

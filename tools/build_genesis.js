@@ -59,7 +59,7 @@ const html = {};
 for (const [k, tex] of Object.entries(TEX)) html[k] = katex.renderToString(tex, { displayMode: true, output: "htmlAndMathml", throwOnError: true, trust: false, strict: "error" });
 const META = {};
 /* the manuscript's own equation labels, made readable: \eqFormB → "eq. Form B", eq:class → "eq. class" */
-const readable = l => "eq. " + (l.startsWith("\\eq") ? l.slice(3).replace(/([a-z])([A-Z])/g, "$1 $2") : l.replace(/^eq:/, "").replace(/-/g, " "));
+const readable = l => "eq. " + (l.startsWith("\\eq") ? l.slice(3).replace(/([a-z])([A-Z])/g, "$1 $2") : l.replace(/^eq:/, "").replace(/[-_]/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase());
 for (const e of F.EQUATIONS) META[e.id] = { title: F.LANGS.map(l => e.title[l]), src: `${F.REPOS[e.source.repo].label} · ${readable(e.source.label)}` };
 /* the real cities (tools/fetch_city.py → tools/data/ankara.json, izmir.json); without them the film keeps its
    synthetic city. Ankara is read by scenes 13–19; İzmir only by the two-city comparison (grids, clusters, boxes). */
@@ -83,3 +83,90 @@ for (const [name, body] of [["genesis.js", boot], ["genesis-film.js", film]]) {
   console.log(path.relative(process.cwd(), dest), body.length, "bytes");
 }
 console.log(proto ? "(prototype)" : "", CITY ? `cities: ${[CITY, CITY2].filter(Boolean).map(c => `${c.name} ${c.n}`).join(", ")}` : "synthetic city");
+
+/* ---------------- the film page: genesis.html, tr/genesis.html, de/genesis.html ----------------
+   Every scene of the film as a section of a static page: its source, title, equations (the same prerendered
+   KaTeX), note and a link that opens the film at that scene. The text is read from the film's own SCENES and
+   ACTS (the real-data variants, which the build embeds), so the page and the film cannot drift apart. The page's
+   chrome is the formula sheet's own (head, header, footer, scripts), with its addresses and titles changed. It is
+   also the film's static alternative: it needs no WebGL and no script. */
+{
+  const LANGS = ["en", "tr", "de"];
+  const STR = re => { const m = re.exec(src); if (!m) throw new Error("film page: not found " + re); return m[1]; };
+  const L3RE = /L3\(\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\s*\)/;
+  const unq = v => JSON.parse('"' + v + '"');
+  const firstL3 = (chunk, key) => { const at = chunk.indexOf(key + ":"); if (at < 0) return null; const m = L3RE.exec(chunk.slice(at)); return m ? [unq(m[1]), unq(m[2]), unq(m[3])] : null; };
+  const order = JSON.parse(STR(/const ORDER = (\[[^\]]*\]);/));
+  const block = src.slice(src.indexOf("const SCENES = ["), src.indexOf("\n];", src.indexOf("const SCENES = [")));
+  const chunks = {}; for (const part of block.split(/\n  \{ id: "/).slice(1)) chunks[part.slice(0, part.indexOf('"'))] = part;
+  const actsSrc = src.slice(src.indexOf("const ACTS = ["), src.indexOf("\n];", src.indexOf("const ACTS = [")));
+  const ACTS = [...actsSrc.matchAll(/from: "(\w+)", n: "(\w+)", name: \[([^\]]*)\], q: \[([^\]]*)\]/g)].map(m => ({ from: m[1], n: m[2], name: JSON.parse("[" + m[3] + "]"), q: JSON.parse("[" + m[4] + "]") }));
+  const esc = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const T = {
+    title: ["Genesis — the opening film", "Genesis — açılış filmi", "Genesis — der Eröffnungsfilm"],
+    desc: ["Twenty-four scenes from the Planck length to Ankara and İzmir: every equation verbatim, every number computed live, real building footprints.", "Planck uzunluğundan Ankara ve İzmir'e yirmi dört sahne: her denklem aynen, her sayı canlı hesaplanır, gerçek bina tabanları.", "Vierundzwanzig Szenen von der Planck-Länge bis Ankara und İzmir: jede Gleichung wörtlich, jede Zahl live berechnet, reale Gebäudegrundrisse."],
+    eyebrow: ["Instrument 01 · opening film", "Enstrüman 01 · açılış filmi", "Instrument 01 · Eröffnungsfilm"],
+    lede: ["The film that opens the front page, scene by scene. It runs in the browser: the models are simulated, the statistics computed on the frame they describe, and the equations are the formula sheet's own. Synthetic inputs are labelled; Ankara and İzmir are real building footprints (Microsoft, ODbL).", "Ana sayfayı açan film, sahne sahne. Tarayıcıda çalışır: modeller simüle edilir, istatistikler anlattıkları karede hesaplanır, denklemler formül sayfasının kendisidir. Sentetik girdiler belirtilir; Ankara ve İzmir gerçek bina tabanlarıdır (Microsoft, ODbL).", "Der Film, der die Startseite eröffnet, Szene für Szene. Er läuft im Browser: die Modelle werden simuliert, die Statistik auf dem Bild berechnet, das sie beschreibt, die Gleichungen sind die des Formelblatts. Synthetische Eingaben sind gekennzeichnet; Ankara und İzmir sind reale Gebäudegrundrisse (Microsoft, ODbL)."],
+    full: ["Play the full film", "Tam filmi oynat", "Ganzen Film abspielen"],
+    trailer: ["Trailer · 27 s", "Fragman · 27 sn", "Trailer · 27 s"],
+    open: ["Open in the film", "Filmde aç", "Im Film öffnen"],
+    scenes: ["scenes", "sahne", "Szenen"]
+  };
+  const shell = lang => fs.readFileSync(path.join(__dirname, "..", lang === "en" ? "" : lang, "math.html"), "utf8");
+  for (const [li, lang] of LANGS.entries()) {
+    let page = shell(lang);
+    const head = page.slice(0, page.indexOf('<main id="main">')), tail = page.slice(page.indexOf("</main>") + "</main>".length);
+    const fix = h => h
+      .replace(/\/math\.html"/g, '/genesis.html"')
+      .replace(/(class="lang-opt" href="[^"]*?)math\.html"/g, '$1genesis.html"')
+      .replace(/(<a href="math\.html") aria-current="page"/, "$1")
+      .replace(/<title>[^<]*<\/title>/, `<title>${esc(T.title[li])} — Mustafa Raşit Şahin</title>`)
+      .replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(T.desc[li])}"`)
+      .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(T.title[li])}"`)
+      .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(T.desc[li])}"`)
+      .replace(/(alt" content="Mustafa Raşit Şahin — )[^"]*"/g, `$1${esc(T.title[li])}"`)
+      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/, "");
+    let n = 0;
+    const sections = ACTS.map((A, ai) => {
+      const end = ai + 1 < ACTS.length ? order.indexOf(ACTS[ai + 1].from) : order.length;
+      const items = order.slice(order.indexOf(A.from), end).map(id => {
+        n++; const c = chunks[id] || "", eq = (/eq: "([^"]+)"/.exec(c) || [])[1], meta = eq ? META[eq] : null;
+        const title = (firstL3(c, "title") || (meta ? meta.title : ["", "", ""]))[li], srcL = firstL3(c, "src"), srcS = (/src: "([^"]*)"/.exec(c) || [])[1];
+        const lit = (/src: "([^"]*)" \+/.exec(c) || [])[1];
+        const source = srcL ? (lit ? lit : "") + srcL[li] + ((/src: L3\([^\n]*?\)\s*\+\s*\(RC \? " · Ankara" : ""\)/.test(c)) ? " · Ankara" : "") : srcS || (meta ? meta.src : "");
+        /* the Planck note is computed in the film (ℓ_P from ħ, G, c): the same value here */
+        const lP = Math.sqrt(1.054571817e-34 * 6.6743e-11 / 2.99792458e8 ** 3), lPs = `${(lP / 1e-35).toFixed(3)} × 10⁻³⁵ m`;
+        const note = id === "planck" ? [`= ${lPs} · computed from ħ, G, c`, `= ${lPs} · ħ, G, c’den hesaplandı`, `= ${lPs} · aus ħ, G, c berechnet`][li] : (firstL3(c, "note") || ["", "", ""])[li], tex = (/tex: \[([^\]]*)\]/.exec(c) || [, ""])[1].split(",").map(k => k.trim().replace(/"/g, "")).filter(Boolean);
+        return `      <li class="gn-scene" id="${id}">
+        <p class="gn-src"><span>${String(n).padStart(2, "0")}</span> ${esc(source)}</p>
+        <h3>${esc(title)}</h3>
+        <div class="gn-eq">${tex.map(k => html[k] || "").join("")}</div>
+        ${note ? `<p class="gn-note">${esc(note)}</p>` : ""}
+        <a class="gn-open" href="index.html#genesis=${id}">${T.open[li]} →</a>
+      </li>`;
+      }).join("\n");
+      return `  <section class="gn-act" id="act-${A.n.toLowerCase()}">
+    <header class="gn-acth"><p>${A.n}</p><h2>${esc(A.name[li])}</h2><p class="gn-q">${esc(A.q[li])}</p></header>
+    <ol class="gn-list">
+${items}
+    </ol>
+  </section>`;
+    }).join("\n");
+    const main = `<main id="main" class="gn-page">
+  <section class="gn-hero container">
+    <p class="gn-eyebrow">${T.eyebrow[li]}</p>
+    <h1 class="gn-h1">Genesis</h1>
+    <p class="gn-lede">${esc(T.lede[li])}</p>
+    <p class="gn-cta"><a class="gn-btn" href="index.html?genesis">${T.full[li]} · ${order.length} ${T.scenes[li]}</a> <a class="gn-btn ghost" href="index.html?genesis&amp;trailer">${T.trailer[li]}</a></p>
+  </section>
+  <div class="container gn-body">
+${sections}
+  </div>
+</main>`;
+    const css = `<link rel="stylesheet" href="${lang === "en" ? "" : "../"}assets/css/genesis-page.css?v=1">\n`;
+    page = fix(head).replace("</head>", css + "</head>") + main + fix(tail);
+    const dest = path.join(__dirname, "..", lang === "en" ? "" : lang, "genesis.html");
+    fs.writeFileSync(dest, page);
+    console.log(path.relative(process.cwd(), dest), page.length, "bytes,", n, "scenes");
+  }
+}

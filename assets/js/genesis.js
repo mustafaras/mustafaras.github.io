@@ -72,11 +72,11 @@ if ((seen && !force) || (reduced && !force) || !capable) { done(); return; }
 addEventListener("pagereveal", e => { if (e.viewTransition) e.viewTransition.skipTransition(); }, { once: true });
 if (force) {
   html.classList.add("genesis-force");
-  try { const u = new URL(location.href); u.searchParams.delete("genesis"); if (deepOf(u.hash) !== null) u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+  try { const u = new URL(location.href); u.searchParams.delete("genesis"); u.searchParams.delete("trailer"); if (deepOf(u.hash) !== null) u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
 }
 
 /* the film itself is a second file, fetched only now that it will play */
-window.__genesis = { DEEP, setDeep: f => { onDeep = f; } };
+window.__genesis = { DEEP, force: force && !PROTO, trailer: /[?&]trailer\b/.test(location.search), setDeep: f => { onDeep = f; }, replay: scene => replay(document.querySelector(".genesis-magic"), scene) };
 { const me = document.currentScript, sc = document.createElement("script");
   sc.src = me && me.src ? me.src.replace(/genesis\.js(\?|$)/, "genesis-film.js$1") : "assets/js/genesis-film.js";
   sc.onerror = done; document.head.appendChild(sc); }
