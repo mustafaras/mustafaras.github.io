@@ -74,9 +74,9 @@ const AT = parseFloat(qs.get("gxat"));
 
 /* ---------------- timeline (s) ---------------- */
 const T = {
-  planck: 0, horizon: 2.2, einstein: 5.4, rt: 8.8, base: 11.8, drum: 14.8, minimal: 18.1, mobius: 19.9, torus: 21.7, cls: 23.6,
-  fractal: 28.2, m0: 30.4, m1: 31.4, formb: 31.9, r1: 33.3, c0: 33.6, fly: 33.9, flip0: 34.9, spk0: 35.25, spk1: 35.95,
-  sweep0: 36.15, sweep1: 36.95, end: 37.3
+  planck: 0, horizon: 2.2, einstein: 5.4, rt: 8.8, base: 11.8, drum: 14.8, minimal: 18.1, mobius: 19.9, torus: 21.7, jac: 23.6, hes: 26.9, cls: 30.6,
+  fractal: 35.2, m0: 37.4, m1: 38.4, formb: 38.9, r1: 40.3, c0: 40.6, fly: 40.9, flip0: 41.9, spk0: 42.25, spk1: 42.95,
+  sweep0: 43.15, sweep1: 43.95, end: 44.3
 };
 
 /* ---------------- easing & helpers ---------------- */
@@ -188,7 +188,7 @@ dlg.tabIndex = -1;
 dlg.showModal();
 dlg.focus();
 html.classList.add("genesis-on");
-$(".gx-honest").textContent = L3("equations verbatim from the formula sheet and the homepage chapters · synthetic fields labelled", "denklemler formül sayfasından ve ana sayfa bölümlerinden aynen · sentetik alanlar belirtilmiştir", "Gleichungen wörtlich aus Formelblatt und Startseiten-Kapiteln · synthetische Felder gekennzeichnet");
+$(".gx-honest").textContent = L3("equations verbatim from the formula sheet, the homepage chapters and standard definitions · synthetic fields labelled", "denklemler formül sayfasından, ana sayfa bölümlerinden ve standart tanımlardan aynen · sentetik alanlar belirtilmiştir", "Gleichungen wörtlich aus Formelblatt, Startseiten-Kapiteln und Standarddefinitionen · synthetische Felder gekennzeichnet");
 done();
 
 const VW = innerWidth, VH = innerHeight, ASPECT = VW / VH;
@@ -221,6 +221,28 @@ function prog(vs, fs) {
 const J0GLSL = `float J0(float x){ float s = 0.; for (int i = 0; i < 16; i++) s += cos(x*sin((float(i) + .5)*.19634954)); return s/16.; }`;
 const QUAD_VS = `#version 300 es
 in vec2 p; out vec2 uv; void main(){ uv = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
+/* Jacobian: F(P) = P + k G(P, t);  Hessian: f = flat min + sharp max + sharp min (a saddle between) */
+const JHGLSL = `
+vec2 Gm(vec2 P, float t){ return vec2(.17*sin(2.3*P.y + .6*t)*cos(1.5*P.x), .17*sin(2.0*P.x - .5*t)*cos(1.3*P.y)); }
+mat2 dG(vec2 P, float t){
+  float a = 2.3*P.y + .6*t, b = 2.0*P.x - .5*t;
+  return mat2(-.17*1.5*sin(a)*sin(1.5*P.x), .17*2.0*cos(b)*cos(1.3*P.y),     /* column 0: ∂/∂x */
+              .17*2.3*cos(a)*cos(1.5*P.x), -.17*1.3*sin(b)*sin(1.3*P.y));    /* column 1: ∂/∂y */
+}
+float detJ(vec2 P, float k, float t){ mat2 J = mat2(1.) + k*dG(P, t); return J[0][0]*J[1][1] - J[1][0]*J[0][1]; }
+const vec3 HC1 = vec3(-.62, -.28, .25), HC2 = vec3(.48, -.22, .05), HC3 = vec3(.18, .42, .04);
+const vec3 HA = vec3(-.35, .75, -.7);
+float gss(vec2 P, vec3 c){ vec2 d = P - c.xy; return exp(-dot(d, d)/c.z); }
+float fH(vec2 P){ return HA.x*gss(P, HC1) + HA.y*gss(P, HC2) + HA.z*gss(P, HC3); }
+vec3 hessH(vec2 P){   /* (fxx, fxy, fyy) */
+  vec3 H = vec3(0.);
+  for (int i = 0; i < 3; i++) {
+    vec3 c = i == 0 ? HC1 : (i == 1 ? HC2 : HC3); float A = i == 0 ? HA.x : (i == 1 ? HA.y : HA.z);
+    vec2 d = P - c.xy; float g = A*exp(-dot(d, d)/c.z), s = c.z;
+    H += g*vec3(4.*d.x*d.x/(s*s) - 2./s, 4.*d.x*d.y/(s*s), 4.*d.y*d.y/(s*s) - 2./s);
+  }
+  return H;
+}`;
 const COMMON = `
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 /* barrier field B(x,y): a river-like band east of the centre (synthetic) */
@@ -289,8 +311,9 @@ void main(){
 const MESH_VS = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec2 p; uniform sampler2D s, uT, aT, kT; uniform mat4 mvp; uniform float sa, ext, hgt, wS, wUh, wT, wB, wK, wC, rs, TX, TY;
-uniform float wD, DX, DY, Da, dtime, a1, a2, a3, a4;
+uniform float wD, DX, DY, Da, dtime, a1, a2, a3, a4, wJ, wH2, jk, jt, ht, JX, JY, HX, HY;
 out vec2 uv; out vec3 wp; out float depth; out float vw; out float vin;
+${JHGLSL}
 ${J0GLSL}
 ${COMMON}
 float funnel(float r){ return (2.*sqrt(rs*max(r-rs,0.)) - .62)*.85; }
@@ -323,7 +346,20 @@ void main(){
       h += vw*.3*wD + .02*wD;
     }
   }
-  wp = vec3(P.x, h, P.y);
+  vec2 Pm = P;
+  if (wJ > 0.) {
+    /* the grid is carried by F; each tile also rides a small travelling ripple */
+    vec2 tc = (floor(p*vec2(JX, JY)) + .5)/vec2(JX, JY), Pc = vec2((tc.x*2.-1.)*ext*sa, (tc.y*2.-1.)*ext);
+    Pm = P + wJ*jk*Gm(P, jt);
+    h += wJ*(.035*sin(length(Pc)*9. - jt*2.4) + .02)*smoothstep(0., .3, jk);
+  }
+  if (wH2 > 0.) {
+    /* the Hessian landscape rises tile by tile in a wave from the centre */
+    vec2 tc = (floor(p*vec2(HX, HY)) + .5)/vec2(HX, HY), Pc = vec2((tc.x*2.-1.)*ext*sa, (tc.y*2.-1.)*ext);
+    float rise = clamp((ht - length(Pc)*1.1)/.7, 0., 1.); rise = rise*rise*(3. - 2.*rise);
+    h += (fH(Pc)*.42 + .015)*wH2*rise;
+  }
+  wp = vec3(Pm.x, h, Pm.y);
   gl_Position = mvp*vec4(wp, 1.);
   depth = gl_Position.w;
 }`;
@@ -331,10 +367,11 @@ void main(){
 const MESH_FS = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D s, uT, aT, kT; uniform float sa, tilt, grid, gridN, paper, time, hgt;
-uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da;
+uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da, wJ, wH2, jk, jt, JX, JY, HX, HY, ext;
 uniform vec3 bg, ink, ca, cb, hot, cool;
 in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; out vec4 o;
 ${COMMON}
+${JHGLSL}
 float iso(float v, float L, float w){ return 1. - smoothstep(0., w, abs(v - L) / max(fwidth(v), 1e-4)); }
 float bands(float f, float w){ return 1. - smoothstep(0., w, abs(fract(f) - .5) / max(fwidth(f), 1e-4)); }
 float atanh_(float x){ return .5*log((1.+x)/(1.-x)); }
@@ -402,6 +439,30 @@ void main(){
     inkA += ((.12 + .6*a)*tile*(1. - .7*node) + .1)*vin*wD;
     float rim = 1. - smoothstep(0., 1.6, abs(length(P) - Da)/max(fwidth(length(P)), 1e-4));
     em += hot*rim*.5*wD; inkA += rim*.6*wD;
+  }
+  /* the Jacobian: tiles of the source grid, carried by F, coloured by det J (stretch ember, squeeze cool) */
+  if (wJ > 0.) {
+    vec2 g2 = uv*vec2(JX, JY), f = fract(g2), tc = (floor(g2) + .5)/vec2(JX, JY);
+    vec2 Pc = vec2((tc.x*2.-1.)*ext*sa, (tc.y*2.-1.)*ext);
+    float tile = smoothstep(0., .1, f.x)*smoothstep(1., .9, f.x)*smoothstep(0., .1, f.y)*smoothstep(1., .9, f.y);
+    float e = clamp((detJ(Pc, jk, jt) - 1.)*2.4, -1., 1.);
+    vec3 cc = e > 0. ? mix(ink*.45, ca, e) : mix(ink*.45, cool, -e);
+    em += (cc*(.05 + .3*abs(e))*(.4 + .75*lam)*tile + mix(ca, hot, .55)*(1. - tile)*(.2 + .25*abs(e)))*wJ;
+    inkA += ((.18 + .45*abs(e))*tile + .5*(1. - tile))*wJ;
+  }
+  /* the Hessian: a landscape of tiles; colour is the curvature class (bowl cool, cap ember, saddle white-hot) */
+  if (wH2 > 0.) {
+    vec2 g2 = uv*vec2(HX, HY), f = fract(g2), tc = (floor(g2) + .5)/vec2(HX, HY);
+    vec2 Pc = vec2((tc.x*2.-1.)*ext*sa, (tc.y*2.-1.)*ext);
+    float tile = smoothstep(0., .1, f.x)*smoothstep(1., .9, f.x)*smoothstep(0., .1, f.y)*smoothstep(1., .9, f.y);
+    vec3 H = hessH(Pc); float tr = H.x + H.z, dt = H.x*H.z - H.y*H.y;
+    float disc = sqrt(max(tr*tr*.25 - dt, 0.)), l1 = tr*.5 - disc, l2 = tr*.5 + disc;
+    float mag = clamp(sqrt(max(abs(l1), abs(l2)))/5.5, 0., 1.);
+    vec3 cc = dt < 0. ? mix(ink*.3, hot, .35 + .65*mag) : (tr > 0. ? mix(ink*.25, cool, .3 + .7*mag) : mix(ink*.25, ca, .3 + .7*mag));
+    float cont = bands(fH(wp.xz)*16. + .5, .9)*smoothstep(.01, .08, abs(fH(wp.xz)));
+    float lit = smoothstep(.03, .35, mag);
+    em += (cc*(.025 + .55*mag*lit)*(.35 + .9*lam)*tile + mix(ca, hot, .5)*(1. - tile)*.05 + hot*cont*.24)*wH2;
+    inkA += ((.12 + .55*mag*lit)*tile + .3*cont + .12*(1. - tile))*wH2;
   }
   /* three classes of change, built as a city: roofs carry the class, windows burn in its colour */
   if (wK > 0.) {
@@ -587,6 +648,46 @@ const kTex = tex(UW, UH, gl.RGBA16F, gl.RGBA, gl.FLOAT, new Float32Array(UW * UH
 const TX = 44, TY = Math.round(44 / SA);
 const LANES = Array.from({ length: 5 }, (_, i) => i * 1.2566 + (rand() - .5) * .7);
 let SWEEP = -1;
+const JXN = 66, JYN = Math.round(66 / SA), HXN = 72, HYN = Math.round(72 / SA);
+const jacK = t => .9 * inout(span(t, T.jac + .3, T.jac + 1.7));
+const Gm = (x, y, t) => [.17 * Math.sin(2.3 * y + .6 * t) * Math.cos(1.5 * x), .17 * Math.sin(2.0 * x - .5 * t) * Math.cos(1.3 * y)];
+const Fmap = (x, y, k, t) => { const g = Gm(x, y, t); return [x + k * g[0], y + k * g[1]]; };
+const Jm = (x, y, k, t) => { const a = 2.3 * y + .6 * t, b = 2.0 * x - .5 * t;
+  return [1 - k * .17 * 1.5 * Math.sin(a) * Math.sin(1.5 * x), k * .17 * 2.3 * Math.cos(a) * Math.cos(1.5 * x),
+          k * .17 * 2.0 * Math.cos(b) * Math.cos(1.3 * y), 1 - k * .17 * 1.3 * Math.sin(b) * Math.sin(1.3 * y)]; };   /* [J11, J12, J21, J22] */
+const HCJ = [[-.62, -.28, .25, -.35], [.48, -.22, .05, .75], [.18, .42, .04, -.7]];
+const fHj = (x, y) => HCJ.reduce((v, [cx, cy, w, A]) => v + A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / w), 0);
+const gradH = (x, y) => HCJ.reduce((g, [cx, cy, w, A]) => { const e = A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / w); return [g[0] - 2 * (x - cx) / w * e, g[1] - 2 * (y - cy) / w * e]; }, [0, 0]);
+const hessHj = (x, y) => HCJ.reduce((H, [cx, cy, w, A]) => { const dx = x - cx, dy = y - cy, e = A * Math.exp(-(dx * dx + dy * dy) / w); return [H[0] + e * (4 * dx * dx / (w * w) - 2 / w), H[1] + e * 4 * dx * dy / (w * w), H[2] + e * (4 * dy * dy / (w * w) - 2 / w)]; }, [0, 0, 0]);
+function eig2([a, b, c]) {
+  const tr = a + c, d = Math.sqrt(Math.max(tr * tr / 4 - (a * c - b * b), 0)), l1 = tr / 2 - d, l2 = tr / 2 + d;
+  const vec = l => { const v = Math.abs(b) > 1e-9 ? [l - c, b] : (Math.abs(a - l) < Math.abs(c - l) ? [1, 0] : [0, 1]); const n = Math.hypot(v[0], v[1]) || 1; return [v[0] / n, v[1] / n]; };
+  return [l1, l2, vec(l1), vec(l2)];
+}
+/* the Jacobian probe: a small cell at p0, its exact image under F and its linear image J·cell */
+const JP = [-.3, .14], JS = .09;
+function jacProbe(t) {
+  const k = jacK(t), tt = t - T.jac, edge = [];
+  for (let side = 0; side < 4; side++) for (let i = 0; i < 12; i++) {
+    const u = i / 12, d = [[-1 + 2 * u, -1], [1, -1 + 2 * u], [1 - 2 * u, 1], [-1, 1 - 2 * u]][side];
+    edge.push(Fmap(JP[0] + d[0] * JS / 2, JP[1] + d[1] * JS / 2, k, tt));
+  }
+  let area = 0; for (let i = 0; i < edge.length; i++) { const a = edge[i], b = edge[(i + 1) % edge.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  const J = Jm(JP[0], JP[1], k, tt);
+  return { edge, J, det: J[0] * J[3] - J[1] * J[2], ratio: Math.abs(area / 2) / (JS * JS), c: Fmap(JP[0], JP[1], k, tt) };
+}
+/* the Hessian probe walks from the flat minimum over the saddle towards the sharp maximum */
+const HPATH = [[-.58, -.22], [-.12, .02], [.3, .12], [.44, -.08]];
+function hesProbe(t) {
+  const q = inout(span(t, T.hes + 1.1, T.cls - .5)) * (HPATH.length - 1), i = Math.min(HPATH.length - 2, Math.floor(q)), f = q - i;
+  const x = lerp(HPATH[i][0], HPATH[i + 1][0], f), y = lerp(HPATH[i][1], HPATH[i + 1][1], f);
+  const H = hessHj(x, y), h = 1e-4, gxp = gradH(x + h, y), gxm = gradH(x - h, y), gyp = gradH(x, y + h), gym = gradH(x, y - h);
+  const JG = [(gxp[0] - gxm[0]) / (2 * h), (gyp[0] - gym[0]) / (2 * h), (gxp[1] - gxm[1]) / (2 * h), (gyp[1] - gym[1]) / (2 * h)];
+  const diff = Math.max(Math.abs(H[0] - JG[0]), Math.abs(H[1] - JG[1]), Math.abs(H[1] - JG[2]), Math.abs(H[2] - JG[3]));
+  return { x, y, H, JG, diff, e: eig2(H) };
+}
+const hesRise = (t, x, y) => { const r = clamp(((t - T.hes) * 1.15 - Math.hypot(x, y) * 1.1) / .7); return r * r * (3 - 2 * r); };
+const hesY = (t, x, y) => (fHj(x, y) * .42 + .015) * W.H * hesRise(t, x, y);
 const DXN = 92, DYN = Math.round(92 / SA);
 const TGX = Math.ceil(VW / 46), TGY = Math.ceil(VH / 46);
 let flipAt = null, flipOrigin = [VW / 2, VH / 2], flipRate = 1;
@@ -716,8 +817,9 @@ const FOV = 32 * Math.PI / 180, D0 = 1 / Math.tan(FOV / 2), PROJ = persp(FOV, AS
 const KEYS = [   /* t, elevation°, azimuth, distance, look-at z */
   [0, 89.9, 0, 1, 0], [T.horizon + 1.5, 89.9, 0, 1, 0], [T.einstein + 2.2, 57, -.5, .95, .05], [T.rt, 58, -.7, .95, .05],
   [T.rt + 1.1, 89.9, 0, 1, 0], [T.base + .2, 89.9, 0, 1, 0], [T.base + 1.7, 56, .35, .95, .05],
-  [T.drum + 1.1, 42, .65, 1.0, .04, 0, .16], [T.minimal - .3, 50, 1.2, 1.04, .03, 0, .18], [T.minimal + 1.0, 16, 1.5, 1.12, 0, .34, .2], [T.mobius + .9, 34, 2.5, 1.12, 0, .3, .2], [T.torus + .9, 42, 3.3, 1.3, 0, .28, .2], [T.cls - .2, 40, 3.9, 1.12, 0, .2, .08],
-  [T.cls + 1.0, 36, 4.4, 1.02, .04, 0, .14], [T.cls + 2.5, 26, 5.2, .9, .1, .02, .14], [T.cls + 3.9, 50, 5.9, 1.08, .04, 0, .1],
+  [T.drum + 1.1, 42, .65, 1.0, .04, 0, .16], [T.minimal - .3, 50, 1.2, 1.04, .03, 0, .18], [T.minimal + 1.0, 16, 1.5, 1.12, 0, .34, .2], [T.mobius + .9, 34, 2.5, 1.12, 0, .3, .2], [T.torus + .9, 42, 3.3, 1.3, 0, .28, .2],
+  [T.jac - .1, 62, 3.6, 1.22, .02, .04, .12], [T.jac + 1.4, 70, 3.9, 1.16, .02, 0, .15], [T.hes - .2, 64, 4.1, 1.06, .03, 0, .15], [T.hes + 1.6, 36, 4.6, 1.0, .05, .05, .16], [T.cls - .2, 44, 5.0, 1.08, .04, 0, .1],
+  [T.cls + 1.0, 36, 5.4, 1.02, .04, 0, .14], [T.cls + 2.5, 26, 5.85, .9, .1, .02, .14], [T.cls + 3.9, 50, 6.1, 1.08, .04, 0, .1],
   [T.fractal + .9, 89.9, 6.2832, 1, 0], [T.formb, 89.9, 6.2832, 1, 0], [T.r1, 54, 5.86, .9, .12], [T.end + 4, 51, 5.66, .92, .1]
 ];
 let MVP, EYE, TILT = 0, HGT = 0;
@@ -745,7 +847,9 @@ function weights(t) {
     Uh: up(t, T.base, .4) * down(t, T.drum, .7),
     A: 0, B: 0,
     D: up(t, T.drum, .9) * down(t, T.minimal, .9),
-    Mn: up(t, T.minimal - .1, 1) * down(t, T.cls, .9),
+    Mn: up(t, T.minimal - .1, 1) * down(t, T.jac, .9),
+    J: up(t, T.jac, .8) * down(t, T.hes, .9),
+    H: up(t, T.hes, .7) * down(t, T.cls, .9),
     K: up(t, T.cls, .6) * down(t, T.fractal + .2, .8),
     C: up(t, T.fractal, .5)
   };
@@ -773,6 +877,8 @@ function render(t) {
   f1("gridN", W.S > .02 ? 10 : 4);
   f1("wP", W.P); f1("wS", W.S); f1("wR", W.R); f1("wU", W.U); f1("wUh", W.Uh); f1("wT", W.A); f1("wB", W.B); f1("wK", W.K); f1("wC", W.C);
   f1("TX", TX); f1("TY", TY); f1("sweep", SWEEP);
+  f1("wJ", W.J); f1("wH2", W.H); f1("jk", jacK(t)); f1("jt", t - T.jac); f1("ht", (t - T.hes) * 1.15); f1("ext", EXT);
+  f1("JX", JXN); f1("JY", JYN); f1("HX", HXN); f1("HY", HYN);
   f1("wD", W.D); f1("DX", DXN); f1("DY", DYN); f1("Da", .8); f1("dtime", t - T.drum);
   f1("a1", 1); f1("a2", up(t, T.drum + .7, .7)); f1("a3", up(t, T.drum + 1.4, .7)); f1("a4", up(t, T.drum + 2.1, .7));
   f1("pr", .05 + .25 * sci(span(t, .2, T.horizon))); f1("rs", RS); f1("Rd", RD);
@@ -880,6 +986,56 @@ function drawRT(t) {
   g.restore();
 }
 
+/* the Jacobian overlay: where the source cell was, where F sends it, and the linear guess J·cell */
+function drawJac(t) {
+  if (W.J <= .01) return;
+  const P = jacProbe(t), a = W.J * up(t, T.jac + .5, .6), y0 = .03;
+  if (a <= .01) return;
+  const S = (x, z) => project(MVP, x, y0, z);
+  g.save(); g.globalCompositeOperation = ADD(); g.lineJoin = "round";
+  const src = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => S(JP[0] + u * JS / 2, JP[1] + v * JS / 2));
+  g.setLineDash([3, 3]); line(g, [...src, src[0]], PAL.ink, .45 * a, 1); g.setLineDash([]);
+  const ed = P.edge.map(([x, z]) => S(x, z)); line(g, [...ed, ed[0]], hot(), .95 * a, 1.8);
+  const [j11, j12, j21, j22] = P.J, c = P.c;
+  const lin = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => S(c[0] + (j11 * u + j12 * v) * JS / 2, c[1] + (j21 * u + j22 * v) * JS / 2));
+  g.setLineDash([5, 4]); line(g, [...lin, lin[0]], PAL.a, .9 * a, 1.2); g.setLineDash([]);
+  const o = S(c[0], c[1]);
+  [[j11, j21, PAL.a], [j12, j22, PAL.cool]].forEach(([dx, dz, col]) => { const e = S(c[0] + dx * JS * 1.7, c[1] + dz * JS * 1.7); line(g, [o, e], col, a, 1.6); g.fillStyle = rgba(col, a); g.beginPath(); g.arc(e[0], e[1], 2.4, 0, 6.283); g.fill(); });
+  g.fillStyle = rgba(hot(), a); g.beginPath(); g.arc(o[0], o[1], 3, 0, 6.283); g.fill();
+  g.restore();
+}
+/* the Hessian overlay: the gradient field on the surface and the two principal directions at the probe */
+function drawHes(t) {
+  if (W.H <= .01) return;
+  const a = W.H;
+  g.save(); g.globalCompositeOperation = ADD(); g.lineCap = "round";
+  g.strokeStyle = rgba(PAL.ink, .38 * a); g.lineWidth = 1; g.beginPath();
+  for (let j = 0; j < 11; j++) for (let i = 0; i < 19; i++) {
+    const x = (i / 18 * 2 - 1) * 1.45, y = (j / 10 * 2 - 1) * .88, gr = gradH(x, y), m = Math.hypot(gr[0], gr[1]);
+    if (m < .05 || hesRise(t, x, y) < .5) continue;
+    const L = .075 * Math.min(1, m / 3), ex = x + gr[0] / m * L, ey = y + gr[1] / m * L;
+    const s0 = project(MVP, x, hesY(t, x, y) + .01, y), s1 = project(MVP, ex, hesY(t, ex, ey) + .01, ey);
+    g.moveTo(s0[0], s0[1]); g.lineTo(s1[0], s1[1]);
+    const ang = Math.atan2(s1[1] - s0[1], s1[0] - s0[0]);
+    g.moveTo(s1[0], s1[1]); g.lineTo(s1[0] - 4 * Math.cos(ang - .5), s1[1] - 4 * Math.sin(ang - .5));
+    g.moveTo(s1[0], s1[1]); g.lineTo(s1[0] - 4 * Math.cos(ang + .5), s1[1] - 4 * Math.sin(ang + .5));
+  }
+  g.stroke();
+  const P = hesProbe(t), pa = a * up(t, T.hes + .9, .5);
+  if (pa > .01) {
+    const [l1, l2, v1, v2] = P.e, o = project(MVP, P.x, hesY(t, P.x, P.y) + .02, P.y);
+    [[l1, v1], [l2, v2]].forEach(([l, v]) => {
+      const L = .1 + .1 * Math.min(1, Math.abs(l) / 12), col = l < 0 ? PAL.a : PAL.cool;
+      const e1 = project(MVP, P.x + v[0] * L, hesY(t, P.x + v[0] * L, P.y + v[1] * L) + .02, P.y + v[1] * L);
+      const e2 = project(MVP, P.x - v[0] * L, hesY(t, P.x - v[0] * L, P.y - v[1] * L) + .02, P.y - v[1] * L);
+      line(g, [e2, o, e1], col, pa, 2.2);
+      [e1, e2].forEach(e => { g.fillStyle = rgba(col, pa); g.beginPath(); g.arc(e[0], e[1], 2.6, 0, 6.283); g.fill(); });
+    });
+    g.fillStyle = rgba(hot(), pa); g.beginPath(); g.arc(o[0], o[1], 3.4, 0, 6.283); g.fill();
+  }
+  g.restore();
+}
+
 /* box counting on the fabric */
 function drawMeasure(t) {
   if (!M) return;
@@ -937,13 +1093,21 @@ const PLATES = {
     f: () => curve(x => { const v = (x * 2 - 1) * Math.PI, K = Math.cos(v) / (.42 * (1 + .42 * Math.cos(v))); return (K + 4.105) / (1.677 + 4.105); }),
     g: () => curve(() => 4.105 / (1.677 + 4.105)),
     read: () => [`A = 4π²Rr = ${(4 * Math.PI ** 2 * .42).toFixed(2)} · V = 2π²Rr² = ${(2 * Math.PI ** 2 * .42 ** 2).toFixed(2)}`, L3("R = 1, r = 0.42 · ∮K dA = 0", "R = 1, r = 0.42 · ∮K dA = 0", "R = 1, r = 0.42 · ∮K dA = 0")] },
+  jac: { title: L3("det J along the probe's row", "sonda satırı boyunca det J", "det J entlang der Sondenzeile"), ax: ["x", "det J"],
+    f: t => curve(x => { const J = Jm((x * 2 - 1) * 1.45, JP[1], jacK(t), t - T.jac); return (J[0] * J[3] - J[1] * J[2] - .4) / 1.3; }),
+    mark: t => { const P = jacProbe(t); return [(JP[0] / 1.45 + 1) / 2, (P.det - .4) / 1.3]; },
+    read: t => { const P = jacProbe(t), f = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2); return [`det J = ${P.det.toFixed(2)} · A′/A = ${P.ratio.toFixed(2)}`, `J(p) = [${f(P.J[0])} ${f(P.J[1])}; ${f(P.J[2])} ${f(P.J[3])}]`]; } },
+  hes: { eig: true, title: L3("eigenvalues of H_f at the probe", "sondada H_f özdeğerleri", "Eigenwerte von H_f an der Sonde"),
+    read: t => { const P = hesProbe(t), [l1, l2] = P.e, f = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+      const cls = l1 * l2 < 0 ? L3("saddle", "semer", "Sattel") : l1 > 0 ? L3("bowl", "çanak", "Schale") : L3("cap", "tepe", "Kuppe");
+      return [`λ₁ = ${f(l1)} · λ₂ = ${f(l2)} · ${cls}`, `H_f = J∇f = [${f(P.H[0])} ${f(P.H[1])}; ${f(P.H[1])} ${f(P.H[2])}] · Δ < 10⁻⁵`]; } },
   cls: { bars: true, title: L3("classes of Δu · settled cells", "Δu sınıfları · yerleşik hücreler", "Klassen von Δu · besiedelte Zellen"),
     read: () => CL ? [`Moran’s I = ${CL.I.toFixed(3)}`, `δ = 0.1 · ${L3("rook contiguity", "kenar komşuluğu", "Rook-Nachbarschaft")} · n = ${CL.n}`] : ["", ""] },
   fractal: { title: L3("settlement front r(t)", "yerleşim cephesi r(t)", "Siedlungsfront r(t)"), ax: ["t", "r"],
     f: t => { const k = span(t, WAVE.t0, WAVE.t1); return curve(x => x <= k ? meas(x) : meas(k)); },
     read: () => [`${SW}×${SH} · ${steps.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("steps", "adım", "Schritte")}`, "Gray–Scott · F 0.0545 → 0.0367 · k 0.0620 → 0.0649"] }
 };
-const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "minimal", "mobius", "torus", "cls", "fractal"];
+const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "minimal", "mobius", "torus", "jac", "hes", "cls", "fractal"];
 function drawPlate(t) {
   if (VW < 1000) return;
   const a = up(t, T.horizon + .3, .6) * (1 - span(t, T.formb, T.formb + .5));
@@ -965,7 +1129,17 @@ function drawPlate(t) {
   if (k < 1 && prevP) head(prevP, 1 - k);
   head(P, prevP ? k : 1);
   g.globalAlpha = a;
-  if (P.bars) {
+  if (P.eig) {
+    const Pr = hesProbe(t), [l1, l2] = Pr.e, sc = Math.max(4, Math.abs(l1), Math.abs(l2)) * 1.1, cx = (px0 + px1) / 2;
+    g.globalAlpha = a * (prevP ? k : 1);
+    g.strokeStyle = PAL.css.rule; g.beginPath(); g.moveTo(cx + .5, py1 - 4); g.lineTo(cx + .5, py0); g.stroke();
+    [[l1, "λ₁"], [l2, "λ₂"]].forEach(([l, lab], i) => {
+      const y = py1 + 22 + i * 46, w = (px1 - px0) / 2 * l / sc, col = l < 0 ? PAL.a : PAL.cool;
+      g.fillStyle = rgba(col, .9); g.fillRect(Math.min(cx, cx + w), y, Math.abs(w), 14);
+      g.fillStyle = PAL.css.ink3; g.fillText(lab, px0, y + 2);
+      g.textAlign = l < 0 ? "left" : "right"; g.fillStyle = PAL.css.ink; g.fillText(((l < 0 ? "−" : "") + Math.abs(l).toFixed(2)), l < 0 ? cx + 8 : cx - 8, y + 2); g.textAlign = "left";
+    });
+  } else if (P.bars) {
     if (CL) {
       const rows = [[L3("decline", "azalma", "Rückgang"), CL.d, PAL.cool], [L3("stable", "durağan", "stabil"), CL.s, PAL.ink3], [L3("growth", "büyüme", "Wachstum"), CL.g, PAL.a]];
       rows.forEach(([lab, v, col], i) => {
@@ -1015,6 +1189,10 @@ const SCENES = [
     note: L3("Where is the other side? · colour is the sign of v·sin(u/2): it flips after one circuit", "Öteki yüz nerede? · renk v·sin(u/2) işaretidir: bir turda tersine döner", "Wo ist die andere Seite? · Farbe ist das Vorzeichen von v·sin(u/2): es kippt nach einem Umlauf") },
   { id: "torus", tex: ["torA", "torB", "torC"], title: L3("Torus", "Torus", "Torus"), src: L3("homepage chapter 09 / 16 · Gaussian curvature", "ana sayfa bölüm 09 / 16 · Gauss eğriliği", "Startseite Kapitel 09 / 16 · Gaußkrümmung"),
     note: L3("Where does curvature change sign? · K > 0 outside, K < 0 inside, K = 0 on the top and bottom circles", "Eğrilik nerede işaret değiştirir? · dışta K > 0, içte K < 0, üst ve alt çemberde K = 0", "Wo wechselt die Krümmung ihr Vorzeichen? · außen K > 0, innen K < 0, oben und unten K = 0") },
+  { id: "jac", tex: ["jacA", "jacB"], title: L3("Jacobian", "Jacobi matrisi", "Jacobi-Matrix"), src: L3("standard definition · first derivatives", "standart tanım · birinci türevler", "Standarddefinition · erste Ableitungen"),
+    note: L3("One measures stretching: a small cell lands as a parallelogram, and det J is how much its area scales", "Biri gerilmeyi ölçer: küçük bir hücre paralelkenara dönüşür, det J alanının ne kadar ölçeklendiğidir", "Eine misst Dehnung: eine kleine Zelle wird zum Parallelogramm, det J ist ihr Flächenmaßstab") },
+  { id: "hes", tex: ["hesA", "hesB"], title: L3("Hessian", "Hessian matrisi", "Hesse-Matrix"), src: L3("standard definition · second derivatives", "standart tanım · ikinci türevler", "Standarddefinition · zweite Ableitungen"),
+    note: L3("The other measures bending: eigenvalues are curvatures, both positive a bowl, both negative a cap, mixed a saddle", "Diğeri bükülmeyi ölçer: özdeğerler eğriliklerdir; ikisi pozitifse çanak, ikisi negatifse tepe, karışıksa semer", "Die andere misst Biegung: Eigenwerte sind Krümmungen, beide positiv eine Schale, beide negativ eine Kuppe, gemischt ein Sattel") },
   { id: "cls", tex: ["class", "moran"], eq: "eq-class", note: L3("Δu between two snapshots of this run · towers rise with u(t₁) · classes and Moran’s I computed now", "bu koşunun iki anı arasında Δu · kuleler u(t₁) ile yükselir · sınıflar ve Moran I şimdi hesaplandı", "Δu zwischen zwei Momenten dieses Laufs · Türme wachsen mit u(t₁) · Klassen und Moran’s I jetzt berechnet") },
   { id: "fractal", tex: ["box"], title: L3("Box-counting dimension", "Kutu sayma boyutu", "Box-Counting-Dimension"), src: L3("Fractal analysis · İzmir & Turkish cities · 2025–26", "Fraktal analiz · İzmir ve Türk kentleri · 2025–26", "Fraktalanalyse · İzmir & türkische Städte · 2025–26"), note: L3("the urbanised area resolves into a street fabric · measured on this frame", "kentleşmiş alan bir sokak dokusuna çözülür · bu karede ölçülür", "die urbane Fläche löst sich in ein Straßengefüge auf · an diesem Bild gemessen") },
   { id: "formb", tex: ["formB2"], eq: "eq-form-b", note: "" }
@@ -1037,7 +1215,7 @@ function showScene(i) {
   [...eqbox.children].forEach(c => c.classList.add("gx-swap", "gx-out"));
   setTimeout(fill, 330);
 }
-const sceneAt = t => { const ts = [T.planck, T.horizon, T.einstein, T.rt, T.base, T.drum, T.minimal, T.mobius, T.torus, T.cls, T.fractal, T.formb]; let i = 0; ts.forEach((v, k) => { if (t >= v) i = k; }); return i; };
+const sceneAt = t => { const ts = [T.planck, T.horizon, T.einstein, T.rt, T.base, T.drum, T.minimal, T.mobius, T.torus, T.jac, T.hes, T.cls, T.fractal, T.formb]; let i = 0; ts.forEach((v, k) => { if (t >= v) i = k; }); return i; };
 
 /* ---------------- the hand-off: read-only targets on the live page ---------------- */
 /* queried when needed: the hero builds its score after this script runs */
@@ -1127,18 +1305,20 @@ function flyEquation() {
 
 /* ---------------- HUD ---------------- */
 const NAMES = [L3("Planck length", "Planck uzunluğu", "Planck-Länge"), L3("Horizon", "Ufuk", "Horizont"), L3("Curvature", "Eğrilik", "Krümmung"), L3("Holography", "Holografi", "Holografie"),
-  L3("Form base", "Ana form", "Grundform"), L3("Membrane", "Zar", "Membran"), L3("Minimal surface", "Minimal yüzey", "Minimalfläche"), L3("Möbius strip", "Möbius şeridi", "Möbiusband"), "Torus", L3("Classes", "Sınıflar", "Klassen"), L3("Fractal", "Fraktal", "Fraktal"), "Form B"];
-const SCALE = ["10⁻³⁵ m", "10⁴ m", "10⁴ m", "AdS₃", "10⁴ m · Ankara", "a = 0.8", "a = 1", "R = 1 · w = 0.45", "R = 1 · r = 0.42", "10⁴ m", `10³ m · ${L3("fabric", "doku", "Gefüge")}`, "10⁴ m"];
+  L3("Form base", "Ana form", "Grundform"), L3("Membrane", "Zar", "Membran"), L3("Minimal surface", "Minimal yüzey", "Minimalfläche"), L3("Möbius strip", "Möbius şeridi", "Möbiusband"), "Torus", "Jacobian", L3("Hessian", "Hessian", "Hesse"), L3("Classes", "Sınıflar", "Klassen"), L3("Fractal", "Fraktal", "Fraktal"), "Form B"];
+const SCALE = ["10⁻³⁵ m", "10⁴ m", "10⁴ m", "AdS₃", "10⁴ m · Ankara", "a = 0.8", "a = 1", "R = 1 · w = 0.45", "R = 1 · r = 0.42", "F : R² → R²", "f : R² → R", "10⁴ m", `10³ m · ${L3("fabric", "doku", "Gefüge")}`, "10⁴ m"];
 $(".gx-bl").innerHTML = NAMES.map(() => `<i class="gx-seg"><i></i></i>`).join("") + `<span class="gx-name"></span>`;
 const segs = [...dlg.querySelectorAll(".gx-seg > i")];
 const PARAMS = [`ħ = 1.0546 × 10⁻³⁴ · G = 6.6743 × 10⁻¹¹ · c = 2.9979 × 10⁸ (SI)`, "k = 1.3806 × 10⁻²³ J/K · M☉ = 1.9885 × 10³⁰ kg", L3("conceptual paths, not geodesics · embedding of the equatorial slice", "temsili yollar, jeodezik değil · ekvator kesitinin gömmesi", "schematische Wege, keine Geodäten · Einbettung des Äquatorschnitts"),
   L3("Poincaré disk · rings of equal hyperbolic distance", "Poincaré diski · eşit hiperbolik uzaklık halkaları", "Poincaré-Scheibe · Ringe gleicher hyperbolischer Distanz"), `D = 0.08 · r = 0.025 · ${UW}×${UH} · Euler · floor 0.002 · ${L3("synthetic seeds", "sentetik tohumlar", "synthetische Keime")}`, `c = 0.9 · n = 1…4 · ${DXN}×${DYN} ${L3("columns", "sütun", "Säulen")} · J₀ ${L3("by quadrature", "sayısal integralle", "per Quadratur")}`, `${L3("64 × 24 tiles", "64 × 24 karo", "64 × 24 Kacheln")} · v ∈ [−1.45, 1.45] · ${L3("colour = K", "renk = K", "Farbe = K")}`,
-  `u ∈ [0, 2π] · v ∈ [−0.45, 0.45] · ${L3("one boundary, χ = 0", "tek sınır, χ = 0", "ein Rand, χ = 0")}`, `K ∈ [${(-1 / (.42 * .58)).toFixed(3)}, ${(1 / (.42 * 1.42)).toFixed(3)}] · ${L3("colour = sign of K", "renk = K’nin işareti", "Farbe = Vorzeichen von K")}`, `δ = 0.1 · W: ${L3("rook", "kenar komşuluğu", "Rook")} · ${L3("tower height = u(t₁) with seeded variation (schematic)", "kule yüksekliği = u(t₁), tohumlu çeşitleme (şematik)", "Turmhöhe = u(t₁) mit Saat-Variation (schematisch)")}`, `${SW}×${SH} · ${L3("box sizes 64 → 4", "kutu boyları 64 → 4", "Boxgrößen 64 → 4")}`, ""];
+  `u ∈ [0, 2π] · v ∈ [−0.45, 0.45] · ${L3("one boundary, χ = 0", "tek sınır, χ = 0", "ein Rand, χ = 0")}`, `K ∈ [${(-1 / (.42 * .58)).toFixed(3)}, ${(1 / (.42 * 1.42)).toFixed(3)}] · ${L3("colour = sign of K", "renk = K’nin işareti", "Farbe = Vorzeichen von K")}`, `${JXN}×${JYN} ${L3("tiles", "karo", "Kacheln")} · k = 0.9 · ${L3("colour = det J · dashed = J·cell", "renk = det J · kesikli = J·hücre", "Farbe = det J · gestrichelt = J·Zelle")}`,
+  `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("colour = curvature class · arrows = ∇f", "renk = eğrilik sınıfı · oklar = ∇f", "Farbe = Krümmungsklasse · Pfeile = ∇f")}`,
+  `δ = 0.1 · W: ${L3("rook", "kenar komşuluğu", "Rook")} · ${L3("tower height = u(t₁) with seeded variation (schematic)", "kule yüksekliği = u(t₁), tohumlu çeşitleme (şematik)", "Turmhöhe = u(t₁) mit Saat-Variation (schematisch)")}`, `${SW}×${SH} · ${L3("box sizes 64 → 4", "kutu boyları 64 → 4", "Boxgrößen 64 → 4")}`, ""];
 let lastI = -1;
 function hudFrame(t) {
   const i = sceneAt(t);
   if (i !== lastI) { lastI = i; $(".gx-phase").textContent = NAMES[i]; $(".gx-name").textContent = `${String(i + 1).padStart(2, "0")} / ${NAMES.length} · ${NAMES[i]}`; $(".gx-params").textContent = PARAMS[i]; }
-  const ts = [T.planck, T.horizon, T.einstein, T.rt, T.base, T.drum, T.minimal, T.mobius, T.torus, T.cls, T.fractal, T.formb, T.flip0];
+  const ts = [T.planck, T.horizon, T.einstein, T.rt, T.base, T.drum, T.minimal, T.mobius, T.torus, T.jac, T.hes, T.cls, T.fractal, T.formb, T.flip0];
   segs.forEach((s, k) => s.style.transform = `scaleX(${span(t, ts[k], ts[k + 1]).toFixed(3)})`);
   $(".gx-clock").textContent = `t = ${t.toFixed(3)} s`;
   $(".gx-scale").textContent = `${L3("scale", "ölçek", "Maßstab")} ≈ ${SCALE[i]}`;
@@ -1203,7 +1383,7 @@ function simulate(dt) {
   /* governing form: parameters follow the manuscript's three forms */
   if (t >= T.drum) { FP.kap = .0012 * up(t, T.drum, .5); FP.lam = .06 * up(t, T.drum, .5); }
   if (t >= T.formb) FP.beta = 4 * up(t, T.formb, .5);
-  const uspf = t < T.base ? 0 : t < T.drum ? 2 : t < T.cls ? .45 : .2;
+  const uspf = t < T.base ? 0 : t < T.drum ? 2 : t < T.cls ? .3 : .2;
   acc += uspf * dt * 60;
   for (const s of SEEDS) if (!s.done && t >= s.t) { s.done = 1; stepForm([s.x, s.y, s.r, 1]); }
   let n = Math.min(24, Math.floor(acc)); acc -= n; while (n-- > 0) stepForm();
@@ -1225,7 +1405,7 @@ function frame(now) {
   render(t);
   g.clearRect(0, 0, VW, VH); gt.clearRect(0, 0, VW, VH);
   if (!exiting) {
-    drawHorizon(t); drawPaths(t); drawRT(t); drawMeasure(t); drawPlate(t);
+    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawHes(t); drawMeasure(t); drawPlate(t);
     if (t >= T.c0) { once("parts", buildParticles); drawParticles(t); }
     if (t >= T.fly) once("fly", flyEquation);
     hudFrame(t); sparkFrame(t);
