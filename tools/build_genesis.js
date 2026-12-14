@@ -126,8 +126,9 @@ console.log(proto ? "(prototype)" : "", CITY ? `cities: ${[CITY, CITY2].filter(B
       .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(T.desc[li])}"`)
       .replace(/(alt" content="Mustafa Raşit Şahin — )[^"]*"/g, `$1${esc(T.title[li])}"`)
       .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/, "")
-      .replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*"/g, (m, a) => fs.existsSync(path.join(__dirname, "..", "assets/img/genesis/18-cities.webp")) ? `${a}https://mustafaras.github.io/assets/img/genesis/18-cities.webp"` : m)
-      .replace(/<meta property="og:image:(?:width|height|type)"[^>]*>\n?/g, m => fs.existsSync(path.join(__dirname, "..", "assets/img/genesis/18-cities.webp")) ? "" : m);
+      /* the share card: a 1200×630 JPEG cut from the two-city poster, when present */
+      .replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*"/g, (m, a) => fs.existsSync(path.join(__dirname, "..", "assets/img/genesis/og-genesis.jpg")) ? `${a}https://mustafaras.github.io/assets/img/genesis/og-genesis.jpg"` : m)
+      .replace(/(<meta property="og:image:type" content=")[^"]*"/, (m, a) => fs.existsSync(path.join(__dirname, "..", "assets/img/genesis/og-genesis.jpg")) ? `${a}image/jpeg"` : m);
     let n = 0;
     const sections = ACTS.map((A, ai) => {
       const end = ai + 1 < ACTS.length ? order.indexOf(ACTS[ai + 1].from) : order.length;
@@ -168,7 +169,7 @@ ${items}
 ${sections}
   </div>
 </main>`;
-    const css = `<link rel="stylesheet" href="${lang === "en" ? "" : "../"}assets/css/genesis-page.css?v=1">\n`;
+    const css = `<link rel="stylesheet" href="${lang === "en" ? "" : "../"}assets/css/genesis-page.css?v=2">\n`;
     page = fix(head).replace("</head>", css + "</head>") + main + fix(tail);
     const dest = path.join(__dirname, "..", lang === "en" ? "" : lang, "genesis.html");
     fs.writeFileSync(dest, page);

@@ -24,4 +24,4 @@
 .gn-note { margin: 0; color: var(--ink-2); line-height: 1.55; font-size: .95rem; }
 .gn-open { margin-top: auto; align-self: flex-start; font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule-strong); padding: 6px 0; }
 .gn-open:hover, .gn-open:focus-visible { color: var(--signal); border-color: var(--signal); outline: none; }
-.gn-poster { display: block; width: calc(100% + 44px); height: auto; aspect-ratio: 16 / 10; object-fit: cover; margin: -20px -22px 6px; border-radius: 11px 11px 0 0; background: #050507; }
+.gn-poster { display: block; max-width: none; width: calc(100% + 44px); height: auto; aspect-ratio: 16 / 10; object-fit: cover; margin: -20px -22px 6px; border-radius: 11px 11px 0 0; background: #050507; }

@@ -570,7 +570,10 @@ and twist to turn the camera, which drifts back to the choreography when they le
 equations (the same prerendered KaTeX), note, and a link that opens the film at that scene. `build_genesis.js`
 reads the text from the film's own `SCENES` and `ACTS`, and the chrome from the generated formula sheet, so the
 page cannot drift from the film; it needs no WebGL and no script, and it is in the sitemap. The chapter menu
-links to it.
+links to it, and where WebGL2 is missing the header's film button opens it. Each scene carries a poster frame
+(`assets/img/genesis/NN-id.webp`, 960×600, 591 KB for all 24, lazy-loaded), rendered from the film itself with
+`?gxposter` — the frame alone, without HUD, equations, plate or controls — at mid-scene through
+`tools/qa/shoot.js`; the page's share card is a 1200×630 JPEG cut from the two-city frame.
 
 **When it plays.** Once per browser session (`sessionStorage["genesis-seen"]`). Never under
 `prefers-reduced-motion: reduce`, never without WebGL2 + `EXT_color_buffer_float`, never without
