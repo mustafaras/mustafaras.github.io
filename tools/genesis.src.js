@@ -74,10 +74,10 @@ const AT = parseFloat(qs.get("gxat"));
 
 /* ---------------- timeline (s) ---------------- */
 const T = {
-  planck: 0, horizon: 2.2, einstein: 5.4, rt: 8.8, base: 11.8, drum: 14.8, chl: 18.1, minimal: 21.4, mobius: 23.2, torus: 25.0,
-  jac: 26.9, phase: 30.2, hes: 33.5, taylor: 37.0, desc: 40.3, lap: 43.8, div: 47.1, cls: 50.4,
-  fractal: 55.0, m0: 57.2, m1: 58.2, formb: 58.7, r1: 60.1, c0: 60.4, fly: 60.7, flip0: 61.7, spk0: 62.05, spk1: 62.75,
-  sweep0: 62.95, sweep1: 63.75, end: 64.1
+  planck: 0, horizon: 2.2, einstein: 5.4, rt: 8.8, base: 11.8, drum: 14.8, chl: 18.1, minimal: 24.5, mobius: 26.3, torus: 28.1,
+  jac: 30.0, phase: 33.3, hes: 36.6, kde: 40.4, huff: 44.2, lap: 48.0, div: 51.8, cls: 55.6,
+  fractal: 60.2, m0: 62.4, m1: 63.4, formb: 63.9, r1: 65.3, c0: 65.6, fly: 65.9, flip0: 66.9, spk0: 67.25, spk1: 67.95,
+  sweep0: 68.15, sweep1: 68.95, end: 69.3
 };
 
 /* ---------------- easing & helpers ---------------- */
@@ -231,34 +231,11 @@ mat2 dG(vec2 P, float t){
               .17*2.3*cos(a)*cos(1.5*P.x), -.17*1.3*sin(b)*sin(1.3*P.y));    /* column 1: ∂/∂y */
 }
 float detJ(vec2 P, float k, float t){ mat2 J = mat2(1.) + k*dG(P, t); return J[0][0]*J[1][1] - J[1][0]*J[0][1]; }
-const vec3 HC1 = vec3(-.62, -.28, .25), HC2 = vec3(.48, -.22, .05), HC3 = vec3(.18, .42, .04);
-const vec3 HA = vec3(-.35, .75, -.7);
-float gss(vec2 P, vec3 c){ vec2 d = P - c.xy; return exp(-dot(d, d)/c.z); }
-/* tau is heat-kernel time (D t): each Gaussian widens s → s + 4Dt and drops A → A s/(s + 4Dt), exactly */
-float fH(vec2 P, float tau){
-  float v = 0.;
-  for (int i = 0; i < 3; i++) {
-    vec3 c = i == 0 ? HC1 : (i == 1 ? HC2 : HC3); float A = i == 0 ? HA.x : (i == 1 ? HA.y : HA.z);
-    float s = c.z + 4.*tau; vec2 d = P - c.xy; v += A*c.z/s*exp(-dot(d, d)/s);
-  }
-  return v;
-}
-vec3 hessH(vec2 P, float tau){   /* (fxx, fxy, fyy) */
-  vec3 H = vec3(0.);
-  for (int i = 0; i < 3; i++) {
-    vec3 c = i == 0 ? HC1 : (i == 1 ? HC2 : HC3); float A = i == 0 ? HA.x : (i == 1 ? HA.y : HA.z);
-    float s = c.z + 4.*tau; vec2 d = P - c.xy; float g = A*c.z/s*exp(-dot(d, d)/s);
-    H += g*vec3(4.*d.x*d.x/(s*s) - 2./s, 4.*d.x*d.y/(s*s), 4.*d.y*d.y/(s*s) - 2./s);
-  }
-  return H;
-}
-/* the Laplacian of A e^{-r²/s}: A e (4r²/s² − 4/s) */
-float lapG(vec2 P, vec2 c, float s, float A){ vec2 d = P - c; float r2 = dot(d, d); return A*exp(-r2/s)*(4.*r2/(s*s) - 4./s); }
-/* divergence from two potentials (a source, a sink), curl from two stream functions (two vortices) */
-float divV(vec2 P){ return lapG(P, vec2(-.5, .2), .08, .6) + lapG(P, vec2(.4, -.25), .08, -.6); }
-float curlV(vec2 P){ return -(lapG(P, vec2(.15, .45), .06, .5) + lapG(P, vec2(-.25, -.45), .06, -.5)); }
-/* Chladni figure on a square: w = cos(mπx)cos(nπy) − cos(nπx)cos(mπy) */
-float chl(vec2 Q, float m, float n){ return cos(m*3.14159265*Q.x)*cos(n*3.14159265*Q.y) - cos(n*3.14159265*Q.x)*cos(m*3.14159265*Q.y); }`;
+/* Chladni figure on a square: w = cos(mπx)cos(nπy) ± cos(nπx)cos(mπy); two modes cross-fade (M = m, n, ±1, weight) */
+float chlS(vec2 Q, vec4 M){ float a = 3.14159265; return cos(M.x*a*Q.x)*cos(M.y*a*Q.y) + M.z*cos(M.y*a*Q.x)*cos(M.x*a*Q.y); }
+float chlW(vec2 Q, float t){ return chA.w*chlS(Q, chA)*cos((1.6 + .55*length(chA.xy))*t) + chB.w*chlS(Q, chB)*cos((1.6 + .55*length(chB.xy))*t + 1.); }
+/* tiles pop up with a slight overshoot (ease-out-back) */
+float pop(float x){ x = clamp(x, 0., 1.); float y = x - 1.; return 1. + 2.70158*y*y*y + 1.70158*y*y; }`;
 const COMMON = `
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 /* barrier field B(x,y): a river-like band east of the centre (synthetic) */
@@ -326,8 +303,8 @@ void main(){
 
 const MESH_VS = `#version 300 es
 precision highp float; precision highp sampler2D;
-in vec2 p; uniform sampler2D s, uT, aT, kT; uniform mat4 mvp; uniform float sa, ext, hgt, wS, wUh, wT, wB, wK, wC, rs, TX, TY;
-uniform float wD, DX, DY, Da, dtime, a1, a2, a3, a4, wJ, wH2, jk, jt, ht, JX, JY, HX, HY, tau2, wF, wDv, wCh, rJ, rF, rDv, rCh, chT, CX, CY; uniform vec4 Aph, chW;
+in vec2 p; uniform sampler2D s, uT, aT, kT, lfT; uniform mat4 mvp; uniform float sa, ext, hgt, wS, wUh, wT, wB, wK, wC, rs, TX, TY;
+uniform float wD, DX, DY, Da, dtime, a1, a2, a3, a4, wJ, wL, jk, jt, JX, JY, HX, HY, wF, wCh, rJ, rF, rCh, chT, chS, CX, CY; uniform vec4 Aph, chA, chB;
 out vec2 uv; out vec3 wp; out float depth; out float vw; out float vin;
 ${JHGLSL}
 ${J0GLSL}
@@ -371,32 +348,27 @@ void main(){
     /* the grid is carried by F; each tile stands at log det J: stretch rises, squeeze sinks */
     vec2 tc = (floor(p*vec2(JX, JY)) + .5)/vec2(JX, JY), Pc = vec2((tc.x*2.-1.)*ext*sa, (tc.y*2.-1.)*ext);
     Pm = P + wJ*jk*Gm(P, jt);
-    float r = clamp(((rJ) - length(Pc)*1.1)/.7, 0., 1.); r = r*r*(3. - 2.*r);
+    float r = pop(((rJ) - length(Pc)*1.1)/.7);
     h += wJ*(clamp(log(max(detJ(Pc, jk, jt), .05)), -.5, .5)*.42 + .015)*r;
   }
   if (wF > 0.) {
     /* the phase portrait: each tile stands at the speed |A x| */
     vec2 v = vec2(Aph.x*PcL.x + Aph.y*PcL.y, Aph.z*PcL.x + Aph.w*PcL.y);
-    float r = RISE(rF); r = r*r*(3. - 2.*r);
+    float r = pop(RISE(rF));
     h += wF*(.26*tanh(length(v)*.32) + .012)*r;
   }
-  if (wH2 > 0.) {
-    float rise = RISE(ht); rise = rise*rise*(3. - 2.*rise);
-    h += (fH(PcL, tau2)*.42 + .015)*wH2*rise;
-  }
-  if (wDv > 0.) {
-    /* divergence as height: sources rise, sinks sink */
-    float r = RISE(rDv); r = r*r*(3. - 2.*r);
-    h += wDv*(clamp(divV(PcL)*.006, -.26, .26) + .012)*r;
+  if (wL > 0.) {
+    /* scenes 13–17: the tile heights are computed per tile on the CPU and arrive as a small texture */
+    h += wL*texture(lfT, tcL).x;
   }
   if (wCh > 0.) {
     /* the square plate: standing modes as height, nodal sand slightly raised */
     vec2 tcC = (floor(p*vec2(CX, CY)) + .5)/vec2(CX, CY), Q = vec2((tcC.x*2.-1.)*ext*sa, (tcC.y*2.-1.)*ext)/.82;
     if (max(abs(Q.x), abs(Q.y)) < 1.) {
       vec2 Q1 = Q*.5 + .5;
-      float w = chW.x*chl(Q1, 1., 2.)*cos(2.2*chT) + chW.y*chl(Q1, 2., 3.)*cos(3.6*chT + 1.) + chW.z*chl(Q1, 3., 5.)*cos(5.8*chT + 2.) + chW.w*chl(Q1, 2., 7.)*cos(7.3*chT + 3.);
-      float r = RISE(rCh); r = r*r*(3. - 2.*r);
-      h += wCh*(w*.1 + (1. - smoothstep(.06, .2, abs(w)))*.025 + .015)*r;
+      float w = chlW(Q1, chT);
+      float r = pop(RISE(rCh));
+      h += wCh*(w*.11 + (1. - smoothstep(.06, .2, abs(w)))*.035*chS + .015)*r;
     }
   }
   wp = vec3(Pm.x, h, Pm.y);
@@ -406,9 +378,9 @@ void main(){
 
 const MESH_FS = `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform sampler2D s, uT, aT, kT; uniform float sa, tilt, grid, gridN, paper, time, hgt;
-uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da, wJ, wH2, jk, jt, JX, JY, HX, HY, ext, tau2, wF, wDv, wCh, chT, cCls, cTy, cLp, tR, CX, CY;
-uniform vec4 Aph, chW; uniform vec2 tp, tg; uniform vec3 tH; uniform float tf;
+uniform sampler2D s, uT, aT, kT, lfT, lcT; uniform float sa, tilt, grid, gridN, paper, time, hgt;
+uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da, wJ, wL, jk, jt, JX, JY, HX, HY, ext, wF, wCh, chT, chS, CX, CY;
+uniform vec4 Aph, chA, chB;
 uniform vec3 bg, ink, ca, cb, hot, cool;
 in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; out vec4 o;
 ${COMMON}
@@ -495,34 +467,15 @@ void main(){
     em += (cc*(.025 + .5*abs(e)*lit)*(.35 + .9*lam)*tile + hot*(one*.8 + cnt*.18) + mix(ca, hot, .5)*(1. - tile)*.05)*wJ;
     inkA += ((.12 + .55*abs(e)*lit)*tile + one*.8 + cnt*.25 + .12*(1. - tile))*wJ;
   }
-  /* the Hessian: a landscape of tiles; colour is the curvature class (bowl cool, cap ember, saddle white-hot) */
-  if (wH2 > 0.) {
+  /* scenes 13–17: tile colour and glow from the CPU (rgb, intensity); contours from a bilinear read of the scaled field */
+  if (wL > 0.) {
     vec2 g2 = uv*vec2(HX, HY), f = fract(g2), tc = (floor(g2) + .5)/vec2(HX, HY);
-    vec2 Pc = vec2((tc.x*2.-1.)*ext*sa, (tc.y*2.-1.)*ext);
     float tile = smoothstep(0., .1, f.x)*smoothstep(1., .9, f.x)*smoothstep(0., .1, f.y)*smoothstep(1., .9, f.y);
-    vec3 H = hessH(Pc, tau2); float tr = H.x + H.z, dt = H.x*H.z - H.y*H.y;
-    float disc = sqrt(max(tr*tr*.25 - dt, 0.)), l1 = tr*.5 - disc, l2 = tr*.5 + disc;
-    float mag = clamp(sqrt(max(abs(l1), abs(l2)))/5.5, 0., 1.);
-    vec3 ccC = dt < 0. ? mix(ink*.3, hot, .35 + .65*mag) : (tr > 0. ? mix(ink*.25, cool, .3 + .7*mag) : mix(ink*.25, ca, .3 + .7*mag));
-    /* the Laplacian view: where diffusion takes (∇²f < 0, ember) and where it gives (∇²f > 0, cool) */
-    float lm = clamp(abs(tr)*(1. + 40.*tau2)*(1. + 40.*tau2)/14., 0., 1.);
-    vec3 ccL = tr < 0. ? mix(ink*.25, ca, .3 + .7*lm) : mix(ink*.25, cool, .3 + .7*lm);
-    vec3 cc = mix(ccC, ccL, cLp);
-    mag = mix(mag, sqrt(lm), cLp);
-    float fw = fH(wp.xz, tau2);
-    float cont = bands(fw*16. + .5, .9)*smoothstep(.01, .08, abs(fw));
-    /* the Taylor patch: where the quadratic model still hugs the surface */
-    if (cTy > 0.) {
-      vec2 d = wp.xz - tp; float q = tf + dot(tg, d) + .5*(tH.x*d.x*d.x + 2.*tH.y*d.x*d.y + tH.z*d.y*d.y);
-      float err = abs(fw - q), inR = 1. - smoothstep(tR - .02, tR, length(d));
-      float hug = (1. - smoothstep(.003, .03, err))*inR;
-      float qb = bands(q*16. + .5, .9);
-      em += (mix(cool, hot, .45)*hug*(.07 + .22*qb) + ca*(1. - hug)*inR*smoothstep(.03, .12, err)*.25 + hot*iso(length(d), tR, 1.3)*.5)*cTy*wH2;
-      inkA += (hug*(.12 + .3*qb) + iso(length(d), tR, 1.3)*.5)*cTy*wH2;
-    }
-    float lit = smoothstep(.03, .35, mag);
-    em += (cc*(.025 + .55*mag*lit)*(.35 + .9*lam)*tile + mix(ca, hot, .5)*(1. - tile)*.05 + hot*cont*.24)*wH2;
-    inkA += ((.12 + .55*mag*lit)*tile + .3*cont + .12*(1. - tile))*wH2;
+    vec4 Lc = texture(lcT, tc), Lf = texture(lfT, uv);
+    float cont = bands(Lf.y + .5, .9)*Lf.z;
+    float lit = smoothstep(.03, .35, Lc.a);
+    em += (Lc.rgb*(.025 + .6*Lc.a*lit)*(.35 + .9*lam)*tile + Lc.rgb*(1. - tile)*.05 + hot*cont*.22)*wL;
+    inkA += ((.12 + .55*Lc.a*lit)*tile + .3*cont + .12*(1. - tile))*wL;
   }
   /* the phase portrait of x' = A x: speed as height, colour by flow (out ember, in cool, around white) */
   if (wF > 0.) {
@@ -538,26 +491,15 @@ void main(){
     em += (cc*(.03 + .36*mag)*(.35 + .8*lam)*tile + hot*cnt*.18 + mix(ca, hot, .5)*(1. - tile)*.04)*wF;
     inkA += ((.1 + .55*mag)*tile + cnt*.25 + .1*(1. - tile))*wF;
   }
-  /* divergence and curl: sources rise and sinks sink; colour is the turning (ccw ember, cw cool) */
-  if (wDv > 0.) {
-    vec2 g2 = uv*vec2(HX, HY), f = fract(g2), tc = (floor(g2) + .5)/vec2(HX, HY);
-    vec2 Pc = vec2((tc.x*2.-1.)*ext*sa, (tc.y*2.-1.)*ext);
-    float tile = smoothstep(0., .1, f.x)*smoothstep(1., .9, f.x)*smoothstep(0., .1, f.y)*smoothstep(1., .9, f.y);
-    float dv = divV(Pc), cu = curlV(Pc), cm = clamp(abs(cu)/30., 0., 1.), dm = clamp(abs(dv)/30., 0., 1.);
-    vec3 cc = cm > dm ? (cu > 0. ? mix(ink*.25, ca, .3 + .7*cm) : mix(ink*.25, cool, .3 + .7*cm)) : mix(ink*.25, hot, .25 + .75*dm);
-    float mag = max(cm, dm), lit = smoothstep(.03, .3, mag);
-    em += (cc*(.025 + .55*mag*lit)*(.35 + .9*lam)*tile + mix(ca, hot, .5)*(1. - tile)*.04)*wDv;
-    inkA += ((.1 + .55*mag*lit)*tile + .1*(1. - tile))*wDv;
-  }
   /* the Chladni plate: modes in ember and cool, sand glowing on the nodal lines */
   if (wCh > 0.) {
     vec2 g2 = uv*vec2(CX, CY), f = fract(g2), tc = (floor(g2) + .5)/vec2(CX, CY);
     vec2 Pc = vec2((tc.x*2.-1.)*ext*sa, (tc.y*2.-1.)*ext), Q = Pc/.82;
     if (max(abs(Q.x), abs(Q.y)) < 1.) {
       vec2 Q1 = Q*.5 + .5;
-      float w = chW.x*chl(Q1, 1., 2.)*cos(2.2*chT) + chW.y*chl(Q1, 2., 3.)*cos(3.6*chT + 1.) + chW.z*chl(Q1, 3., 5.)*cos(5.8*chT + 2.) + chW.w*chl(Q1, 2., 7.)*cos(7.3*chT + 3.);
+      float w = chlW(Q1, chT);
       float tile = smoothstep(0., .1, f.x)*smoothstep(1., .9, f.x)*smoothstep(0., .1, f.y)*smoothstep(1., .9, f.y);
-      float a = clamp(abs(w)/1.4, 0., 1.), sand = 1. - smoothstep(.06, .2, abs(w));
+      float a = clamp(abs(w)/1.4, 0., 1.), sand = (1. - smoothstep(.06, .2, abs(w)))*(.25 + .75*chS);
       vec3 cc = w > 0. ? mix(ink*.25, ca, .3 + .7*a) : mix(ink*.25, cool, .3 + .7*a);
       em += (cc*(.03 + .45*a)*(.35 + .9*lam)*tile*(1. - sand) + hot*sand*(.45 + .3*lam)*tile)*wCh;
       inkA += ((.12 + .5*a)*(1. - sand) + sand*.85)*tile*wCh;
@@ -756,13 +698,6 @@ const Fmap = (x, y, k, t) => { const g = Gm(x, y, t); return [x + k * g[0], y + 
 const Jm = (x, y, k, t) => { const a = 2.3 * y + .6 * t, b = 2.0 * x - .5 * t;
   return [1 - k * .17 * 1.5 * Math.sin(a) * Math.sin(1.5 * x), k * .17 * 2.3 * Math.cos(a) * Math.cos(1.5 * x),
           k * .17 * 2.0 * Math.cos(b) * Math.cos(1.3 * y), 1 - k * .17 * 1.3 * Math.sin(b) * Math.sin(1.3 * y)]; };   /* [J11, J12, J21, J22] */
-const HCJ = [[-.62, -.28, .25, -.35], [.48, -.22, .05, .75], [.18, .42, .04, -.7]];
-/* tau = D t of the exact heat kernel: s → s + 4Dt, A → A s/(s + 4Dt) */
-const HK = (w, A, tau) => [w + 4 * tau, A * w / (w + 4 * tau)];
-const fHj = (x, y, tau = 0) => HCJ.reduce((v, [cx, cy, w0, A0]) => { const [w, A] = HK(w0, A0, tau); return v + A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / w); }, 0);
-const gradH = (x, y, tau = 0) => HCJ.reduce((g, [cx, cy, w0, A0]) => { const [w, A] = HK(w0, A0, tau), e = A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / w); return [g[0] - 2 * (x - cx) / w * e, g[1] - 2 * (y - cy) / w * e]; }, [0, 0]);
-const hessHj = (x, y, tau = 0) => HCJ.reduce((H, [cx, cy, w0, A0]) => { const [w, A] = HK(w0, A0, tau), dx = x - cx, dy = y - cy, e = A * Math.exp(-(dx * dx + dy * dy) / w); return [H[0] + e * (4 * dx * dx / (w * w) - 2 / w), H[1] + e * 4 * dx * dy / (w * w), H[2] + e * (4 * dy * dy / (w * w) - 2 / w)]; }, [0, 0, 0]);
-const lapTau = t => .05 * inout(span(t, T.lap + .5, T.div - .3));
 /* phase portrait: A walks node → saddle → spiral → centre */
 const AKEYS = [[-1, 0, 0, -2], [1.2, 0, 0, -1.2], [-.35, -1.6, 1.6, -.35], [0, -1.6, 1.6, 0]];
 function phaseA(t) { const q = clamp((t - T.phase - .5) / 2.6) * (AKEYS.length - 1), i = Math.min(AKEYS.length - 2, Math.floor(q)), k = inout(q - i); return AKEYS[i].map((v, j) => lerp(v, AKEYS[i + 1][j], k)); }
@@ -773,30 +708,13 @@ function phaseClass(A) {
   if (Math.abs(tr) < .06) return [tr, det, L3("centre", "merkez", "Zentrum")];
   return [tr, det, tr < 0 ? L3("stable spiral", "kararlı sarmal", "stabile Spirale") : L3("unstable spiral", "kararsız sarmal", "instabile Spirale")];
 }
-/* divergence and curl: v = ∇φ + (∂ψ/∂y, −∂ψ/∂x) */
-const SRC = [[-.5, .2, .08, .6], [.4, -.25, .08, -.6]], VOR = [[.15, .45, .06, .5], [-.25, -.45, .06, -.5]];
-const gG = (x, y, [cx, cy, s, A]) => { const e = A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); return [-2 * (x - cx) / s * e, -2 * (y - cy) / s * e]; };
-const lG = (x, y, [cx, cy, s, A]) => { const r2 = (x - cx) ** 2 + (y - cy) ** 2; return A * Math.exp(-r2 / s) * (4 * r2 / (s * s) - 4 / s); };
-const velDv = (x, y) => { let vx = 0, vy = 0; for (const c of SRC) { const g_ = gG(x, y, c); vx += g_[0]; vy += g_[1]; } for (const c of VOR) { const g_ = gG(x, y, c); vx += g_[1]; vy -= g_[0]; } return [vx, vy]; };
-const divJ = (x, y) => SRC.reduce((v, c) => v + lG(x, y, c), 0), curlJ = (x, y) => -VOR.reduce((v, c) => v + lG(x, y, c), 0);
-/* Chladni weights: four modes take turns */
-const chlW = t => { const q = (t - T.chl) / 3.1; return [up(q, -.1, .2) * down(q, .25, .2), up(q, .2, .2) * down(q, .5, .2), up(q, .45, .2) * down(q, .75, .2), up(q, .7, .2)]; };
-const chlJ = (Q1x, Q1y, m, n) => Math.cos(m * Math.PI * Q1x) * Math.cos(n * Math.PI * Q1y) - Math.cos(n * Math.PI * Q1x) * Math.cos(m * Math.PI * Q1y);
-const CHM = [[1, 2], [2, 3], [3, 5], [2, 7]];
-/* the Taylor probe: fixed point on the slope between the flat minimum and the saddle */
-const TAYLOR = (() => { const p = [-.2, .05]; return { p, f: fHj(...p), g: gradH(...p), H: hessHj(...p) }; })();
-const taylorR = t => .04 + .5 * inout(span(t, T.taylor + .6, T.desc - .5));
-const taylorQ = (x, y) => { const d = [x - TAYLOR.p[0], y - TAYLOR.p[1]], H = TAYLOR.H; return TAYLOR.f + TAYLOR.g[0] * d[0] + TAYLOR.g[1] * d[1] + .5 * (H[0] * d[0] * d[0] + 2 * H[1] * d[0] * d[1] + H[2] * d[1] * d[1]); };
-const TAYERR = (() => { const pts = []; for (let i = 0; i < 24; i++) { const r = .01 * Math.pow(50, i / 23); let e = 0; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283, x = TAYLOR.p[0] + r * Math.cos(a), y = TAYLOR.p[1] + r * Math.sin(a); e = Math.max(e, Math.abs(fHj(x, y) - taylorQ(x, y))); } pts.push([Math.log10(r), Math.log10(e)]); }
-  const fit = pts.slice(0, 10), n = fit.length, mx = fit.reduce((a, p) => a + p[0], 0) / n, my = fit.reduce((a, p) => a + p[1], 0) / n;
-  const sl = fit.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / fit.reduce((a, p) => a + (p[0] - mx) ** 2, 0); return { pts, slope: sl }; })();
-/* gradient descent and damped Newton from the same start, computed once */
-const divProbe = t => { const a = (t - T.div) * .9; return [-.05 + .55 * Math.cos(a), .05 + .38 * Math.sin(a)]; };
-const DESC = (() => { const x0 = [0, -.45], eta = .06, gd = [x0.slice()], nt = [x0.slice()];
-  let p = x0.slice(); for (let i = 0; i < 80; i++) { const g_ = gradH(...p); if (Math.hypot(...g_) < 1e-3) break; p = [p[0] - eta * g_[0], p[1] - eta * g_[1]]; gd.push(p); }
-  p = x0.slice(); for (let i = 0; i < 20; i++) { const g_ = gradH(...p); if (Math.hypot(...g_) < 1e-3) break; let [a, b, c] = hessHj(...p); const lmin = (a + c) / 2 - Math.sqrt((a - c) ** 2 / 4 + b * b), mu = Math.max(0, .5 - lmin); a += mu; c += mu; const det = a * c - b * b; p = [p[0] - (c * g_[0] - b * g_[1]) / det, p[1] - (-b * g_[0] + a * g_[1]) / det]; nt.push(p); }
-  return { gd, nt, eta }; })();
-const descK = t => clamp((t - T.desc - .7) / 2.4);
+/* Chladni: six modes take turns, one second each; sand gathers anew in every mode (m, n, ±) */
+const CHM = [[1, 2, -1], [2, 3, -1], [1, 4, 1], [3, 5, -1], [2, 5, 1], [4, 5, -1]];
+const chlJ = (Q1x, Q1y, [m, n, sg]) => Math.cos(m * Math.PI * Q1x) * Math.cos(n * Math.PI * Q1y) + sg * Math.cos(n * Math.PI * Q1x) * Math.cos(m * Math.PI * Q1y);
+function chlPair(t) {
+  const q = (t - T.chl - .3) / 1.0, i = clamp(Math.floor(q), 0, CHM.length - 1), f = q - i, fade = i < CHM.length - 1 ? inout(clamp((f - .72) / .28)) : 0;
+  return { i, A: CHM[i], wA: 1 - fade, B: CHM[Math.min(i + 1, CHM.length - 1)], wB: fade, sand: .15 + .85 * inout(clamp(f / .55)) * (1 - fade) };
+}
 /* streak particles for the two flow scenes */
 const PARTS = Array.from({ length: 260 }, () => ({ x: (rand() * 2 - 1) * 1.45, y: (rand() * 2 - 1) * .9, life: rand() * 2, tr: [] }));
 function flowStep(field, dt) {
@@ -823,22 +741,182 @@ function jacProbe(t) {
   const J = Jm(JP[0], JP[1], k, tt);
   return { edge, J, det: J[0] * J[3] - J[1] * J[2], ratio: Math.abs(area / 2) / (JS * JS), c: Fmap(JP[0], JP[1], k, tt) };
 }
-/* the Hessian probe walks from the flat minimum over the saddle towards the sharp maximum */
-const HPATH = [[-.58, -.22], [-.12, .02], [.3, .12], [.44, -.08]];
-function hesProbe(t) {
-  const q = inout(span(t, T.hes + 1.1, T.cls - .5)) * (HPATH.length - 1), i = Math.min(HPATH.length - 2, Math.floor(q)), f = q - i;
-  const x = lerp(HPATH[i][0], HPATH[i + 1][0], f), y = lerp(HPATH[i][1], HPATH[i + 1][1], f);
-  const H = hessHj(x, y), h = 1e-4, gxp = gradH(x + h, y), gxm = gradH(x - h, y), gyp = gradH(x, y + h), gym = gradH(x, y - h);
-  const JG = [(gxp[0] - gxm[0]) / (2 * h), (gyp[0] - gym[0]) / (2 * h), (gxp[1] - gxm[1]) / (2 * h), (gyp[1] - gym[1]) / (2 * h)];
-  const diff = Math.max(Math.abs(H[0] - JG[0]), Math.abs(H[1] - JG[1]), Math.abs(H[1] - JG[2]), Math.abs(H[2] - JG[3]));
-  return { x, y, H, JG, diff, e: eig2(H) };
-}
-const hesRise = (t, x, y) => { const r = clamp(((t - T.hes) * 1.15 - Math.hypot(x, y) * 1.1) / .7); return r * r * (3 - 2 * r); };
-const hesY = (t, x, y) => (fHj(x, y, lapTau(t)) * .42 + .015) * W.H * hesRise(t, x, y);
-const riseAt = (tt, x, y) => { const r = clamp((tt * 1.15 - Math.hypot(x, y) * 1.1) / .7); return r * r * (3 - 2 * r); };
+const riseAt = (tt, x, y) => popJ((tt * 1.15 - Math.hypot(x, y) * 1.1) / .7);
 const jacY = (t, x, y) => { const J = Jm(x, y, jacK(t), t - T.jac); return (clamp(Math.log(Math.max(J[0] * J[3] - J[1] * J[2], .05)), -.5, .5) * .42 + .015) * W.J * riseAt(t - T.jac, x, y); };
 const phaseY = (t, x, y) => { const A = phaseA(t); return (.26 * Math.tanh(Math.hypot(A[0] * x + A[1] * y, A[2] * x + A[3] * y) * .32) + .012) * W.F * riseAt(t - T.phase, x, y); };
-const divY = (t, x, y) => (clamp(divJ(x, y) * .006, -.26, .26) + .012) * W.Dv * riseAt(t - T.div, x, y);
+/* ---------------- scenes 13–17: one synthetic polycentric city, five readings of it ---------------- */
+/* centres: x, y, width s, height A, pulse phase, pulse rate; the last two are voids (a lake, a park) */
+const UC = [[.05, .02, .05, .78, 0, 1.7], [-.72, .32, .06, .5, 1.3, 1.4], [.78, -.38, .045, .55, 2.6, 2.1], [.62, .5, .07, .42, 4.0, 1.2], [-.55, -.5, .05, .45, 5.1, 1.9],
+  [-.15, -.4, .05, -.38, .7, 1.1], [1.05, .1, .08, -.28, 3.3, 1.5]];
+/* the centres breathe and drift; the fourth emerges during the Hessian scene */
+const centres = t => UC.map(([x, y, s, A, ph, w], k) => { const tt = t - T.hes; return [x + .06 * Math.sin(.45 * tt + ph), y + .05 * Math.cos(.38 * tt + ph), s, A * (k === 3 ? up(tt, 1.4, 1.2) : 1) * (1 + .32 * Math.sin(w * tt + ph))]; });
+const densC = (C, x, y) => { let v = 0; for (const [cx, cy, s, A] of C) v += A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); return v; };
+const gradC = (C, x, y) => { let gx = 0, gy = 0; for (const [cx, cy, s, A] of C) { const e = A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); gx -= 2 * (x - cx) / s * e; gy -= 2 * (y - cy) / s * e; } return [gx, gy]; };
+const hessC = (C, x, y) => { const H = [0, 0, 0]; for (const [cx, cy, s, A] of C) { const dx = x - cx, dy = y - cy, e = A * Math.exp(-(dx * dx + dy * dy) / s); H[0] += e * (4 * dx * dx / (s * s) - 2 / s); H[1] += e * 4 * dx * dy / (s * s); H[2] += e * (4 * dy * dy / (s * s) - 2 / s); } return H; };
+const LN = HXN * HYN, LF = new Float32Array(LN * 4), LC = new Float32Array(LN * 4), LTMP = new Float32Array(LN), KTMP = new Float32Array(LN), LBUF = [new Float32Array(LN * 7), new Float32Array(LN * 7)];
+const tileX = i => ((i + .5) / HXN * 2 - 1) * EXT * SA, tileY = j => ((j + .5) / HYN * 2 - 1) * EXT;
+const tileOf = (x, y) => [clamp(Math.floor((x / (EXT * SA) + 1) / 2 * HXN), 0, HXN - 1), clamp(Math.floor((y / EXT + 1) / 2 * HYN), 0, HYN - 1)];
+const lfTex = tex(HXN, HYN, gl.RGBA16F, gl.RGBA, gl.FLOAT, LF, gl.LINEAR), lcTex = tex(HXN, HYN, gl.RGBA16F, gl.RGBA, gl.FLOAT, LC, gl.NEAREST);
+const popJ = x => { x = clamp(x); const y = x - 1; return 1 + 2.70158 * y * y * y + 1.70158 * y * y; };
+const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const keyAt = (K, s) => { if (s <= K[0][0]) return K[0][1]; for (let i = 0; i < K.length - 1; i++) if (s < K[i + 1][0]) return lerp(K[i][1], K[i + 1][1], inout((s - K[i][0]) / (K[i + 1][0] - K[i][0]))); return K[K.length - 1][1]; };
+let LPAL = null;   /* palette, 0–1, refreshed per frame */
+
+/* 13 · Hessian of the density: caps are centres, saddles the corridors between them, bowls the voids */
+function hesTile(t, x, y, C, o) {
+  const f = densC(C, x, y), [a, b, c] = hessC(C, x, y), tr = a + c, dt = a * c - b * b, d = Math.sqrt(Math.max(tr * tr / 4 - dt, 0));
+  const mag = clamp(Math.sqrt(Math.max(Math.abs(tr / 2 - d), Math.abs(tr / 2 + d))) / 5.5);
+  const col = dt < 0 ? mix3(LPAL.ink.map(v => v * .3), LPAL.hot, .35 + .65 * mag) : tr > 0 ? mix3(LPAL.ink.map(v => v * .25), LPAL.cool, .3 + .7 * mag) : mix3(LPAL.ink.map(v => v * .25), LPAL.a, .3 + .7 * mag);
+  o[0] = f * .46 + .015; o[1] = f * 16; o[2] = smooth(.01, .08, Math.abs(f)); o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = mag;
+}
+/* 14 · kernel density: points drawn from that city, smoothed back with bandwidth h */
+let KD = null;
+function kdeInit() {
+  const C = centres(T.kde).filter(c => c[3] > 0), r = rng(77), pts = [];
+  let fm = 0; for (let k = 0; k < 400; k++) fm = Math.max(fm, densC(C, (r() * 2 - 1) * 1.5, (r() * 2 - 1) * .9)); fm *= 1.2;
+  while (pts.length < 140) { const x = (r() * 2 - 1) * 1.5, y = (r() * 2 - 1) * .9; if (r() * fm < densC(C, x, y)) pts.push([x, y]); }
+  const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n;
+  const sg = Math.sqrt((pts.reduce((a, p) => a + (p[0] - mx) ** 2 + (p[1] - my) ** 2, 0) / n) / 2), hs = sg * Math.pow(n, -1 / 6);
+  /* integrated squared error against the true density on a coarse grid: one bandwidth per frame (kdeISE) */
+  const G = [], gx = 48, gy = 30, dA = (3 / gx) * (1.8 / gy); let Z = 0;
+  for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const x = ((i + .5) / gx * 2 - 1) * 1.5, y = ((j + .5) / gy * 2 - 1) * .9, p = Math.max(densC(C, x, y), 0); G.push([x, y, p]); Z += p * dA; }
+  KD = { pts, n, sg, hs, G, Z, dA, ise: [], hopt: hs, arr: pts.map((_, i) => .1 + .9 * i / n) };
+}
+function kdeISE() {
+  const q = KD.ise.length; if (q >= 28) return;
+  const h = .02 * Math.pow(20, q / 27); let e = 0;
+  for (const [x, y, p] of KD.G) { let f = 0; for (const [px, py] of KD.pts) f += Math.exp(-((x - px) ** 2 + (y - py) ** 2) / (2 * h * h)); f /= KD.n * 2 * Math.PI * h * h; e += (f - p / KD.Z) ** 2 * KD.dA; }
+  KD.ise.push([h, e]); if (KD.ise.length === 28) KD.hopt = KD.ise.reduce((a, b) => b[1] < a[1] ? b : a)[0];
+}
+const kdeH = t => KD ? keyAt([[0, .1], [1.1, .1], [1.8, .028], [2.7, .4], [3.4, KD.hopt]], t - T.kde) : .1;
+const kdeW = (t, i) => popJ(((t - T.kde) - KD.arr[i]) / .25);
+function kdeField(t) {
+  const h = kdeH(t), h2 = 2 * h * h, cut = 9 * h * h; let mx = 1e-9;
+  for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
+    const x = tileX(i), y = tileY(j); let f = 0;
+    for (let q = 0; q < KD.n; q++) { const w = kdeW(t, q); if (w <= 0) continue; const d2 = (x - KD.pts[q][0]) ** 2 + (y - KD.pts[q][1]) ** 2; if (d2 < cut) f += w * Math.exp(-d2 / h2); }
+    KTMP[k] = f; mx = Math.max(mx, f);
+  }
+  return mx;
+}
+function kdeTile(k, mx, o) {
+  const v = KTMP[k] / mx, col = v > .7 ? mix3(LPAL.a, LPAL.hot, (v - .7) / .3) : mix3(LPAL.ink.map(c => c * .25), LPAL.a, .3 + v);
+  o[0] = v * .4 + .012; o[1] = v * 10; o[2] = smooth(.02, .1, v); o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = Math.sqrt(v);
+}
+/* 15 · Huff catchments: each tile splits its demand over the centres by size and distance */
+const HUFFC = () => [LPAL.a, LPAL.cool, mix3(LPAL.a, LPAL.hot, .45), mix3(LPAL.cool, LPAL.ink, .3), mix3(LPAL.a, LPAL.cool, .5)];
+const huffB = t => keyAt([[0, 1.1], [.6, 1.1], [2.0, 3.2], [2.8, 1.8], [3.8, 2.6]], t - T.huff);
+function huffAt(C, beta, x, y) {
+  let S = 0, best = 0, bi = 0; const P = [];
+  for (let j = 0; j < 5; j++) { const v = Math.max(C[j][3], .02) * Math.pow(Math.hypot(x - C[j][0], y - C[j][1]) + .05, -beta); P.push(v); S += v; if (v > best) { best = v; bi = j; } }
+  return [P.map(v => v / S), bi, best / S];
+}
+let SHARES = [0, 0, 0, 0, 0];
+function huffTile(C, beta, x, y, o, pal, acc) {
+  const [P, bi, pm] = huffAt(C, beta, x, y), D = Math.max(densC(C, x, y), 0);
+  if (acc) for (let j = 0; j < 5; j++) acc[j] += P[j] * D;
+  const q = clamp((pm - .2) / .8), col = mix3(LPAL.ink.map(c => c * .25), pal[bi], .3 + .55 * q);
+  o[0] = .02 + .32 * Math.pow(q, 1.3); o[1] = pm * 8; o[2] = .8; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = .5 * q;
+}
+/* 16 · diffusion of a blocky density (the D∇²u of the governing form), explicit Euler, Neumann edges */
+const LAP = { u: null, u0: null, steps: 0, acc: 0, added: 0, mass0: 0 };
+const blockU = (C, i, j, seed) => { const bi = Math.floor(i / 2), bj = Math.floor(j / 2), hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7 + seed) * 43758.5453; return v - Math.floor(v); };
+  const x = tileX(i), y = tileY(j); let d = 0; for (const [cx, cy, s, A] of C) if (A > 0) d += A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (s * 3.2));
+  return hh(bi, bj) < .22 ? 0 : clamp(d * 1.3) * (.3 + .95 * hh(bi + 7, bj + 3)); };
+function lapInit() {
+  const C = centres(T.lap), u = new Float32Array(LN);
+  for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) u[k] = blockU(C, i, j, 1.7);
+  LAP.u = u; LAP.u0 = u.slice(); LAP.mass0 = u.reduce((a, v) => a + v, 0);
+}
+const LAPNEW = { t: 2.3, c: [.95, .45], r: .36 };
+function lapStep(t, dt) {
+  if (!LAP.u) lapInit();
+  const s = t - T.lap, u = LAP.u;
+  /* new development: blocks drop onto one district at s = 1.9 and rise over 0.35 s */
+  const want = popJ((s - LAPNEW.t) / .35);
+  if (want > LAP.added) { const dk = want - LAP.added; LAP.added = want; const C = centres(T.lap);
+    for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) { const d = Math.hypot(tileX(i) - LAPNEW.c[0], tileY(j) - LAPNEW.c[1]); if (d < LAPNEW.r) u[k] += dk * blockU(C, i, j, 9.3) * 1.4 * (1 - d / LAPNEW.r) ** .5; } }
+  LAP.acc += (s < 1.0 ? 0 : 13) * dt; let n = Math.min(8, Math.floor(LAP.acc)); LAP.acc -= n;
+  while (n-- > 0) {
+    for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
+      const c = u[k], e = i < HXN - 1 ? u[k + 1] : c, w = i ? u[k - 1] : c, nn = j < HYN - 1 ? u[k + HXN] : c, ss = j ? u[k - HXN] : c;
+      LTMP[k] = c + .2 * (e + w + nn + ss - 4 * c);
+    }
+    u.set(LTMP); LAP.steps++;
+  }
+}
+const lapOf = (u, i, j) => { const k = j * HXN + i, c = u[k]; return (i < HXN - 1 ? u[k + 1] : c) + (i ? u[k - 1] : c) + (j < HYN - 1 ? u[k + HXN] : c) + (j ? u[k - HXN] : c) - 4 * c; };
+function lapTile(i, j, k, sc, o) {
+  const v = LAP.u[k], L = lapOf(LAP.u, i, j), m = clamp(Math.abs(L) / sc), col = L < 0 ? mix3(LPAL.ink.map(c => c * .25), LPAL.a, .3 + .7 * m) : mix3(LPAL.ink.map(c => c * .25), LPAL.cool, .3 + .7 * m);
+  o[0] = Math.min(v, 1.3) * .42 + .012; o[1] = v * 12; o[2] = smooth(.02, .08, v); o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = Math.max(Math.sqrt(m), .25 * clamp(v));
+}
+/* 17 · commuting flows: v = k(t)∇φ + rot ψ; homes are sources in the morning, sinks in the evening */
+const HOMES = [[-.95, .45, .09, -.55], [-.6, -.55, .08, -.5], [.4, .62, .09, -.45], [.95, .05, .08, -.4]], JOBS = [[.05, .02, .06, .85], [.78, -.38, .05, .55]];
+const RING = [[.05, .02, .32, .22], [-.7, .1, .08, -.18]];
+const commK = t => Math.cos(Math.PI * inout(span(t - T.div, 1.4, 2.9)));
+const gG = (x, y, [cx, cy, s, A]) => { const e = A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); return [-2 * (x - cx) / s * e, -2 * (y - cy) / s * e]; };
+const lG = (x, y, [cx, cy, s, A]) => { const r2 = (x - cx) ** 2 + (y - cy) ** 2; return A * Math.exp(-r2 / s) * (4 * r2 / (s * s) - 4 / s); };
+const velDv = (t, x, y) => { const k = commK(t); let vx = 0, vy = 0; for (const c of [...HOMES, ...JOBS]) { const g_ = gG(x, y, c); vx += k * g_[0]; vy += k * g_[1]; } for (const c of RING) { const g_ = gG(x, y, c); vx += g_[1]; vy -= g_[0]; } return [vx, vy]; };
+const divJ = (t, x, y) => commK(t) * [...HOMES, ...JOBS].reduce((v, c) => v + lG(x, y, c), 0), curlJ = (x, y) => -RING.reduce((v, c) => v + lG(x, y, c), 0);
+function divTile(t, x, y, o) {
+  const dv = divJ(t, x, y), cu = curlJ(x, y), cm = clamp(Math.abs(cu) / 12), dm = clamp(Math.abs(dv) / 30);
+  /* sources ember, sinks cyan; turning lifts the tile toward white */
+  const col = mix3(mix3(LPAL.ink.map(c => c * .25), dv > 0 ? LPAL.a : LPAL.cool, .3 + .7 * dm), LPAL.hot, .7 * cm);
+  o[0] = clamp(dv * .0048, -.28, .28) + .014; o[1] = dv * .25; o[2] = smooth(1, 6, Math.abs(dv)) * .7; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = Math.max(cm, dm);
+}
+const divProbe = t => { const a = (t - T.div) * .9; return [-.05 + .55 * Math.cos(a), .05 + .38 * Math.sin(a)]; };
+
+/* one frame of the land: the current reading, morphing from the previous one in a travelling wave of tiles */
+const LSC = ["hes", "kde", "huff", "lap", "div"];
+function landStep(t, dt) {
+  if (t >= T.phase && !KD) kdeInit();
+  if (KD) kdeISE();
+  if (t >= T.lap && t < T.cls + 1) lapStep(t, dt);
+}
+function landScene(id, t, pre) {
+  const C = centres(t), o = [0, 0, 0, 0, 0, 0, 0], out = LBUF[pre ? 1 : 0];
+  let mx = 0, sc = 0, pal = null, beta = 0, acc = null;
+  if (id === "kde") { if (!KD) kdeInit(); mx = kdeField(t); }
+  if (id === "huff") { pal = HUFFC(); beta = huffB(t); acc = [0, 0, 0, 0, 0]; }
+  if (id === "lap") { if (!LAP.u) lapInit(); for (let j = 0; j < HYN; j++) for (let i = 0; i < HXN; i++) sc = Math.max(sc, Math.abs(lapOf(LAP.u, i, j))); sc = Math.max(sc * .6, 1e-4); }
+  for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
+    const x = tileX(i), y = tileY(j);
+    if (id === "hes") hesTile(t, x, y, C, o); else if (id === "kde") kdeTile(k, mx, o); else if (id === "huff") huffTile(C, beta, x, y, o, pal, acc); else if (id === "lap") lapTile(i, j, k, sc, o); else divTile(t, x, y, o);
+    out.set(o, k * 7);
+  }
+  if (acc && !pre) { const S = acc.reduce((a, v) => a + v, 0) || 1; SHARES = acc.map(v => v / S); }
+  return out;
+}
+function landFrame(t) {
+  let si = 0; LSC.forEach((id, i) => { if (t >= T[id]) si = i; });
+  const cur = landScene(LSC[si], t, false), tt = t - T[LSC[si]];
+  const morph = si > 0 && tt < 1.3, prev = morph ? landScene(LSC[si - 1], t, true) : null;
+  for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
+    const x = tileX(i), y = tileY(j), r = Math.hypot(x, y);
+    let m = 1, crest = 0;
+    if (morph) { const z = clamp((tt * 1.5 - r * .55) / .45); m = inout(z); crest = .07 * Math.sin(Math.PI * z); }
+    const rise = si === 0 ? popJ((tt * 1.15 - r * 1.1) / .7) : 1, c = k * 7;
+    const v = q => prev ? lerp(prev[c + q], cur[c + q], m) : cur[c + q];
+    LF[k * 4] = v(0) * rise + crest * (1 + .6 * Math.sin(i * 1.7 + j * 2.3)); LF[k * 4 + 1] = v(1); LF[k * 4 + 2] = v(2) * rise; LF[k * 4 + 3] = 0;
+    LC[k * 4] = v(3); LC[k * 4 + 1] = v(4); LC[k * 4 + 2] = v(5); LC[k * 4 + 3] = v(6) * (1 + 2.2 * crest);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, lfTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HXN, HYN, gl.RGBA, gl.FLOAT, LF);
+  gl.bindTexture(gl.TEXTURE_2D, lcTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HXN, HYN, gl.RGBA, gl.FLOAT, LC);
+}
+const landY = (t, x, y) => { const [i, j] = tileOf(x, y); return LF[(j * HXN + i) * 4] * W.L; };
+const landRise = (t, x, y) => clamp((t - T.hes) * 1.15 - Math.hypot(x, y) * 1.1);
+
+/* the Hessian probe walks from a void over a corridor saddle up to the main centre */
+const HPATH = [[-.2, -.5], [-.36, -.22], [-.15, -.02], [.06, .04]];
+function hesProbe(t) {
+  const C = centres(t), q = inout(span(t, T.hes + 1.1, T.kde - .2)) * (HPATH.length - 1), i = Math.min(HPATH.length - 2, Math.floor(q)), f = q - i;
+  const x = lerp(HPATH[i][0], HPATH[i + 1][0], f), y = lerp(HPATH[i][1], HPATH[i + 1][1], f);
+  const H = hessC(C, x, y), h = 1e-4, gxp = gradC(C, x + h, y), gxm = gradC(C, x - h, y), gyp = gradC(C, x, y + h), gym = gradC(C, x, y - h);
+  const JG = [(gxp[0] - gxm[0]) / (2 * h), (gyp[0] - gym[0]) / (2 * h), (gxp[1] - gxm[1]) / (2 * h), (gyp[1] - gym[1]) / (2 * h)];
+  const diff = Math.max(Math.abs(H[0] - JG[0]), Math.abs(H[1] - JG[1]), Math.abs(H[1] - JG[2]), Math.abs(H[2] - JG[3]));
+  return { x, y, H, JG, diff, e: eig2(H), C };
+}
 /* the 2×2 singular value decomposition: J = U Σ Vᵀ */
 function svd2([a, b, c, d]) {
   const e = (a + d) / 2, f = (a - d) / 2, g = (c + b) / 2, h = (c - b) / 2, q = Math.hypot(e, h), r = Math.hypot(f, g);
@@ -974,12 +1052,12 @@ const FOV = 32 * Math.PI / 180, D0 = 1 / Math.tan(FOV / 2), PROJ = persp(FOV, AS
 const KEYS = [   /* t, elevation°, azimuth, distance, look-at z */
   [0, 89.9, 0, 1, 0], [T.horizon + 1.5, 89.9, 0, 1, 0], [T.einstein + 2.2, 57, -.5, .95, .05], [T.rt, 58, -.7, .95, .05],
   [T.rt + 1.1, 89.9, 0, 1, 0], [T.base + .2, 89.9, 0, 1, 0], [T.base + 1.7, 56, .35, .95, .05],
-  [T.drum + 1.1, 42, .65, 1.0, .04, 0, .16], [T.chl + .3, 58, .85, 1.04, .03, 0, .16], [T.chl + 2.4, 40, 1.15, .98, .04, 0, .16],
+  [T.drum + 1.1, 42, .65, 1.0, .04, 0, .16], [T.chl + .3, 58, .85, 1.04, .03, 0, .16], [T.chl + 2.4, 40, 1.05, .98, .04, 0, .16], [T.chl + 4.6, 64, 1.22, 1.0, .03, 0, .16],
   [T.minimal - .3, 50, 1.35, 1.04, .03, 0, .18], [T.minimal + 1.0, 16, 1.6, 1.12, 0, .34, .2], [T.mobius + .9, 34, 2.3, 1.12, 0, .3, .2], [T.torus + .9, 42, 2.85, 1.3, 0, .28, .2],
   [T.jac + .2, 52, 3.05, 1.12, .03, 0, .15], [T.jac + 2.4, 38, 3.3, 1.04, .05, .03, .16],
   [T.phase + .4, 56, 3.5, 1.22, .03, 0, .15], [T.phase + 2.6, 46, 3.75, 1.16, .04, .02, .16],
-  [T.hes + 1.6, 36, 4.05, 1.0, .05, .05, .16], [T.taylor + 1.6, 30, 4.3, .9, .06, .05, .16], [T.desc + 1.8, 46, 4.6, 1.0, .05, .03, .16],
-  [T.lap + 1.8, 40, 4.9, 1.02, .05, .03, .16], [T.div + 1.8, 52, 5.2, 1.08, .04, 0, .15],
+  [T.hes + 1.6, 36, 4.05, 1.0, .05, .05, .16], [T.kde + 1.9, 48, 4.3, .98, .05, .04, .16], [T.huff + 1.9, 52, 4.6, 1.26, .04, .03, .16],
+  [T.lap + 1.9, 40, 4.9, 1.1, .05, .05, .16], [T.div + 1.9, 50, 5.2, 1.06, .04, 0, .15],
   [T.cls + 1.0, 36, 5.45, 1.02, .04, 0, .14], [T.cls + 2.5, 26, 5.85, .9, .1, .02, .14], [T.cls + 3.9, 50, 6.1, 1.08, .04, 0, .1],
   [T.fractal + .9, 89.9, 6.2832, 1, 0], [T.formb, 89.9, 6.2832, 1, 0], [T.r1, 54, 5.86, .9, .12], [T.end + 4, 51, 5.66, .92, .1]
 ];
@@ -1012,8 +1090,7 @@ function weights(t) {
     Mn: up(t, T.minimal - .1, 1) * down(t, T.jac, .9),
     J: up(t, T.jac, .8) * down(t, T.phase, .9),
     F: up(t, T.phase, .8) * down(t, T.hes, .9),
-    H: up(t, T.hes, .7) * down(t, T.div, .9),
-    Dv: up(t, T.div, .8) * down(t, T.cls, .9),
+    L: up(t, T.hes, .7) * down(t, T.cls, .9),
     K: up(t, T.cls, .6) * down(t, T.fractal + .2, .8),
     C: up(t, T.fractal, .5)
   };
@@ -1033,7 +1110,8 @@ function render(t) {
   gl.clearColor(Cc.bg[0], Cc.bg[1], Cc.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
   const u = PR.mesh.u; gl.useProgram(PR.mesh.p);
   const bind = (unit, t_, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t_); gl.uniform1i(u[name], unit); };
-  bind(0, gs[0].tex, "s"); bind(1, us[0].tex, "uT"); bind(2, aTex, "aT"); bind(3, kTex, "kT");
+  if (W.L > .002) { LPAL = { a: n3(PAL.a), ink: n3(PAL.ink), hot: n3(PAL.hot), cool: n3(PAL.cool) }; landFrame(t); }
+  bind(0, gs[0].tex, "s"); bind(1, us[0].tex, "uT"); bind(2, aTex, "aT"); bind(3, kTex, "kT"); bind(4, lfTex, "lfT"); bind(5, lcTex, "lcT");
   gl.uniformMatrix4fv(u.mvp, false, MVP);
   const f1 = (n, v) => gl.uniform1f(u[n], v);
   f1("sa", SA); f1("ext", EXT); f1("hgt", HGT); f1("tilt", TILT); f1("paper", PAL.paper); f1("time", t);
@@ -1041,13 +1119,12 @@ function render(t) {
   f1("gridN", W.S > .02 ? 10 : 4);
   f1("wP", W.P); f1("wS", W.S); f1("wR", W.R); f1("wU", W.U); f1("wUh", W.Uh); f1("wT", W.A); f1("wB", W.B); f1("wK", W.K); f1("wC", W.C);
   f1("TX", TX); f1("TY", TY); f1("sweep", SWEEP);
-  f1("wJ", W.J); f1("wH2", W.H); f1("jk", jacK(t)); f1("jt", t - T.jac); f1("ht", (t - T.hes) * 1.15); f1("ext", EXT);
-  f1("rJ", (t - T.jac) * 1.15); f1("rF", (t - T.phase) * 1.15); f1("rDv", (t - T.div) * 1.15); f1("rCh", (t - T.chl) * 1.15);
+  f1("wJ", W.J); f1("wL", W.L); f1("jk", jacK(t)); f1("jt", t - T.jac); f1("ext", EXT);
+  f1("rJ", (t - T.jac) * 1.15); f1("rF", (t - T.phase) * 1.15); f1("rCh", (t - T.chl) * 1.15);
   f1("CX", Math.round(HXN * 2.6)); f1("CY", Math.round(HYN * 2.6));
-  f1("wF", W.F); f1("wDv", W.Dv); f1("wCh", W.Ch); f1("chT", t - T.chl); f1("tau2", lapTau(t));
-  f1("cTy", up(t, T.taylor, .6) * down(t, T.desc, .6)); f1("cLp", up(t, T.lap, .7)); f1("tR", taylorR(t));
-  { const A = phaseA(t); gl.uniform4f(u.Aph, A[0], A[1], A[2], A[3]); const c = chlW(t); gl.uniform4f(u.chW, c[0], c[1], c[2], c[3]);
-    const q = TAYLOR; gl.uniform2f(u.tp, q.p[0], q.p[1]); gl.uniform2f(u.tg, q.g[0], q.g[1]); gl.uniform3f(u.tH, q.H[0], q.H[1], q.H[2]); gl.uniform1f(u.tf, q.f); }
+  f1("wF", W.F); f1("wCh", W.Ch); f1("chT", t - T.chl);
+  { const A = phaseA(t); gl.uniform4f(u.Aph, A[0], A[1], A[2], A[3]); const c = chlPair(t);
+    gl.uniform4f(u.chA, c.A[0], c.A[1], c.A[2], c.wA); gl.uniform4f(u.chB, c.B[0], c.B[1], c.B[2], c.wB); f1("chS", c.sand); }
   f1("JX", JXN); f1("JY", JYN); f1("HX", HXN); f1("HY", HYN);
   f1("wD", W.D); f1("DX", DXN); f1("DY", DYN); f1("Da", .8); f1("dtime", t - T.drum);
   f1("a1", 1); f1("a2", up(t, T.drum + .7, .7)); f1("a3", up(t, T.drum + 1.4, .7)); f1("a4", up(t, T.drum + 2.1, .7));
@@ -1196,43 +1273,45 @@ function drawFlow(t, hy, a) {
   }
   g.restore();
 }
-/* Taylor: the quadratic model as a wire patch over the probe */
-function drawTaylor(t) {
-  const a = W.H * up(t, T.taylor, .6) * down(t, T.desc, .6); if (a <= .01) return;
-  const R = taylorR(t), [px, py] = TAYLOR.p, hq = (x, y) => (taylorQ(x, y) * .42 + .015) * W.H;
-  g.save(); g.globalCompositeOperation = ADD(); g.lineWidth = 1.1;
-  for (let r = 1; r <= 5; r++) { const rr = R * r / 5, pts = []; for (let k = 0; k <= 64; k++) { const an = k / 64 * 6.283, x = px + rr * Math.cos(an), y = py + rr * Math.sin(an); pts.push(project(MVP, x, hq(x, y) + .006, y)); } line(g, pts, PAL.ink, .5 * a, 1); }
-  for (let k = 0; k < 16; k++) { const an = k / 16 * 6.283, pts = []; for (let i = 0; i <= 12; i++) { const rr = R * i / 12, x = px + rr * Math.cos(an), y = py + rr * Math.sin(an); pts.push(project(MVP, x, hq(x, y) + .006, y)); } line(g, pts, PAL.ink, .35 * a, 1); }
-  const o = project(MVP, px, hesY(t, px, py) + .02, py); g.fillStyle = rgba(hot(), a); g.beginPath(); g.arc(o[0], o[1], 3.4, 0, 6.283); g.fill();
+/* KDE: the sample points rain onto the city, each a small hot dot */
+function drawKde(t) {
+  const a = W.L * up(t, T.kde, .4) * down(t, T.huff, .6); if (a <= .01 || !KD) return;
+  g.save(); g.globalCompositeOperation = ADD();
+  for (let i = 0; i < KD.n; i++) {
+    const s = (t - T.kde) - KD.arr[i]; if (s < -.35) continue;
+    const [x, y] = KD.pts[i], fall = Math.max(0, -s) / .35, gy = landY(t, x, y), p = project(MVP, x, gy + .01 + fall * fall * .6, y);
+    if (s < 0) { const q = project(MVP, x, gy + .01 + (fall * fall + .12) * .6, y); line(g, [q, p], hot(), .5 * a * (1 - fall), 1); }
+    g.fillStyle = rgba(s < .3 ? hot() : PAL.ink, a * (s < 0 ? 1 - fall : .85)); g.beginPath(); g.arc(p[0], p[1], s < .3 ? 2.6 : 1.7, 0, 6.283); g.fill();
+  }
+  /* the current bandwidth, drawn as a ring on the ground at the main centre */
+  const h = kdeH(t), C0 = [.05, .02], ring = []; for (let k = 0; k <= 48; k++) { const an = k / 48 * 6.283; ring.push(project(MVP, C0[0] + h * Math.cos(an), .01, C0[1] + h * Math.sin(an))); }
+  line(g, ring, PAL.cool, .8 * a, 1.2);
   g.restore();
 }
-/* gradient descent (signal) and damped Newton (cool) walking down the same landscape */
-function drawDesc(t) {
-  const a = W.H * up(t, T.desc, .6) * down(t, T.lap, .6); if (a <= .01) return;
-  const k = descK(t);
-  g.save(); g.globalCompositeOperation = ADD(); g.lineCap = "round";
-  [[DESC.gd, PAL.a], [DESC.nt, PAL.cool]].forEach(([path, col]) => {
-    const n = (path.length - 1) * k, m = Math.floor(n), pts = [];
-    for (let i = 0; i <= Math.min(m, path.length - 1); i++) pts.push(path[i]);
-    if (m < path.length - 1) pts.push([lerp(path[m][0], path[m + 1][0], n - m), lerp(path[m][1], path[m + 1][1], n - m)]);
-    const sp = pts.map(([x, y]) => project(MVP, x, hesY(t, x, y) + .02, y));
-    line(g, sp, col, .85 * a, 1.6);
-    pts.forEach(([x, y], i) => { if (i < pts.length - 1 && i % (path === DESC.gd ? 3 : 1)) return; const s_ = sp[i]; g.fillStyle = rgba(col, a * (i === pts.length - 1 ? 1 : .6)); g.beginPath(); g.arc(s_[0], s_[1], i === pts.length - 1 ? 5 : 2.2, 0, 6.283); g.fill(); });
-  });
+/* Huff: centre rings sized by S, shoppers flowing to the winning centre */
+function drawHuff(t) {
+  const a = W.L * up(t, T.huff, .5) * down(t, T.lap, .6); if (a <= .01) return;
+  const C = centres(t), pal = [PAL.a, PAL.cool, PAL.hot, PAL.cool, PAL.a];
+  g.save(); g.globalCompositeOperation = ADD();
+  for (let j = 0; j < 5; j++) { const [x, y, , S] = C[j], R = .03 + .07 * clamp(S), gy = landY(t, x, y) + .02, ring = [];
+    for (let k = 0; k <= 40; k++) { const an = k / 40 * 6.283; ring.push(project(MVP, x + R * Math.cos(an), gy, y + R * Math.sin(an))); }
+    line(g, ring, pal[j], .95 * a, 1.6); const o = project(MVP, x, gy, y); g.fillStyle = rgba(pal[j], a); g.beginPath(); g.arc(o[0], o[1], 3, 0, 6.283); g.fill();
+    g.fillStyle = rgba(PAL.ink, .8 * a); g.font = "500 10px " + getComputedStyle(html).getPropertyValue("--font-mono"); g.fillText(`S${"₁₂₃₄₅"[j]}`, o[0] + 7, o[1] - 7); }
   g.restore();
 }
 
-/* the Hessian overlay: the gradient field on the surface and the two principal directions at the probe */
+/* the Hessian overlay: the gradient field on the city and the two principal directions at the probe */
 function drawHes(t) {
-  const a = W.H * down(t, T.taylor, .6);
+  const a = W.L * down(t, T.kde, .6);
   if (a <= .01) return;
+  const C = centres(t);
   g.save(); g.globalCompositeOperation = ADD(); g.lineCap = "round";
   g.strokeStyle = rgba(PAL.ink, .38 * a); g.lineWidth = 1; g.beginPath();
   for (let j = 0; j < 11; j++) for (let i = 0; i < 19; i++) {
-    const x = (i / 18 * 2 - 1) * 1.45, y = (j / 10 * 2 - 1) * .88, gr = gradH(x, y), m = Math.hypot(gr[0], gr[1]);
-    if (m < .05 || hesRise(t, x, y) < .5) continue;
+    const x = (i / 18 * 2 - 1) * 1.45, y = (j / 10 * 2 - 1) * .88, gr = gradC(C, x, y), m = Math.hypot(gr[0], gr[1]);
+    if (m < .05 || landRise(t, x, y) < .5) continue;
     const L = .075 * Math.min(1, m / 3), ex = x + gr[0] / m * L, ey = y + gr[1] / m * L;
-    const s0 = project(MVP, x, hesY(t, x, y) + .01, y), s1 = project(MVP, ex, hesY(t, ex, ey) + .01, ey);
+    const s0 = project(MVP, x, landY(t, x, y) + .01, y), s1 = project(MVP, ex, landY(t, ex, ey) + .01, ey);
     g.moveTo(s0[0], s0[1]); g.lineTo(s1[0], s1[1]);
     const ang = Math.atan2(s1[1] - s0[1], s1[0] - s0[0]);
     g.moveTo(s1[0], s1[1]); g.lineTo(s1[0] - 4 * Math.cos(ang - .5), s1[1] - 4 * Math.sin(ang - .5));
@@ -1241,11 +1320,10 @@ function drawHes(t) {
   g.stroke();
   const P = hesProbe(t), pa = a * up(t, T.hes + .9, .5);
   if (pa > .01) {
-    const [l1, l2, v1, v2] = P.e, o = project(MVP, P.x, hesY(t, P.x, P.y) + .02, P.y);
+    const [l1, l2, v1, v2] = P.e, yP = landY(t, P.x, P.y) + .03, o = project(MVP, P.x, yP, P.y);
     [[l1, v1], [l2, v2]].forEach(([l, v]) => {
       const L = .1 + .1 * Math.min(1, Math.abs(l) / 12), col = l < 0 ? PAL.a : PAL.cool;
-      const e1 = project(MVP, P.x + v[0] * L, hesY(t, P.x + v[0] * L, P.y + v[1] * L) + .02, P.y + v[1] * L);
-      const e2 = project(MVP, P.x - v[0] * L, hesY(t, P.x - v[0] * L, P.y - v[1] * L) + .02, P.y - v[1] * L);
+      const e1 = project(MVP, P.x + v[0] * L, yP, P.y + v[1] * L), e2 = project(MVP, P.x - v[0] * L, yP, P.y - v[1] * L);
       line(g, [e2, o, e1], col, pa, 2.2);
       [e1, e2].forEach(e => { g.fillStyle = rgba(col, pa); g.beginPath(); g.arc(e[0], e[1], 2.6, 0, 6.283); g.fill(); });
     });
@@ -1319,32 +1397,35 @@ const PLATES = {
   hes: { sbars: t => { const [l1, l2] = hesProbe(t).e, sc = Math.max(4, Math.abs(l1), Math.abs(l2)) * 1.1; return [["λ₁", l1, 0, sc], ["λ₂", l2, 0, sc]]; },
     title: L3("eigenvalues of H_f at the probe", "sondada H_f özdeğerleri", "Eigenwerte von H_f an der Sonde"),
     read: t => { const P = hesProbe(t), [l1, l2] = P.e, f = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
-      const cls = l1 * l2 < 0 ? L3("saddle", "semer", "Sattel") : l1 > 0 ? L3("bowl", "çanak", "Schale") : L3("cap", "tepe", "Kuppe");
+      const cls = l1 * l2 < 0 ? L3("saddle · corridor", "semer · koridor", "Sattel · Korridor") : l1 > 0 ? L3("bowl · void", "çanak · boşluk", "Schale · Leere") : L3("cap · centre", "tepe · merkez", "Kuppe · Zentrum");
       return [`λ₁ = ${f(l1)} · λ₂ = ${f(l2)} · ${cls}`, `H_f = J∇f = [${f(P.H[0])} ${f(P.H[1])}; ${f(P.H[1])} ${f(P.H[2])}]`]; } },
-  taylor: { title: L3("log max error vs log radius", "log en büyük hata · log yarıçap", "log max. Fehler · log Radius"), ax: ["log r", "log |f − q|"],
-    f: () => { const P = TAYERR.pts, x0 = P[0][0], x1 = P[P.length - 1][0], y0 = Math.min(...P.map(p => p[1])), y1 = Math.max(...P.map(p => p[1])); return curve(x => { const i = Math.min(P.length - 1, Math.floor(x * (P.length - 1))); return (P[i][1] - y0) / (y1 - y0); }); },
-    read: () => [`${L3("slope", "eğim", "Steigung")} ≈ ${TAYERR.slope.toFixed(2)} (${L3("third order", "üçüncü mertebe", "dritte Ordnung")})`, L3("q = f + ∇f·h + ½ hᵀHh at the probe", "q = f + ∇f·h + ½ hᵀHh, sondada", "q = f + ∇f·h + ½ hᵀHh an der Sonde")] },
-  desc: { title: L3("f(x_k): gradient descent and Newton", "f(x_k): gradyan iniş ve Newton", "f(x_k): Gradientenabstieg und Newton"), ax: ["k", "f"],
-    f: t => { const P = DESC.gd, k = descK(t), fm = fHj(-.62, -.28), f0 = fHj(...P[0]); return curve(x => { const i = Math.min(Math.floor(x * 50), P.length - 1, Math.floor(k * (P.length - 1))); return (fHj(...P[i]) - fm) / (f0 - fm); }); },
-    g: t => { const P = DESC.nt, k = descK(t), fm = fHj(-.62, -.28), f0 = fHj(...P[0]); return curve(x => { const i = Math.min(Math.floor(x * 50), P.length - 1, Math.floor(k * (P.length - 1))); return (fHj(...P[i]) - fm) / (f0 - fm); }); },
-    read: () => [`${L3("descent", "iniş", "Abstieg")}: ${DESC.gd.length - 1} · Newton: ${DESC.nt.length - 1} ${L3("steps", "adım", "Schritte")}`, `η = ${DESC.eta} · ${L3("damped Newton (Levenberg)", "sönümlü Newton (Levenberg)", "gedämpfter Newton (Levenberg)")}`] },
-  lap: { title: L3("f through the peak: now · t = 0", "tepeden geçen f: şimdi · t = 0", "f durch den Gipfel: jetzt · t = 0"), ax: ["x", "f"],
-    f: t => curve(x => (fHj((x * 2 - 1) * 1.45, -.22, lapTau(t)) + .75) / 1.55),
-    g: () => curve(x => (fHj((x * 2 - 1) * 1.45, -.22, 0) + .75) / 1.55),
-    read: t => { const tau = lapTau(t), mass = HCJ.reduce((v, [, , w, A]) => v + A * Math.PI * w, 0); return [`∫f dA = ${mass.toFixed(3)} · ${L3("conserved", "korunur", "erhalten")}`, `${L3("peak", "tepe", "Gipfel")} ${fHj(.48, -.22, 0).toFixed(2)} → ${fHj(.48, -.22, tau).toFixed(2)} · Dt = ${tau.toFixed(3)}`]; } },
-  div: { sbars: t => { const q = divProbe(t); return [["∇·v", divJ(...q), 0, 40], ["∇×v", curlJ(...q), 0, 40]]; },
+  kde: { title: L3("integrated squared error vs bandwidth", "bant genişliğine göre karesel hata", "integrierter quadrat. Fehler vs. Bandbreite"), ax: ["log h", "ISE"],
+    f: () => { const E = KD ? KD.ise : []; if (E.length < 2) return curve(() => .5); const l = E.map(e => Math.log(e[1])), lo = Math.min(...l), hi = Math.max(...l);
+      return curve(x => { const q = Math.min(x * 27, E.length - 1), i = Math.min(Math.floor(q), E.length - 2), f = q - i; return .08 + .84 * (lerp(l[i], l[i + 1], f) - lo) / (hi - lo || 1); }); },
+    mark: t => { const E = KD ? KD.ise : [], x = clamp(Math.log(kdeH(t) / .02) / Math.log(20)); if (E.length < 28) return [x, .5]; const l = E.map(e => Math.log(e[1])), lo = Math.min(...l), hi = Math.max(...l), q = x * 27, i = Math.min(Math.floor(q), 26); return [x, .08 + .84 * (lerp(l[i], l[i + 1], q - i) - lo) / (hi - lo || 1)]; },
+    read: t => KD ? [`h = ${kdeH(t).toFixed(3)} · h_ISE = ${KD.hopt.toFixed(3)}`, `n = ${KD.n} · Silverman h* = ${KD.hs.toFixed(3)} ${L3("(too wide)", "(geniş)", "(zu breit)")}`] : ["", ""] },
+  huff: { rows: () => { const pal = [PAL.a, PAL.cool, PAL.hot, PAL.cool, PAL.a], mx = Math.max(...SHARES, 1e-6); return SHARES.map((v, j) => [`S${"₁₂₃₄₅"[j]} · ${(v * 100).toFixed(1)}%`, v / mx, pal[j]]); },
+    title: L3("share of demand E_j / ΣD", "talep payı E_j / ΣD", "Nachfrageanteil E_j / ΣD"),
+    read: t => [`β = ${huffB(t).toFixed(2)} · α = 1`, L3("D = density of scene 13 · S = peak height", "D = 13. sahnenin yoğunluğu · S = tepe yüksekliği", "D = Dichte aus Szene 13 · S = Gipfelhöhe")] },
+  lap: { title: L3("u along the middle row: now · t = 0", "orta satırda u: şimdi · t = 0", "u entlang der Mittelzeile: jetzt · t = 0"), ax: ["x", "u"],
+    f: () => { const u = LAP.u, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
+    g: () => { const u = LAP.u0, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
+    read: () => { const dA = (2 * EXT * SA / HXN) * (2 * EXT / HYN), m = LAP.u ? LAP.u.reduce((a, v) => a + v, 0) * dA : 0;
+      return [`∫u dA = ${m.toFixed(3)} · ${L3("kept by diffusion", "difüzyonla korunur", "durch Diffusion erhalten")}`, `${LAP.steps} ${L3("steps", "adım", "Schritte")} · D Δt/Δx² = 0.2${LAP.added > .5 ? " · " + L3("+ new blocks", "+ yeni bloklar", "+ neue Blöcke") : ""}`]; } },
+  div: { sbars: t => { const q = divProbe(t); return [["∇·v", divJ(t, ...q), 0, 30], ["∇×v", curlJ(...q), 0, 10]]; },
     title: L3("divergence and curl at the probe", "sondada diverjans ve rotasyonel", "Divergenz und Rotation an der Sonde"),
-    read: t => { const q = divProbe(t), f = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(1); return [`∇·v = ${f(divJ(...q))} · ∇×v = ${f(curlJ(...q))}`, L3("height = spread · colour = turning", "yükseklik = yayılma · renk = dönüş", "Höhe = Quelle · Farbe = Drehung")]; } },
+    read: t => { const q = divProbe(t), f = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(1), k = commK(t);
+      return [`∇·v = ${f(divJ(t, ...q))} · ∇×v = ${f(curlJ(...q))}`, k > .2 ? L3("morning: homes → jobs", "sabah: konut → iş", "Morgen: Wohnen → Arbeit") : k < -.2 ? L3("evening: jobs → homes", "akşam: iş → konut", "Abend: Arbeit → Wohnen") : L3("the flow turns", "akış dönüyor", "der Fluss kehrt um")]; } },
   chl: { title: L3("w along one row of the plate", "plakanın bir satırında w", "w entlang einer Zeile der Platte"), ax: ["x", "w"],
-    f: t => { const c = chlW(t), tt = t - T.chl, om = [2.2, 3.6, 5.8, 7.3], ph = [0, 1, 2, 3]; return curve(x => .5 + .3 * CHM.reduce((v, [m, n], i) => v + c[i] * chlJ(x, .3, m, n) * Math.cos(om[i] * tt + ph[i]), 0)); },
-    read: t => { const c = chlW(t), i = c.indexOf(Math.max(...c)), [m, n] = CHM[i]; return [`(m, n) = (${m}, ${n}) · ${L3("nodal lines: w = 0", "düğüm çizgileri: w = 0", "Knotenlinien: w = 0")}`, L3("sand gathers where the plate stays still", "kum plakanın kıpırdamadığı yerde toplanır", "Sand sammelt sich, wo die Platte ruht")]; } },
+    f: t => { const c = chlPair(t), tt = t - T.chl, om = M => 1.6 + .55 * Math.hypot(M[0], M[1]); return curve(x => .5 + .26 * (c.wA * chlJ(x, .3, c.A) * Math.cos(om(c.A) * tt) + c.wB * chlJ(x, .3, c.B) * Math.cos(om(c.B) * tt + 1))); },
+    read: t => { const c = chlPair(t), M = c.wA >= c.wB ? c.A : c.B, i = c.wA >= c.wB ? c.i : c.i + 1; return [`(m, n) = (${M[0]}, ${M[1]}) · ${M[2] > 0 ? "+" : "−"} · ${L3("nodal lines: w = 0", "düğüm çizgileri: w = 0", "Knotenlinien: w = 0")}`, `${L3("mode", "mod", "Mode")} ${i + 1} / ${CHM.length} · ${L3("sand gathers on w = 0", "kum w = 0'da toplanır", "Sand sammelt sich auf w = 0")}`]; } },
   cls: { bars: true, title: L3("classes of Δu · settled cells", "Δu sınıfları · yerleşik hücreler", "Klassen von Δu · besiedelte Zellen"),
     read: () => CL ? [`Moran’s I = ${CL.I.toFixed(3)}`, `δ = 0.1 · ${L3("rook contiguity", "kenar komşuluğu", "Rook-Nachbarschaft")} · n = ${CL.n}`] : ["", ""] },
   fractal: { title: L3("settlement front r(t)", "yerleşim cephesi r(t)", "Siedlungsfront r(t)"), ax: ["t", "r"],
     f: t => { const k = span(t, WAVE.t0, WAVE.t1); return curve(x => x <= k ? meas(x) : meas(k)); },
     read: () => [`${SW}×${SH} · ${steps.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("steps", "adım", "Schritte")}`, "Gray–Scott · F 0.0545 → 0.0367 · k 0.0620 → 0.0649"] }
 };
-const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "taylor", "desc", "lap", "div", "cls", "fractal"];
+const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "huff", "lap", "div", "cls", "fractal"];
 function drawPlate(t) {
   if (VW < 1000) return;
   const a = up(t, T.horizon + .3, .6) * (1 - span(t, T.formb, T.formb + .5));
@@ -1385,6 +1466,11 @@ function drawPlate(t) {
     g.strokeStyle = rgba(PAL.cool, .8); g.beginPath(); for (let i = 0; i <= 60; i++) { const x = -2.6 + 5.2 * i / 60, y = Math.min(3, x * x / 4); i ? g.lineTo(X(x), Y_(y)) : g.moveTo(X(x), Y_(y)); } g.stroke();
     g.fillStyle = PAL.css.ink3; g.fillText("tr", X(2.6) - 12, Y_(0) + 4); g.fillText("det", X(0) + 4, Y_(3) + 2);
     g.fillStyle = PAL.css.sig; g.beginPath(); g.arc(X(clamp(tr, -2.5, 2.5)), Y_(clamp(det, -1.7, 2.9)), 4, 0, 6.283); g.fill();
+  } else if (P.rows) {
+    P.rows(t).forEach(([lab, v, col], i) => {
+      const y = py1 - 8 + i * 22; g.globalAlpha = a * (prevP ? k : 1); g.fillStyle = PAL.css.ink3; g.fillText(lab, px0, y);
+      g.fillStyle = rgba(col, .9); g.fillRect(px0, y + 12, (px1 - px0) * v * .95, 5);
+    });
   } else if (P.bars) {
     if (CL) {
       const rows = [[L3("decline", "azalma", "Rückgang"), CL.d, PAL.cool], [L3("stable", "durağan", "stabil"), CL.s, PAL.ink3], [L3("growth", "büyüme", "Wachstum"), CL.g, PAL.a]];
@@ -1441,16 +1527,16 @@ const SCENES = [
     note: L3("One measures stretching: a small cell lands as a parallelogram, and det J is how much its area scales", "Biri gerilmeyi ölçer: küçük bir hücre paralelkenara dönüşür, det J alanının ne kadar ölçeklendiğidir", "Eine misst Dehnung: eine kleine Zelle wird zum Parallelogramm, det J ist ihr Flächenmaßstab") },
   { id: "phase", tex: ["phA", "phB"], title: L3("Phase portrait", "Faz portresi", "Phasenporträt"), src: L3("standard definition · linear systems", "standart tanım · doğrusal sistemler", "Standarddefinition · lineare Systeme"),
     note: L3("The eigenvalues of A decide the flow: node, saddle, spiral, centre; height is speed |A x|", "A'nın özdeğerleri akışı belirler: düğüm, semer, sarmal, merkez; yükseklik hız |A x|", "Die Eigenwerte von A bestimmen den Fluss: Knoten, Sattel, Spirale, Zentrum; Höhe ist |A x|") },
-  { id: "hes", tex: ["hesA", "hesB"], title: L3("Hessian", "Hessian matrisi", "Hesse-Matrix"), src: L3("standard definition · second derivatives", "standart tanım · ikinci türevler", "Standarddefinition · zweite Ableitungen"),
-    note: L3("The other measures bending: eigenvalues are curvatures, both positive a bowl, both negative a cap, mixed a saddle", "Diğeri bükülmeyi ölçer: özdeğerler eğriliklerdir; ikisi pozitifse çanak, ikisi negatifse tepe, karışıksa semer", "Die andere misst Biegung: Eigenwerte sind Krümmungen, beide positiv eine Schale, beide negativ eine Kuppe, gemischt ein Sattel") },
-  { id: "taylor", tex: ["tayA", "tayB"], title: L3("Taylor model", "Taylor yaklaşımı", "Taylor-Modell"), src: L3("standard definition · second order", "standart tanım · ikinci mertebe", "Standarddefinition · zweite Ordnung"),
-    note: L3("Gradient and Hessian together: the quadratic hugs the surface near the probe and peels away as h grows", "Gradyan ve Hessian birlikte: ikinci dereceden model sondanın yakınında yüzeye sarılır, h büyüdükçe ayrılır", "Gradient und Hesse-Matrix zusammen: das Quadrat schmiegt sich nahe der Sonde an und löst sich mit wachsendem h") },
-  { id: "desc", tex: ["deA", "deB"], title: L3("Descent and Newton", "Gradyan iniş ve Newton", "Abstieg und Newton"), src: L3("standard definition · optimisation", "standart tanım · optimizasyon", "Standarddefinition · Optimierung"),
-    note: L3("Same start, same landscape: the gradient walks in small steps, Newton uses the Hessian and jumps", "Aynı başlangıç, aynı yüzey: gradyan küçük adımlarla yürür, Newton Hessian'ı kullanır ve sıçrar", "Gleicher Start, gleiche Landschaft: der Gradient geht kleine Schritte, Newton nutzt die Hesse-Matrix und springt") },
-  { id: "lap", tex: ["lpA", "lpB"], title: L3("Laplacian", "Laplasyen", "Laplace-Operator"), src: "LUP-D-26-02193 · D∇²u", 
-    note: L3("The diffusion term of the governing form: peaks give (∇²f < 0), valleys take, and the total stays", "Ana formun difüzyon terimi: tepeler verir (∇²f < 0), vadiler alır, toplam korunur", "Der Diffusionsterm der Grundform: Gipfel geben (∇²f < 0), Täler nehmen, die Summe bleibt") },
-  { id: "div", tex: ["dvA", "dvB"], title: L3("Divergence and curl", "Diverjans ve rotasyonel", "Divergenz und Rotation"), src: L3("standard definition · vector fields", "standart tanım · vektör alanları", "Standarddefinition · Vektorfelder"),
-    note: L3("Where a flow spreads and where it turns: the drift of Form B, ∇·(u∇A), is a divergence", "Akışın nerede yayıldığı ve nerede döndüğü: Form B'nin sürüklenmesi ∇·(u∇A) bir diverjanstır", "Wo ein Fluss sich ausbreitet und wo er dreht: die Drift von Form B, ∇·(u∇A), ist eine Divergenz") },
+  { id: "hes", tex: ["hesA", "hesB"], title: L3("Hessian of a city", "Bir kentin Hessian'ı", "Hesse-Matrix einer Stadt"), src: L3("standard definition · synthetic polycentric density", "standart tanım · sentetik çok merkezli yoğunluk", "Standarddefinition · synthetische polyzentrische Dichte"),
+    note: L3("Curvature reads urban form: caps are centres, saddles the corridors between them, bowls the voids; the centres breathe and a new one emerges", "Eğrilik kent formunu okur: tepeler merkezler, semerler aralarındaki koridorlar, çanaklar boşluklar; merkezler nefes alır, yenisi doğar", "Krümmung liest Stadtform: Kuppen sind Zentren, Sättel die Korridore dazwischen, Schalen die Leerräume; die Zentren atmen, ein neues entsteht") },
+  { id: "kde", tex: ["kdA", "kdB"], title: L3("Kernel density", "Çekirdek yoğunluk kestirimi", "Kerndichteschätzung"), src: L3("spatial statistics · kernel density estimation", "mekânsal istatistik · çekirdek yoğunluk kestirimi", "Raumstatistik · Kerndichteschätzung"),
+    note: L3("Points drawn from that city, smoothed back: a narrow kernel gives needles, a wide one erases the centres; a Gaussian kernel is the heat kernel at Dt = h²/2", "O kentten çekilen noktalar geri yumuşatılır: dar çekirdek iğneler verir, geniş çekirdek merkezleri siler; Gauss çekirdeği Dt = h²/2 anındaki ısı çekirdeğidir", "Punkte aus dieser Stadt, zurückgeglättet: ein schmaler Kern gibt Nadeln, ein breiter löscht die Zentren; ein Gaußkern ist der Wärmekern bei Dt = h²/2") },
+  { id: "huff", tex: ["hfA", "hfB"], title: L3("Catchments", "Etki alanları", "Einzugsgebiete"), src: L3("spatial interaction · Huff model (1963)", "mekânsal etkileşim · Huff modeli (1963)", "räumliche Interaktion · Huff-Modell (1963)"),
+    note: L3("Every tile splits its demand over the centres, more to the larger and nearer; as distance decay β grows the catchments harden into terraces", "Her karo talebini merkezlere böler, büyük ve yakın olana daha çok; uzaklık sönümü β büyüdükçe etki alanları teraslara dönüşür", "Jede Kachel verteilt ihre Nachfrage auf die Zentren, mehr auf größere und nähere; mit wachsendem Distanzabfall β verhärten sich die Einzugsgebiete zu Terrassen") },
+  { id: "lap", tex: ["lpA", "lpB"], title: L3("Laplacian", "Laplasyen", "Laplace-Operator"), src: "LUP-D-26-02193 · D∇²u",
+    note: L3("The diffusion term of the governing form on a blocky city: peaks give (∇²u < 0), gaps take, the total stays; then new blocks land", "Ana formun difüzyon terimi bloklu bir kentte: tepeler verir (∇²u < 0), boşluklar alır, toplam korunur; sonra yeni bloklar iner", "Der Diffusionsterm der Grundform auf einer blockigen Stadt: Gipfel geben (∇²u < 0), Lücken nehmen, die Summe bleibt; dann landen neue Blöcke") },
+  { id: "div", tex: ["dvA", "dvB"], title: L3("Commuting flows", "İşe gidiş akışları", "Pendlerströme"), src: L3("standard definition · divergence and curl · synthetic", "standart tanım · diverjans ve rotasyonel · sentetik", "Standarddefinition · Divergenz und Rotation · synthetisch"),
+    note: L3("Morning: homes are sources, jobs are sinks; in the evening the signs swap and the towers invert. Ring roads add curl", "Sabah konutlar kaynak, işyerleri kuyudur; akşam işaretler yer değiştirir ve kuleler ters döner. Çevre yolları rotasyonel ekler", "Morgens sind Wohnungen Quellen und Arbeitsplätze Senken; abends tauschen die Vorzeichen und die Türme kehren sich um. Ringstraßen bringen Rotation") },
   { id: "cls", tex: ["class", "moran"], eq: "eq-class", note: L3("Δu between two snapshots of this run · towers rise with u(t₁) · classes and Moran’s I computed now", "bu koşunun iki anı arasında Δu · kuleler u(t₁) ile yükselir · sınıflar ve Moran I şimdi hesaplandı", "Δu zwischen zwei Momenten dieses Laufs · Türme wachsen mit u(t₁) · Klassen und Moran’s I jetzt berechnet") },
   { id: "fractal", tex: ["box"], title: L3("Box-counting dimension", "Kutu sayma boyutu", "Box-Counting-Dimension"), src: L3("Fractal analysis · İzmir & Turkish cities · 2025–26", "Fraktal analiz · İzmir ve Türk kentleri · 2025–26", "Fraktalanalyse · İzmir & türkische Städte · 2025–26"), note: L3("the urbanised area resolves into a street fabric · measured on this frame", "kentleşmiş alan bir sokak dokusuna çözülür · bu karede ölçülür", "die urbane Fläche löst sich in ein Straßengefüge auf · an diesem Bild gemessen") },
   { id: "formb", tex: ["formB2"], eq: "eq-form-b", note: "" }
@@ -1473,7 +1559,7 @@ function showScene(i) {
   [...eqbox.children].forEach(c => c.classList.add("gx-swap", "gx-out"));
   setTimeout(fill, 330);
 }
-const ORDER = ["planck", "horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "taylor", "desc", "lap", "div", "cls", "fractal", "formb"];
+const ORDER = ["planck", "horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "huff", "lap", "div", "cls", "fractal", "formb"];
 const sceneAt = t => { const ts = ORDER.map(k => T[k]); let i = 0; ts.forEach((v, k) => { if (t >= v) i = k; }); return i; };
 
 /* ---------------- the hand-off: read-only targets on the live page ---------------- */
@@ -1567,21 +1653,21 @@ const NAMES = [L3("Planck length", "Planck uzunluğu", "Planck-Länge"), L3("Hor
   L3("Form base", "Ana form", "Grundform"), L3("Membrane", "Zar", "Membran"), L3("Minimal surface", "Minimal yüzey", "Minimalfläche"), L3("Möbius strip", "Möbius şeridi", "Möbiusband"), "Torus", "Jacobian", L3("Hessian", "Hessian", "Hesse"), L3("Classes", "Sınıflar", "Klassen"), L3("Fractal", "Fraktal", "Fraktal"), "Form B"];
 const SCALE = ["10⁻³⁵ m", "10⁴ m", "10⁴ m", "AdS₃", "10⁴ m · Ankara", "a = 0.8", "a = 1", "R = 1 · w = 0.45", "R = 1 · r = 0.42", "F : R² → R²", "f : R² → R", "10⁴ m", `10³ m · ${L3("fabric", "doku", "Gefüge")}`, "10⁴ m"];
 NAMES.splice(6, 0, "Chladni"); NAMES.splice(11, 0, L3("Phase portrait", "Faz portresi", "Phasenporträt"));
-NAMES.splice(13, 0, "Taylor", L3("Descent · Newton", "İniş · Newton", "Abstieg · Newton"), L3("Laplacian", "Laplasyen", "Laplace"), L3("Div · curl", "Div · rot", "Div · Rot"));
-SCALE.splice(6, 0, "(m, n)"); SCALE.splice(11, 0, "x′ = A x"); SCALE.splice(13, 0, "f(p + h)", "x_k", "∇²f", "v : R² → R²");
+NAMES.splice(13, 0, L3("Kernel density", "Çekirdek yoğunluk", "Kerndichte"), L3("Catchments", "Etki alanları", "Einzugsgebiete"), L3("Laplacian", "Laplasyen", "Laplace"), L3("Commuting", "İşe gidiş", "Pendeln"));
+SCALE.splice(6, 0, "(m, n, ±)"); SCALE.splice(11, 0, "x′ = A x"); SCALE.splice(13, 0, "f̂_h", "P_ij", "∇²u", "v : R² → R²");
 $(".gx-bl").innerHTML = NAMES.map(() => `<i class="gx-seg"><i></i></i>`).join("") + `<span class="gx-name"></span>`;
 const segs = [...dlg.querySelectorAll(".gx-seg > i")];
 const PARAMS = [`ħ = 1.0546 × 10⁻³⁴ · G = 6.6743 × 10⁻¹¹ · c = 2.9979 × 10⁸ (SI)`, "k = 1.3806 × 10⁻²³ J/K · M☉ = 1.9885 × 10³⁰ kg", L3("conceptual paths, not geodesics · embedding of the equatorial slice", "temsili yollar, jeodezik değil · ekvator kesitinin gömmesi", "schematische Wege, keine Geodäten · Einbettung des Äquatorschnitts"),
   L3("Poincaré disk · rings of equal hyperbolic distance", "Poincaré diski · eşit hiperbolik uzaklık halkaları", "Poincaré-Scheibe · Ringe gleicher hyperbolischer Distanz"), `D = 0.08 · r = 0.025 · ${UW}×${UH} · Euler · floor 0.002 · ${L3("synthetic seeds", "sentetik tohumlar", "synthetische Keime")}`, `c = 0.9 · n = 1…4 · ${DXN}×${DYN} ${L3("columns", "sütun", "Säulen")} · J₀ ${L3("by quadrature", "sayısal integralle", "per Quadratur")}`, `${L3("64 × 24 tiles", "64 × 24 karo", "64 × 24 Kacheln")} · v ∈ [−1.45, 1.45] · ${L3("colour = K", "renk = K", "Farbe = K")}`,
   `u ∈ [0, 2π] · v ∈ [−0.45, 0.45] · ${L3("one boundary, χ = 0", "tek sınır, χ = 0", "ein Rand, χ = 0")}`, `K ∈ [${(-1 / (.42 * .58)).toFixed(3)}, ${(1 / (.42 * 1.42)).toFixed(3)}] · ${L3("colour = sign of K", "renk = K’nin işareti", "Farbe = Vorzeichen von K")}`, `${JXN}×${JYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("height = log det J · white line: det J = 1 · arrows = F(P) − P", "yükseklik = log det J · beyaz çizgi: det J = 1 · oklar = F(P) − P", "Höhe = log det J · weiße Linie: det J = 1 · Pfeile = F(P) − P")}`,
-  `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("colour = curvature class · arrows = ∇f", "renk = eğrilik sınıfı · oklar = ∇f", "Farbe = Krümmungsklasse · Pfeile = ∇f")}`,
+  `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("cap = centre · saddle = corridor · bowl = void · arrows = ∇f", "tepe = merkez · semer = koridor · çanak = boşluk · oklar = ∇f", "Kuppe = Zentrum · Sattel = Korridor · Schale = Leere · Pfeile = ∇f")}`,
   `δ = 0.1 · W: ${L3("rook", "kenar komşuluğu", "Rook")} · ${L3("tower height = u(t₁) with seeded variation (schematic)", "kule yüksekliği = u(t₁), tohumlu çeşitleme (şematik)", "Turmhöhe = u(t₁) mit Saat-Variation (schematisch)")}`, `${SW}×${SH} · ${L3("box sizes 64 → 4", "kutu boyları 64 → 4", "Boxgrößen 64 → 4")}`, ""];
-PARAMS.splice(6, 0, `(m, n) ∈ {(1,2), (2,3), (3,5), (2,7)} · ${L3("free-plate approximation", "serbest plaka yaklaşımı", "Näherung freie Platte")}`);
+PARAMS.splice(6, 0, `(m, n, ±): (1,2,−) (2,3,−) (1,4,+) (3,5,−) (2,5,+) (4,5,−) · ${L3("free-plate approximation", "serbest plaka yaklaşımı", "Näherung freie Platte")}`);
 PARAMS.splice(11, 0, L3("A: node → saddle → spiral → centre · height = |A x| · streaks follow x′", "A: düğüm → semer → sarmal → merkez · yükseklik = |A x| · izler x′'yi izler", "A: Knoten → Sattel → Spirale → Zentrum · Höhe = |A x| · Spuren folgen x′"));
-PARAMS.splice(13, 0, L3("probe p = (−0.20, 0.05) · q from ∇f(p), H_f(p)", "sonda p = (−0.20, 0.05) · q, ∇f(p) ve H_f(p)'den", "Sonde p = (−0.20, 0.05) · q aus ∇f(p), H_f(p)"),
-  `x₀ = (0, −0.45) · η = ${DESC.eta} · ${L3("same landscape as the Hessian", "Hessian ile aynı yüzey", "dieselbe Landschaft wie die Hesse-Matrix")}`,
-  L3("exact heat kernel: s → s + 4Dt, A → A s/(s + 4Dt)", "kesin ısı çekirdeği: s → s + 4Dt, A → A s/(s + 4Dt)", "exakter Wärmekern: s → s + 4Dt, A → A s/(s + 4Dt)"),
-  L3("v = ∇φ + rot ψ · one source, one sink, two vortices", "v = ∇φ + rot ψ · bir kaynak, bir kuyu, iki girdap", "v = ∇φ + rot ψ · eine Quelle, eine Senke, zwei Wirbel"));
+PARAMS.splice(13, 0, L3("n = 140 points drawn from the density · h: 0.10 → 0.03 → 0.40 → h_ISE", "yoğunluktan çekilen n = 140 nokta · h: 0.10 → 0.03 → 0.40 → h_ISE", "n = 140 Punkte aus der Dichte · h: 0.10 → 0.03 → 0.40 → h_ISE"),
+  L3("α = 1 · β: 1.1 → 3.2 → 2.6 · centres = density peaks · colour = winning centre", "α = 1 · β: 1.1 → 3.2 → 2.6 · merkezler = yoğunluk tepeleri · renk = kazanan merkez", "α = 1 · β: 1.1 → 3.2 → 2.6 · Zentren = Dichtegipfel · Farbe = gewinnendes Zentrum"),
+  L3("blocky density · explicit Euler, D Δt/Δx² = 0.2 · Neumann edges · colour = sign of ∇²u", "bloklu yoğunluk · açık Euler, D Δt/Δx² = 0.2 · Neumann kenarlar · renk = ∇²u işareti", "blockige Dichte · explizites Euler, D Δt/Δx² = 0.2 · Neumann-Ränder · Farbe = Vorzeichen von ∇²u"),
+  L3("v = k(t)∇φ + rot ψ · k: +1 morning → −1 evening · height = ∇·v · sources ember, sinks cyan, curl white", "v = k(t)∇φ + rot ψ · k: sabah +1 → akşam −1 · yükseklik = ∇·v · kaynak turuncu, kuyu camgöbeği, rotasyonel beyaz", "v = k(t)∇φ + rot ψ · k: morgens +1 → abends −1 · Höhe = ∇·v · Quellen orange, Senken cyan, Rotation weiß"));
 let lastI = -1;
 function hudFrame(t) {
   const i = sceneAt(t);
@@ -1670,13 +1756,16 @@ function frame(now) {
   if (closed) return;
   const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
   if (!exiting) simulate(dt);
-  if (!exiting && (W.F > .01 || W.Dv > .01)) flowStep(W.F > W.Dv ? (x, y) => { const A = phaseA(t); return [(A[0] * x + A[1] * y) * .5, (A[2] * x + A[3] * y) * .5]; } : (x, y) => { const v = velDv(x, y); return [v[0] * .08, v[1] * .08]; }, dt);
+  if (!exiting) landStep(t, dt);
+  if (!exiting && W.F > .01) flowStep((x, y) => { const A = phaseA(t); return [(A[0] * x + A[1] * y) * .5, (A[2] * x + A[3] * y) * .5]; }, dt);
+  else if (!exiting && W.L > .01 && t >= T.huff && t < T.lap) { const C = centres(t), b = huffB(t); flowStep((x, y) => { const j = huffAt(C, b, x, y)[1], dx = C[j][0] - x, dy = C[j][1] - y, d = Math.hypot(dx, dy); return d < .05 ? [0, 0] : [dx / d * .32, dy / d * .32]; }, dt); }
+  else if (!exiting && W.L > .01 && t >= T.div) flowStep((x, y) => { const v = velDv(t, x, y); return [v[0] * .06, v[1] * .06]; }, dt);
   /* review mode (?gxat=): advance the models without drawing until just before the requested second */
   if (!isNaN(AT) && t < AT - .6) { W = weights(t); camera(t); raf = requestAnimationFrame(frame); return; }
   render(t);
   g.clearRect(0, 0, VW, VH); gt.clearRect(0, 0, VW, VH);
   if (!exiting) {
-    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawTaylor(t); drawDesc(t); drawFlow(t, divY, W.Dv); drawMeasure(t); drawPlate(t);
+    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.lap, .5), up(t, T.div, .6))); drawHuff(t); drawMeasure(t); drawPlate(t);
     if (t >= T.c0) { once("parts", buildParticles); drawParticles(t); }
     if (t >= T.fly) once("fly", flyEquation);
     hudFrame(t); sparkFrame(t);
