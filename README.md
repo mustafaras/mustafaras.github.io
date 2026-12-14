@@ -554,10 +554,11 @@ stored choice, `theme-color` and the toggle's label stay in step; the film re-re
 button, a wheel or a touch-move ends it with a fast version of the hand-off. A resize of more than
 40 px also ends it.
 
-**The fourteen scenes (≈ 44 s).** Every equation is prerendered at build time with the same KaTeX
+**The twenty scenes (≈ 64 s).** Every equation is prerendered at build time with the same KaTeX
 0.16.9 the formula sheet uses, from `tools/formulas.js` (`LUP-D-26-02193`, horizon atlas) and the
-homepage chapters in `tools/build_hero.js`; the Jacobian and Hessian are standard definitions written
-in `tools/build_genesis.js`. Each scene prints its source label.
+homepage chapters in `tools/build_hero.js`; the Jacobian, Hessian, phase portrait, Taylor, descent,
+Laplacian, divergence/curl and Chladni equations are standard definitions written in
+`tools/build_genesis.js`. Each scene prints its source label.
 
 | # | scene | equation source | computed live |
 | --- | --- | --- | --- |
@@ -567,17 +568,23 @@ in `tools/build_genesis.js`. Each scene prints its source label.
 | 04 | Poincaré disk, minimal geodesic γ_A | `eq-ryu-takayanagi` | L(θ) = 2 ln[(2/ε) sin(θ/2)] |
 | 05 | Form base: fronts from five synthetic seeds | `eq-form-base` | explicit Euler on 256×160 (GPU) |
 | 06 | circular membrane, 92×58 columns | chapter *drum* | Σ Aₙ J₀(kₙr) cos(ωₙt), J₀ by quadrature |
-| 07–09 | one lattice surface: catenoid → helicoid → Möbius → torus | chapters *minimal*, *mobius*, *torus* | colour = K or its sign |
-| 10 | Jacobian: a tile grid carried by F(P) = P + k G(P, t), tiles coloured by det J | standard definition | det J and the exact A′/A of a probe cell, its image beside J·cell |
-| 11 | Hessian: a tile landscape (flat min, sharp max, sharp min, saddle) rising in a wave | standard definition | curvature class per tile, ∇f field, eigenvectors at a probe, λ₁, λ₂, H_f = J_∇f checked by finite differences |
-| 12 | change classes raised as a city | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
-| 13 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
-| 14 | Form B over the relief, then hand-off | `eq-form-b` | — |
+| 07 | Chladni plate: modes (1,2) → (2,3) → (3,5) → (2,7), sand on nodal lines | standard (approximation) | w = cos(mπx)cos(nπy) − cos(nπx)cos(mπy) per tile |
+| 08–10 | one lattice surface: catenoid → helicoid → Möbius → torus | chapters *minimal*, *mobius*, *torus* | colour = K or its sign |
+| 11 | Jacobian: tiles carried by F(P) = P + k G(P, t), standing at log det J | standard definition | white det J = 1 line, F(P) − P arrows, singular directions and σ₁, σ₂, det J, exact A′/A |
+| 12 | phase portrait of x′ = A x, A: node → saddle → spiral → centre | standard definition | speed |A x| as height, streaks, tr–det plane and class |
+| 13 | Hessian landscape (flat min, sharp max, sharp min, saddle) | standard definition | curvature class, ∇f field, eigenvectors at a probe, H_f = J_∇f by finite differences |
+| 14 | Taylor: the quadratic model wired over the probe | standard definition | where q still hugs f, log error vs log radius (slope ≈ 3) |
+| 15 | gradient descent vs damped Newton from (0, −0.45) | standard definition | both paths and f(x_k) curves (≈ 50 vs 4 steps) |
+| 16 | Laplacian: the same landscape diffusing by the exact heat kernel | `D∇²u` of the manuscript | ∇²f sign as colour, ∫f dA conserved, the peak falling |
+| 17 | divergence and curl: one source, one sink, two vortices | standard definition | ∇·v as height, ∇×v as colour, streaks, values at a probe |
+| 18 | change classes raised as a city | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
+| 19 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
+| 20 | Form B over the relief, then hand-off | `eq-form-b` | — |
 
-Under scenes 06–11 the governing form keeps running with a synthetic potential A (recovered by the
+Under scenes 06–17 the governing form keeps running with a synthetic potential A (recovered by the
 manuscript's Jacobi sweep, 48 sweeps, α = 12) and a synthetic barrier B, so that scene 10 has
 growth, stability and decline to classify. Synthetic inputs are labelled on screen as synthetic;
-tower heights in scene 12 are u(t₁) with a seeded variation and are labelled *schematic*.
+tower heights in scene 18 are u(t₁) with a seeded variation and are labelled *schematic*.
 
 **The hand-off.** The fabric's points condense onto the real `h1`, glyph by glyph at the browser's
 own positions; Form B flies onto the hero's own Form B and leaves exactly when the tile above it

@@ -32,6 +32,19 @@ Object.assign(TEX, {
   jacB: String.raw`\det J\;\approx\;\frac{A'}{A}`,
   hesA: String.raw`H_{ij}=\frac{\partial^2 f}{\partial x_i\,\partial x_j}`,
   hesB: String.raw`H_f=J_{\nabla f}\qquad(f\in C^2)`,
+  jacC: String.raw`\det J=\sigma_1\sigma_2`,
+  phA: String.raw`\dot{x}=A\,x`,
+  phB: String.raw`\lambda^2-\operatorname{tr}A\,\lambda+\det A=0`,
+  tayA: String.raw`f(p+h)\approx f(p)+\nabla f(p)\cdot h+\tfrac{1}{2}\,h^{\top}H_f(p)\,h`,
+  tayB: String.raw`|f-q|=O\left(|h|^{3}\right)`,
+  deA: String.raw`x_{k+1}=x_k-\eta\,\nabla f(x_k)`,
+  deB: String.raw`x_{k+1}=x_k-H_f(x_k)^{-1}\,\nabla f(x_k)`,
+  lpA: String.raw`\nabla^2 f=\operatorname{tr}H_f=\lambda_1+\lambda_2`,
+  lpB: String.raw`\frac{\partial f}{\partial t}=D\,\nabla^2 f`,
+  dvA: String.raw`\nabla\cdot v=\frac{\partial v_x}{\partial x}+\frac{\partial v_y}{\partial y}`,
+  dvB: String.raw`\nabla\times v=\frac{\partial v_y}{\partial x}-\frac{\partial v_x}{\partial y}`,
+  chlA: String.raw`w=\cos(m\pi x)\cos(n\pi y)-\cos(n\pi x)\cos(m\pi y)`,
+  chlB: String.raw`w=0\;\Rightarrow\;\text{nodal lines}`,
   minA: mins[0], minB: `${mins[6]},\\qquad ${mins[7]}`, minC: `${mins[2]},\\qquad ${mins[8]}`
 });
 const html = {};
