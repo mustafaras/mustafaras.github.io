@@ -1412,7 +1412,16 @@ function lisaFrom(dlt, U0, U1) {
   }
   const cnts = [0, 0, 0, 0, 0]; let nv = 0; for (const k of idx) if (!isNaN(I[k])) { nv++; if (p[k] <= .05) cnts[quad[k]]++; }
   const Iabs = idx.filter(k => !isNaN(I[k])).map(k => Math.abs(I[k])).sort((a, b) => a - b), I95 = Iabs[Math.floor(Iabs.length * .95)] || 1;
-  return { z, lag, I, p, quad, idx, n: nv, Ig: sI / (sZ || 1), cnts, pts: pts.slice(0, 900), I95, perm: Float32Array.from(idx.map(k => z[k])) };
+  /* Getis–Ord Gi*: the binary rook neighbourhood plus the tile itself, as a z score (Getis & Ord 1992, Ord & Getis 1995) */
+  const xs = idx.map(k => x[k]), xb = xs.reduce((a, v) => a + v, 0) / n, S = Math.sqrt(xs.reduce((a, v) => a + v * v, 0) / n - xb * xb) || 1;
+  let ghot = 0, gcold = 0; const gi = new Float32Array(LN).fill(NaN);
+  for (const k of idx) {
+    const i = k % HXN, j = (k / HXN) | 0; let sw = 1, sx = x[k];
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= HXN || jj >= HYN) continue; const kk = jj * HXN + ii; if (!isNaN(z[kk])) { sw++; sx += x[kk]; } }
+    const g = (sx - xb * sw) / (S * Math.sqrt((n * sw - sw * sw) / (n - 1)));
+    gi[k] = g; if (g > 1.96) ghot++; else if (g < -1.96) gcold++;
+  }
+  return { z, lag, I, p, quad, idx, n: nv, Ig: sI / (sZ || 1), cnts, pts: pts.slice(0, 900), I95, perm: Float32Array.from(idx.map(k => z[k])), gi, ghot, gcold };
 }
 
 /* box counting on the street fabric of this frame */
@@ -1873,7 +1882,7 @@ const PLATES = {
     f: t => { const c = chlPair(t), tt = t - T.chl, om = M => 1.6 + .55 * Math.hypot(M[0], M[1]); return curve(x => .5 + .26 * (c.wA * chlJ(x, .3, c.A) * Math.cos(om(c.A) * tt) + c.wB * chlJ(x, .3, c.B) * Math.cos(om(c.B) * tt + 1))); },
     read: t => { const c = chlPair(t), M = c.wA >= c.wB ? c.A : c.B, i = c.wA >= c.wB ? c.i : c.i + 1; return [`(m, n) = (${M[0]}, ${M[1]}) · ${M[2] > 0 ? "+" : "−"} · ${L3("nodal lines: w = 0", "düğüm çizgileri: w = 0", "Knotenlinien: w = 0")}`, `${L3("mode", "mod", "Mode")} ${i + 1} / ${CHM.length} · ${L3("sand gathers on w = 0", "kum w = 0'da toplanır", "Sand sammelt sich auf w = 0")}`]; } },
   lisa: { scatter: true, title: L3("Moran scatterplot: Wz against z", "Moran saçılım grafiği: Wz ve z", "Moran-Streudiagramm: Wz gegen z"), ax: ["z", "Wz"],
-    read: () => LISA ? [`I = ${LISA.Ig.toFixed(3)} · HH ${LISA.cnts[1]} · LL ${LISA.cnts[3]} · HL ${LISA.cnts[4]} · LH ${LISA.cnts[2]}`, `n = ${LISA.n} · 99 ${L3("permutations", "permütasyon", "Permutationen")} · p ≤ 0.05`] : ["", ""] },
+    read: () => LISA ? [`I = ${LISA.Ig.toFixed(3)} · HH ${LISA.cnts[1]} · LL ${LISA.cnts[3]} · HL ${LISA.cnts[4]} · LH ${LISA.cnts[2]}`, `n = ${LISA.n} · 99 ${L3("perm.", "perm.", "Perm.")} · p ≤ 0.05 · Gi* ${L3("hot", "sıcak", "heiß")} ${LISA.ghot} / ${L3("cold", "soğuk", "kalt")} ${LISA.gcold}`] : ["", ""] },
   cls: { bars: true, title: L3("classes of Δu · settled cells", "Δu sınıfları · yerleşik hücreler", "Klassen von Δu · besiedelte Zellen"),
     read: () => CL ? [`Moran’s I = ${CL.I.toFixed(3)}`, `δ = ${CL.delta.toFixed(2)} · ${L3("rook contiguity", "kenar komşuluğu", "Rook-Nachbarschaft")} · n = ${CL.n}`] : ["", ""] },
   fractal: { title: L3("settlement front r(t)", "yerleşim cephesi r(t)", "Siedlungsfront r(t)"), ax: ["t", "r"],

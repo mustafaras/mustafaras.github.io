@@ -57,7 +57,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const chk = lisaFrom(...mk((i, j) => (i + j) % 2 ? 1 : -1)), grad = lisaFrom(...mk((i, j) => i / W + .2 * Math.sin(j)));
   ok(chk && chk.Ig < -.9, "lisaFrom: checkerboard global I ≈ −1", `I = ${chk && chk.Ig.toFixed(3)}`);
   ok(grad && grad.Ig > .5, "lisaFrom: smooth field global I > 0.5", `I = ${grad && grad.Ig.toFixed(3)}`);
-  const ps = [...grad.p].filter(v => v < 1 || v === 1); ok(ps.every(v => v >= .01 - 1e-9 && v <= 1), "lisaFrom: p-values in [0.01, 1]"); }
+  const ps = [...grad.p].filter(v => v < 1 || v === 1); ok(ps.every(v => v >= .01 - 1e-9 && v <= 1), "lisaFrom: p-values in [0.01, 1]");
+  /* Gi*: a single hot block in a flat field is found hot; a checkerboard has no hot or cold spot */
+  const blk = lisaFrom(...mk((i, j) => (i > 10 && i < 18 && j > 6 && j < 13 ? 5 : 0) + .01 * Math.sin(i * 7 + j * 3)));
+  ok(blk.ghot > 20 && blk.gcold === 0, "lisaFrom: Gi* finds a hot block", `hot ${blk.ghot} · cold ${blk.gcold}`);
+  ok(chk.ghot === 0 && chk.gcold === 0, "lisaFrom: Gi* finds no spot in a checkerboard", `hot ${chk.ghot} · cold ${chk.gcold}`); }
 
 /* the city files: shapes, totals, and the D₀ and ζ the README states */
 for (const [key, D0, Z] of [["ankara", 1.69, 1.05], ["izmir", 1.72, 1.03]]) {
