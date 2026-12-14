@@ -27,6 +27,11 @@ Object.assign(TEX, {
   drumA: drum[0], drumB: drum[6], drumC: `${drum[3]},\\qquad ${drum[5]}`,
   mobA: mob[0], mobB: `${mob[3]},\\quad ${mob[4]},\\quad ${mob[5]}`, mobC: `${mob[6]},\\qquad ${mob[7]},\\quad ${mob[8]}`,
   torA: `${tor[0]},\\qquad ${tor[2]}`, torB: tor[6], torC: `${tor[7]},\\qquad ${tor[8]}`,
+  /* standard definitions (Jacobian, Hessian): no source file holds them, so they are written here */
+  jacA: String.raw`F:R^n\to R^m,\qquad J_{ij}=\frac{\partial F_i}{\partial x_j}`,
+  jacB: String.raw`\det J\;\approx\;\frac{A'}{A}`,
+  hesA: String.raw`H_{ij}=\frac{\partial^2 f}{\partial x_i\,\partial x_j}`,
+  hesB: String.raw`H_f=J_{\nabla f}\qquad(f\in C^2)`,
   minA: mins[0], minB: `${mins[6]},\\qquad ${mins[7]}`, minC: `${mins[2]},\\qquad ${mins[8]}`
 });
 const html = {};

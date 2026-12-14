@@ -548,15 +548,16 @@ current `--bg`, edged in the signal, across the page, then reloads with `?genesi
 whatever theme is on, even if it was already seen this session and even under reduced motion, since
 the reader asked for it (`html.genesis-force`). The `?genesis` is removed from the address once the
 film has started. `#genesis` typed into the address bar does the same. The two `<link>`/`<script>`
-lines carry `?v=5` so a stale cached copy cannot hide the button. While it plays, a Light · Dark · Doomsday group
+lines carry a `?v=` version so a stale cached copy cannot hide the button. While it plays, a Light · Dark · Doomsday group
 next to *Skip* (and the `t` key) switches the theme through the site's own `.theme-toggle`, so the
 stored choice, `theme-color` and the toggle's label stay in step; the film re-reads its palette live. `Esc`, the *Skip*
 button, a wheel or a touch-move ends it with a fast version of the hand-off. A resize of more than
 40 px also ends it.
 
-**The twelve scenes (≈ 37 s).** Every equation is prerendered at build time with the same KaTeX
+**The fourteen scenes (≈ 44 s).** Every equation is prerendered at build time with the same KaTeX
 0.16.9 the formula sheet uses, from `tools/formulas.js` (`LUP-D-26-02193`, horizon atlas) and the
-homepage chapters in `tools/build_hero.js`; each scene prints its source label.
+homepage chapters in `tools/build_hero.js`; the Jacobian and Hessian are standard definitions written
+in `tools/build_genesis.js`. Each scene prints its source label.
 
 | # | scene | equation source | computed live |
 | --- | --- | --- | --- |
@@ -567,14 +568,16 @@ homepage chapters in `tools/build_hero.js`; each scene prints its source label.
 | 05 | Form base: fronts from five synthetic seeds | `eq-form-base` | explicit Euler on 256×160 (GPU) |
 | 06 | circular membrane, 92×58 columns | chapter *drum* | Σ Aₙ J₀(kₙr) cos(ωₙt), J₀ by quadrature |
 | 07–09 | one lattice surface: catenoid → helicoid → Möbius → torus | chapters *minimal*, *mobius*, *torus* | colour = K or its sign |
-| 10 | change classes raised as a city | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
-| 11 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
-| 12 | Form B over the relief, then hand-off | `eq-form-b` | — |
+| 10 | Jacobian: a tile grid carried by F(P) = P + k G(P, t), tiles coloured by det J | standard definition | det J and the exact A′/A of a probe cell, its image beside J·cell |
+| 11 | Hessian: a tile landscape (flat min, sharp max, sharp min, saddle) rising in a wave | standard definition | curvature class per tile, ∇f field, eigenvectors at a probe, λ₁, λ₂, H_f = J_∇f checked by finite differences |
+| 12 | change classes raised as a city | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
+| 13 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
+| 14 | Form B over the relief, then hand-off | `eq-form-b` | — |
 
-Under scenes 06–09 the governing form keeps running with a synthetic potential A (recovered by the
+Under scenes 06–11 the governing form keeps running with a synthetic potential A (recovered by the
 manuscript's Jacobi sweep, 48 sweeps, α = 12) and a synthetic barrier B, so that scene 10 has
 growth, stability and decline to classify. Synthetic inputs are labelled on screen as synthetic;
-tower heights in scene 10 are u(t₁) with a seeded variation and are labelled *schematic*.
+tower heights in scene 12 are u(t₁) with a seeded variation and are labelled *schematic*.
 
 **The hand-off.** The fabric's points condense onto the real `h1`, glyph by glyph at the browser's
 own positions; Form B flies onto the hero's own Form B and leaves exactly when the tile above it
