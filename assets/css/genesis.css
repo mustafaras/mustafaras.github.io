@@ -106,6 +106,24 @@ html.genesis-on { overflow: hidden; }
 #genesis .gx-theme button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 #genesis .gx-skip { font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); background: transparent; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
 #genesis .gx-skip kbd { font: inherit; color: var(--ink-3); margin-left: 6px; }
+/* transport: play/pause, scroll mode, sound */
+#genesis .gx-tp { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--rule-strong); border-radius: 999px; background: color-mix(in oklab, var(--bg) 70%, transparent); }
+#genesis .gx-tp button { font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); background: none; border: 0; border-radius: 999px; padding: 7px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+#genesis .gx-tp button.cur { background: var(--signal); color: var(--on-signal); }
+#genesis .gx-tp button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+#genesis .gx-tp svg { width: 12px; height: 12px; fill: currentColor; display: block; }
+#genesis .gx-snd .gx-i-wave { opacity: .35; }
+#genesis .gx-snd.cur .gx-i-wave { opacity: 1; }
+#genesis .gx-play .gx-i-play, #genesis .gx-play.is-paused .gx-i-pause { display: none; }
+#genesis .gx-play.is-paused .gx-i-play { display: inline; }
+/* the timeline jumps to a scene */
+#genesis .gx-bl { pointer-events: auto; }
+#genesis .gx-seg { cursor: pointer; overflow: visible; }
+#genesis .gx-seg::before { content: ""; position: absolute; inset: -9px 0; }
+#genesis .gx-seg:hover { background: var(--ink-3); }
+#genesis .gx-params { max-width: calc(100% - 660px); }
+#genesis.gx-grab { cursor: grabbing; }
+#genesis .gx-dbg { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font: 500 11px/1 var(--font-mono, ui-monospace, monospace); color: var(--ink-2); background: color-mix(in oklab, var(--bg) 80%, transparent); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 6px 9px; pointer-events: none; }
 #genesis .gx-skip:focus-visible, .genesis-replay:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
 /* prototype only: a replay pill, outside the page's own layout */
@@ -114,6 +132,8 @@ html.genesis-on { overflow: hidden; }
 @media (max-width: 900px) {
   #genesis .gx-eq { width: auto; right: 24px; top: auto; bottom: 96px; transform: none; }
   #genesis .gx-bl, #genesis .gx-params { display: none; }
+  #genesis .gx-ctl { flex-wrap: wrap; justify-content: flex-end; left: 16px; right: 16px; bottom: 20px; }
+  #genesis .gx-mode { display: none; }
   #genesis .gx-title { font-size: 1.7rem; }
 }
 /* autoplay never runs under reduced motion (the script decides); a replay the

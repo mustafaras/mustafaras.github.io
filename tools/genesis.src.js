@@ -71,13 +71,14 @@ if (force) {
 
 const qs = new URLSearchParams(location.search);
 const AT = parseFloat(qs.get("gxat"));
+const MONO = 1.0;   /* seconds the particles spend drawing the monogram before they fly to the name */
 
 /* ---------------- timeline (s) ---------------- */
 const T = {
   planck: 0, horizon: 2.2, einstein: 5.4, rt: 8.8, base: 11.8, drum: 14.8, chl: 18.1, minimal: 24.5, mobius: 26.3, torus: 28.1,
-  jac: 30.0, phase: 33.3, hes: 36.6, kde: 40.4, huff: 44.2, lap: 48.0, div: 51.8, cls: 55.6,
-  fractal: 60.2, m0: 62.4, m1: 63.4, formb: 63.9, r1: 65.3, c0: 65.6, fly: 65.9, flip0: 66.9, spk0: 67.25, spk1: 67.95,
-  sweep0: 68.15, sweep1: 68.95, end: 69.3
+  jac: 30.0, phase: 33.3, hes: 36.6, kde: 40.4, huff: 44.2, lap: 48.0, div: 51.8, lisa: 55.6, cls: 59.4,
+  fractal: 64.0, m0: 66.2, m1: 67.2, formb: 67.7, r1: 69.1, c0: 69.4, fly: 70.7, flip0: 71.7, spk0: 72.05, spk1: 72.75,
+  sweep0: 72.95, sweep1: 73.75, end: 74.1
 };
 
 /* ---------------- easing & helpers ---------------- */
@@ -135,6 +136,11 @@ dlg.innerHTML = `
 <div class="gx-spark"></div>
 <div class="gx-ctl">
   <div class="gx-theme" role="group" aria-label="${L3("Theme", "Tema", "Farbschema")}">${["light", "dark", "forge"].map(k => `<button type="button" data-t="${k}">${{ light: L3("Light", "Açık", "Hell"), dark: L3("Dark", "Koyu", "Dunkel"), forge: L3("Doomsday", "Doomsday", "Doomsday") }[k]}</button>`).join("")}</div>
+  <div class="gx-tp" role="group" aria-label="${L3("Playback", "Oynatma", "Wiedergabe")}">
+    <button class="gx-play" type="button" aria-label="${L3("Pause", "Duraklat", "Pause")}" title="${L3("Pause / play · space", "Duraklat / oynat · boşluk", "Pause / Wiedergabe · Leertaste")}"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="gx-i-pause" d="M3 2h2v8H3zM7 2h2v8H7z"/><path class="gx-i-play" d="M3 1.5v9l7.5-4.5z"/></svg></button>
+    <button class="gx-mode" type="button" aria-pressed="false" title="${L3("Scroll to move through the film · ← → jump scenes", "Filmde kaydırarak ilerle · ← → sahne atla", "Durch den Film scrollen · ← → Szenen springen")}">${L3("Scroll", "Kaydır", "Scrollen")}</button>
+    <button class="gx-snd" type="button" aria-pressed="false" title="${L3("Sound · m", "Ses · m", "Ton · m")}"><svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z"/><path class="gx-i-wave" d="M10 3.5c1.2 1.4 1.2 3.6 0 5M11.8 1.8c2.2 2.4 2.2 6 0 8.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+  </div>
   <button class="gx-skip" type="button">${L3("Skip intro", "Girişi geç", "Intro überspringen")}<kbd>esc</kbd></button>
 </div>`;
 const $ = s => dlg.querySelector(s);
@@ -183,8 +189,6 @@ markTheme();
 document.body.appendChild(dlg);
 dlg.addEventListener("cancel", e => { e.preventDefault(); skip(); });
 skipBtn.addEventListener("click", skip);
-dlg.addEventListener("wheel", skip, { passive: true });
-dlg.addEventListener("touchmove", skip, { passive: true });
 dlg.tabIndex = -1;
 dlg.showModal();
 dlg.focus();
@@ -301,6 +305,21 @@ void main(){
   o = vec4(clamp(u,0.,1.), clamp(v,0.,1.), 0., 1.);
 }`;
 
+/* the city's tower height at a mesh coordinate: used by the vertex shader and by the shadow march */
+const CITY_GLSL = `
+float cityH(vec2 p){
+  vec2 g1 = p*vec2(TX, TY), ci = floor(g1);
+  bool split = hash(ci + 11.) > .55;
+  vec2 gs = split ? g1*2. : g1, cell = floor(gs), f = fract(gs);
+  vec4 k = texture(kT, (cell + .5)/(split ? vec2(TX, TY)*2. : vec2(TX, TY)));
+  float hc = hash(cell + (split ? 71. : 13.));
+  float lot = step(.1, f.x)*step(f.x, .9)*step(.1, f.y)*step(f.y, .9);
+  float H = k.w*(.04 + .34*pow(hc, 2.6));
+  float tier = step(.32, f.x)*step(f.x, .68)*step(.32, f.y)*step(f.y, .68)*step(.55, hc);
+  H += tier*H*.55;
+  H = k.x < .25 ? -.045 : H;
+  return H*lot*k.y;
+}`;
 const MESH_VS = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec2 p; uniform sampler2D s, uT, aT, kT, lfT; uniform mat4 mvp; uniform float sa, ext, hgt, wS, wUh, wT, wB, wK, wC, rs, TX, TY;
@@ -309,25 +328,14 @@ out vec2 uv; out vec3 wp; out float depth; out float vw; out float vin;
 ${JHGLSL}
 ${J0GLSL}
 ${COMMON}
+${CITY_GLSL}
 float funnel(float r){ return (2.*sqrt(rs*max(r-rs,0.)) - .62)*.85; }
 void main(){
   uv = p;
   vec2 P = vec2((p.x*2.-1.)*ext*sa, (p.y*2.-1.)*ext);
   float h = funnel(length(P))*wS + texture(uT, p).x*.16*wUh + texture(aT, p).x*.34*wT - Bf(p, sa)*.13*wB
           + smoothstep(.08,.38,texture(s, p).y)*hgt*wC;
-  if (wK > 0.) {
-    vec2 g1 = p*vec2(TX, TY), ci = floor(g1);
-    bool split = hash(ci + 11.) > .55;
-    vec2 gs = split ? g1*2. : g1, cell = floor(gs), f = fract(gs);
-    vec4 k = texture(kT, (cell + .5)/(split ? vec2(TX, TY)*2. : vec2(TX, TY)));
-    float hc = hash(cell + (split ? 71. : 13.));
-    float lot = step(.1, f.x)*step(f.x, .9)*step(.1, f.y)*step(f.y, .9);
-    float H = k.w*(.04 + .34*pow(hc, 2.6));                         /* u(t₁) with seeded variation */
-    float tier = step(.32, f.x)*step(f.x, .68)*step(.32, f.y)*step(f.y, .68)*step(.55, hc);
-    H += tier*H*.55;
-    H = k.x < .25 ? -.045 : H;
-    h += H*lot*k.y*wK;
-  }
+  if (wK > 0.) h += cityH(p)*wK;
   vw = 0.; vin = 0.;
   if (wD > 0.) {
     vec2 tc = (floor(p*vec2(DX, DY)) + .5)/vec2(DX, DY);
@@ -380,11 +388,12 @@ const MESH_FS = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D s, uT, aT, kT, lfT, lcT; uniform float sa, tilt, grid, gridN, paper, time, hgt;
 uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da, wJ, wL, jk, jt, JX, JY, HX, HY, ext, wF, wCh, chT, chS, CX, CY;
-uniform vec4 Aph, chA, chB;
+uniform vec4 Aph, chA, chB; uniform float sunA, shQ;
 uniform vec3 bg, ink, ca, cb, hot, cool;
 in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; out vec4 o;
 ${COMMON}
 ${JHGLSL}
+${CITY_GLSL}
 float iso(float v, float L, float w){ return 1. - smoothstep(0., w, abs(v - L) / max(fwidth(v), 1e-4)); }
 float bands(float f, float w){ return 1. - smoothstep(0., w, abs(fract(f) - .5) / max(fwidth(f), 1e-4)); }
 float atanh_(float x){ return .5*log((1.+x)/(1.-x)); }
@@ -472,10 +481,10 @@ void main(){
     vec2 g2 = uv*vec2(HX, HY), f = fract(g2), tc = (floor(g2) + .5)/vec2(HX, HY);
     float tile = smoothstep(0., .1, f.x)*smoothstep(1., .9, f.x)*smoothstep(0., .1, f.y)*smoothstep(1., .9, f.y);
     vec4 Lc = texture(lcT, tc), Lf = texture(lfT, uv);
-    float cont = bands(Lf.y + .5, .9)*Lf.z;
-    float lit = smoothstep(.03, .35, Lc.a);
-    em += (Lc.rgb*(.025 + .6*Lc.a*lit)*(.35 + .9*lam)*tile + Lc.rgb*(1. - tile)*.05 + hot*cont*.22)*wL;
-    inkA += ((.12 + .55*Lc.a*lit)*tile + .3*cont + .12*(1. - tile))*wL;
+    float cont = bands(Lf.y + .5, .9)*Lf.z, ao = texture(lfT, tc).w;
+    float lit = smoothstep(.03, .35, Lc.a), occ = 1. - .55*ao;
+    em += (Lc.rgb*(.025 + .6*Lc.a*lit)*(.35 + .9*lam)*tile*occ + Lc.rgb*(1. - tile)*.05 + hot*cont*.22)*wL;
+    inkA += ((.12 + .55*Lc.a*lit)*tile + .3*cont + .12*(1. - tile) + .18*ao*tile)*wL;
   }
   /* the phase portrait of x' = A x: speed as height, colour by flow (out ember, in cool, around white) */
   if (wF > 0.) {
@@ -518,8 +527,15 @@ void main(){
     float along = abs(n.x) > abs(n.z) ? P.y : P.x;
     vec2 wg = vec2(along*95., wp.y*85.), wf = fract(wg);
     float win = step(.3, wf.x)*step(wf.x, .7)*step(.32, wf.y)*step(wf.y, .72)*step(.68, hash(floor(wg) + cell*7.13));
-    em += (cq*win*wall*.55 + cq*roof*(.16 + .45*lam) + cq*wall*(.03 + .05*lam))*kq.y*wK;
-    inkA += (win*wall*.7 + roof*.45 + .1)*kq.y*wK;
+    /* a low sun walks round the city: march towards it over the tower heights */
+    float sh = 0.;
+    if (shQ > 0.) {
+      vec3 Ls = normalize(vec3(cos(sunA), .58, sin(sunA)));
+      for (int i = 1; i <= 22; i++) { vec3 q = wp + Ls*(float(i)*.0105); vec2 qu = (q.xz/vec2(ext*sa, ext))*.5 + .5; if (cityH(qu)*wK > q.y + .003) { sh = 1.; break; } }
+    }
+    float lit_ = 1. - .66*sh*shQ;
+    em += (cq*win*wall*.55 + (cq*roof*(.16 + .45*lam) + cq*wall*(.03 + .05*lam))*lit_)*kq.y*wK;
+    inkA += (win*wall*.7 + roof*.45 + .1 + .22*sh*shQ)*kq.y*wK;
   }
   if (false) {
     vec2 g2 = uv*vec2(TX, TY), f = fract(g2);
@@ -634,13 +650,25 @@ precision highp float; uniform sampler2D s; uniform vec2 dir; in vec2 uv; out ve
 void main(){ vec3 c = texture(s, uv).rgb*.227 + (texture(s, uv+dir*1.385).rgb + texture(s, uv-dir*1.385).rgb)*.316 + (texture(s, uv+dir*3.231).rgb + texture(s, uv-dir*3.231).rgb)*.07; o = vec4(c, 1.); }`;
 const COMP_FS = `#version 300 es
 precision highp float;
-uniform sampler2D s, b1, b2; uniform vec3 bg; uniform float glow, time, paper;
+uniform sampler2D s, b1, b2; uniform vec3 bg; uniform float glow, time, paper, dof, focus; uniform vec2 px;
 in vec2 uv; out vec4 o;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time)*43758.5453); }
+float h0(vec2 p){ return fract(sin(dot(p, vec2(41.37,289.13)))*15731.743); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h0(i), h0(i + vec2(1., 0.)), f.x), mix(h0(i + vec2(0., 1.)), h0(i + 1.), f.x), f.y); }
 void main(){
-  vec3 c = texture(s, uv).rgb + (texture(b1, uv).rgb*.9 + texture(b2, uv).rgb*1.1)*glow;
+  vec3 c = texture(s, uv).rgb;
+  /* tilt-shift: the band around the focus stays sharp, the near and far ground soften */
+  float coc = dof*smoothstep(.14, .62, abs(uv.y - focus));
+  if (coc > .02) {
+    vec3 a = c; for (int i = 0; i < 12; i++) { float an = float(i)*2.39996, r = sqrt((float(i) + .5)/12.); a += texture(s, uv + vec2(cos(an), sin(an))*r*coc*10.*px).rgb; }
+    c = a/13.;
+  }
+  c += (texture(b1, uv).rgb*.9 + texture(b2, uv).rgb*1.1)*glow;
   vec2 q = uv - .5;
   c = mix(c, bg, smoothstep(.3, .95, length(q*vec2(1.,.8)))*(1. - paper)*.7);
+  /* paper: a faint fibre and tooth on the light theme */
+  float fib = vn(gl_FragCoord.xy*vec2(.045, .9)) *.6 + vn(gl_FragCoord.xy*.12)*.4;
+  c *= 1. - paper*(.035*fib + .02*smoothstep(.25, .9, length(q*vec2(1.,.8))));
   c += (h(gl_FragCoord.xy) - .5)*mix(.028, .02, paper);
   o = vec4(c, 1.);
 }`;
@@ -758,6 +786,7 @@ const tileX = i => ((i + .5) / HXN * 2 - 1) * EXT * SA, tileY = j => ((j + .5) /
 const tileOf = (x, y) => [clamp(Math.floor((x / (EXT * SA) + 1) / 2 * HXN), 0, HXN - 1), clamp(Math.floor((y / EXT + 1) / 2 * HYN), 0, HYN - 1)];
 const lfTex = tex(HXN, HYN, gl.RGBA16F, gl.RGBA, gl.FLOAT, LF, gl.LINEAR), lcTex = tex(HXN, HYN, gl.RGBA16F, gl.RGBA, gl.FLOAT, LC, gl.NEAREST);
 const popJ = x => { x = clamp(x); const y = x - 1; return 1 + 2.70158 * y * y * y + 1.70158 * y * y; };
+const lerp3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 const keyAt = (K, s) => { if (s <= K[0][0]) return K[0][1]; for (let i = 0; i < K.length - 1; i++) if (s < K[i + 1][0]) return lerp(K[i][1], K[i + 1][1], inout((s - K[i][0]) / (K[i + 1][0] - K[i][0]))); return K[K.length - 1][1]; };
@@ -868,10 +897,25 @@ function divTile(t, x, y, o) {
   const col = mix3(mix3(LPAL.ink.map(c => c * .25), dv > 0 ? LPAL.a : LPAL.cool, .3 + .7 * dm), LPAL.hot, .7 * cm);
   o[0] = clamp(dv * .0048, -.28, .28) + .014; o[1] = dv * .25; o[2] = smooth(1, 6, Math.abs(dv)) * .7; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = Math.max(cm, dm);
 }
-const divProbe = t => { const a = (t - T.div) * .9; return [-.05 + .55 * Math.cos(a), .05 + .38 * Math.sin(a)]; };
+const divProbe = t => { if (probeOn()) return UP.w; const a = (t - T.div) * .9; return [-.05 + .55 * Math.cos(a), .05 + .38 * Math.sin(a)]; };
+
+/* 18 · LISA: z of Δu as tiles, then the tiles shuffle through the permutation null, then only significant clusters stand */
+function lisaTile(t, k, o) {
+  const L = LISA, s = t - T.lisa, d = LPAL.ink.map(c => c * .25);
+  if (!L || isNaN(L.z[k])) { o[0] = .008; o[1] = 0; o[2] = 0; o[3] = d[0]; o[4] = d[1]; o[5] = d[2]; o[6] = .02; return; }
+  const z = L.z[k], pm = smooth(1.0, 1.25, s) * (1 - smooth(2.0, 2.35, s));
+  const hsh = Math.sin(k * 12.9898 + Math.floor(s * 9) * 78.233) * 43758.5453, zp = L.perm[Math.floor((hsh - Math.floor(hsh)) * L.perm.length)];
+  const zz = lerp(z, zp, pm), hz = .03 + .09 * clamp(zz, -1.5, 3), colZ = mix3(d, zz >= 0 ? LPAL.a : LPAL.cool, .25 + .5 * clamp(Math.abs(zz) / 2.5));
+  const sig = L.p[k] <= .05 && !isNaN(L.I[k]), q = L.quad[k], ck = smooth(2.2, 2.6, s), rise = popJ((s - 2.2 - L.p[k] * 8) / .45);
+  const qc = q === 1 ? LPAL.a : q === 3 ? LPAL.cool : q === 4 ? mix3(LPAL.a, LPAL.hot, .6) : mix3(LPAL.cool, LPAL.hot, .5);
+  const hI = sig ? .04 + .34 * clamp(Math.abs(L.I[k]) / L.I95) * rise : .008, colI = sig ? mix3(d, qc, .45 + .55 * rise) : d;
+  const col = mix3(colZ, colI, ck);
+  o[0] = lerp(hz, hI, ck); o[1] = (ck > .5 ? (sig ? Math.abs(L.I[k]) / L.I95 * 6 : 0) : zz * 5); o[2] = .5; o[3] = col[0]; o[4] = col[1]; o[5] = col[2];
+  o[6] = lerp(.25 + .35 * clamp(Math.abs(zz) / 2.5), sig ? .5 + .5 * rise : .05, ck);
+}
 
 /* one frame of the land: the current reading, morphing from the previous one in a travelling wave of tiles */
-const LSC = ["hes", "kde", "huff", "lap", "div"];
+const LSC = ["hes", "kde", "huff", "lap", "div", "lisa"];
 function landStep(t, dt) {
   if (t >= T.phase && !KD) kdeInit();
   if (KD) kdeISE();
@@ -885,7 +929,7 @@ function landScene(id, t, pre) {
   if (id === "lap") { if (!LAP.u) lapInit(); for (let j = 0; j < HYN; j++) for (let i = 0; i < HXN; i++) sc = Math.max(sc, Math.abs(lapOf(LAP.v, i, j))); LAP.sc = LAP.sc ? lerp(LAP.sc, sc, .12) : sc; sc = Math.max(LAP.sc * .6, 1e-4); }
   for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
     const x = tileX(i), y = tileY(j);
-    if (id === "hes") hesTile(t, x, y, C, o); else if (id === "kde") kdeTile(k, mx, o); else if (id === "huff") huffTile(C, beta, x, y, o, pal, acc); else if (id === "lap") lapTile(i, j, k, sc, o); else divTile(t, x, y, o);
+    if (id === "hes") hesTile(t, x, y, C, o); else if (id === "kde") kdeTile(k, mx, o); else if (id === "huff") huffTile(C, beta, x, y, o, pal, acc); else if (id === "lap") lapTile(i, j, k, sc, o); else if (id === "lisa") lisaTile(t, k, o); else divTile(t, x, y, o);
     out.set(o, k * 7);
   }
   if (acc && !pre) { const S = acc.reduce((a, v) => a + v, 0) || 1; SHARES = acc.map(v => v / S); }
@@ -904,6 +948,13 @@ function landFrame(t) {
     LF[k * 4] = v(0) * rise + crest * (1 + .6 * Math.sin(i * 1.7 + j * 2.3)); LF[k * 4 + 1] = v(1); LF[k * 4 + 2] = v(2) * rise; LF[k * 4 + 3] = 0;
     LC[k * 4] = v(3); LC[k * 4 + 1] = v(4); LC[k * 4 + 2] = v(5); LC[k * 4 + 3] = v(6) * (1 + 2.2 * crest);
   }
+  /* ambient occlusion: a tile beside taller tiles sits in their shade */
+  for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
+    const h = LF[k * 4]; let oc = 0;
+    if (i > 0) oc += Math.max(0, LF[(k - 1) * 4] - h); if (i < HXN - 1) oc += Math.max(0, LF[(k + 1) * 4] - h);
+    if (j > 0) oc += Math.max(0, LF[(k - HXN) * 4] - h); if (j < HYN - 1) oc += Math.max(0, LF[(k + HXN) * 4] - h);
+    LF[k * 4 + 3] = Math.min(.85, oc * 2.6);
+  }
   gl.bindTexture(gl.TEXTURE_2D, lfTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HXN, HYN, gl.RGBA, gl.FLOAT, LF);
   gl.bindTexture(gl.TEXTURE_2D, lcTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HXN, HYN, gl.RGBA, gl.FLOAT, LC);
 }
@@ -914,7 +965,7 @@ const landRise = (t, x, y) => clamp((t - T.hes) * 1.15 - Math.hypot(x, y) * 1.1)
 const HPATH = [[-.2, -.5], [-.36, -.22], [-.15, -.02], [.06, .04]];
 function hesProbe(t) {
   const C = centres(t), q = inout(span(t, T.hes + 1.1, T.kde - .2)) * (HPATH.length - 1), i = Math.min(HPATH.length - 2, Math.floor(q)), f = q - i;
-  const x = lerp(HPATH[i][0], HPATH[i + 1][0], f), y = lerp(HPATH[i][1], HPATH[i + 1][1], f);
+  const [x, y] = probeOn() ? UP.w : [lerp(HPATH[i][0], HPATH[i + 1][0], f), lerp(HPATH[i][1], HPATH[i + 1][1], f)];
   const H = hessC(C, x, y), h = 1e-4, gxp = gradC(C, x + h, y), gxm = gradC(C, x - h, y), gyp = gradC(C, x, y + h), gym = gradC(C, x, y - h);
   const JG = [(gxp[0] - gxm[0]) / (2 * h), (gyp[0] - gym[0]) / (2 * h), (gxp[1] - gxm[1]) / (2 * h), (gyp[1] - gym[1]) / (2 * h)];
   const diff = Math.max(Math.abs(H[0] - JG[0]), Math.abs(H[1] - JG[1]), Math.abs(H[1] - JG[2]), Math.abs(H[2] - JG[3]));
@@ -1016,6 +1067,36 @@ function classify() {
   }
   const tot = nd + ns + ng || 1;
   CL = { I: n / S0 * num / (den || 1), d: nd / tot, s: ns / tot, g: ng / tot, n: tot };
+  LISA = lisaFrom(dlt, U0, U1);
+}
+/* local Moran on the tile grid: z of Δu over settled tiles, rook W row-standardised, 99 conditional permutations */
+let LISA = null;
+function lisaFrom(dlt, U0, U1) {
+  const x = new Float32Array(LN), cnt = new Float32Array(LN), ok = new Float32Array(LN);
+  for (let j = 0; j < UH; j++) for (let i = 0; i < UW; i++) {
+    const k = Math.min(HYN - 1, Math.floor(j * HYN / UH)) * HXN + Math.min(HXN - 1, Math.floor(i * HXN / UW)), q = j * UW + i;
+    x[k] += dlt[q]; cnt[k]++; if (U0[q] > .02 || U1[q] > .02) ok[k]++;
+  }
+  const z = new Float32Array(LN).fill(NaN), idx = [];
+  for (let k = 0; k < LN; k++) { x[k] /= cnt[k] || 1; if (cnt[k] && ok[k] > cnt[k] * .5) idx.push(k); }
+  const n = idx.length; if (n < 8) return null;
+  let mu = 0; for (const k of idx) mu += x[k]; mu /= n; let sd = 0; for (const k of idx) sd += (x[k] - mu) ** 2; sd = Math.sqrt(sd / n) || 1;
+  for (const k of idx) z[k] = (x[k] - mu) / sd;
+  const lag = new Float32Array(LN).fill(NaN), I = new Float32Array(LN).fill(NaN), p = new Float32Array(LN).fill(1), quad = new Uint8Array(LN), nbn = new Uint8Array(LN);
+  const r = rng(1995); let sI = 0, sZ = 0; const pts = [];
+  for (const k of idx) {
+    const i = k % HXN, j = (k / HXN) | 0; let s = 0, m = 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= HXN || jj >= HYN) continue; const v = z[jj * HXN + ii]; if (!isNaN(v)) { s += v; m++; } }
+    if (!m) continue;
+    lag[k] = s / m; I[k] = z[k] * lag[k]; nbn[k] = m; sI += I[k]; sZ += z[k] * z[k];
+    let c = 0; for (let q = 0; q < 99; q++) { let ss = 0; for (let e = 0; e < m; e++) { let o; do { o = idx[(r() * n) | 0]; } while (o === k); ss += z[o]; } if (Math.abs(z[k] * ss / m) >= Math.abs(I[k])) c++; }
+    p[k] = (c + 1) / 100;
+    quad[k] = z[k] >= 0 ? (lag[k] >= 0 ? 1 : 4) : (lag[k] >= 0 ? 2 : 3);   /* 1 HH, 2 LH, 3 LL, 4 HL */
+    if (pts.length < 600 || r() < .3) pts.push([z[k], lag[k], p[k] <= .05 ? quad[k] : 0]);
+  }
+  const cnts = [0, 0, 0, 0, 0]; let nv = 0; for (const k of idx) if (!isNaN(I[k])) { nv++; if (p[k] <= .05) cnts[quad[k]]++; }
+  const Iabs = idx.filter(k => !isNaN(I[k])).map(k => Math.abs(I[k])).sort((a, b) => a - b), I95 = Iabs[Math.floor(Iabs.length * .95)] || 1;
+  return { z, lag, I, p, quad, idx, n: nv, Ig: sI / (sZ || 1), cnts, pts: pts.slice(0, 900), I95, perm: Float32Array.from(idx.map(k => z[k])) };
 }
 
 /* box counting on the street fabric of this frame */
@@ -1060,15 +1141,15 @@ const KEYS = [   /* t, elevation°, azimuth, distance, look-at z */
   [T.jac + .2, 52, 3.05, 1.12, .03, 0, .15], [T.jac + 2.4, 38, 3.3, 1.04, .05, .03, .16],
   [T.phase + .4, 56, 3.5, 1.22, .03, 0, .15], [T.phase + 2.6, 46, 3.75, 1.16, .04, .02, .16],
   [T.hes + 1.6, 36, 4.05, 1.0, .05, .05, .16], [T.kde + 1.9, 48, 4.3, .98, .05, .04, .16], [T.huff + 1.9, 52, 4.6, 1.26, .04, .03, .16],
-  [T.lap + 1.9, 40, 4.9, 1.1, .05, .05, .16], [T.div + 1.9, 50, 5.2, 1.06, .04, 0, .15],
+  [T.lap + 1.9, 40, 4.9, 1.1, .05, .05, .16], [T.div + 1.9, 50, 5.2, 1.06, .04, 0, .15], [T.lisa + 2.0, 60, 5.33, 1.22, .04, 0, .15],
   [T.cls + 1.0, 36, 5.45, 1.02, .04, 0, .14], [T.cls + 2.5, 26, 5.85, .9, .1, .02, .14], [T.cls + 3.9, 50, 6.1, 1.08, .04, 0, .1],
   [T.fractal + .9, 89.9, 6.2832, 1, 0], [T.formb, 89.9, 6.2832, 1, 0], [T.r1, 54, 5.86, .9, .12], [T.end + 4, 51, 5.66, .92, .1]
 ];
-let MVP, EYE, TILT = 0, HGT = 0;
+let MVP, EYE, TILT = 0, HGT = 0, camAz = 0, camEl = 0;
 function camera(t) {
   let i = 0; while (i < KEYS.length - 2 && t >= KEYS[i + 1][0]) i++;
   const A = KEYS[i], B = KEYS[i + 1], k = inout(span(t, A[0], B[0]));
-  const elD = lerp(A[1], B[1], k), el = elD * Math.PI / 180, az = lerp(A[2], B[2], k), d = D0 * lerp(A[3], B[3], k), tz = lerp(A[4], B[4], k), ty = lerp(A[5] || 0, B[5] || 0, k);
+  const elD = clamp(lerp(A[1], B[1], k) + (A[1] < 89 || B[1] < 89 ? camEl : 0), 8, 89.9), el = elD * Math.PI / 180, az = lerp(A[2], B[2], k) + camAz, d = D0 * lerp(A[3], B[3], k), tz = lerp(A[4], B[4], k), ty = lerp(A[5] || 0, B[5] || 0, k);
   EYE = [d * Math.cos(el) * Math.sin(az), d * Math.sin(el) + ty, d * Math.cos(el) * Math.cos(az) + tz];
   MVP = mul(PROJ, lookAt(EYE, [0, ty, tz], [0, 1, 0]));
   const sx = lerp(A[6] || 0, B[6] || 0, k); if (sx) for (let c = 0; c < 4; c++) MVP[c * 4] += sx * MVP[c * 4 + 3];   /* lens shift */
@@ -1125,7 +1206,7 @@ function render(t) {
   f1("wJ", W.J); f1("wL", W.L); f1("jk", jacK(t)); f1("jt", t - T.jac); f1("ext", EXT);
   f1("rJ", (t - T.jac) * 1.15); f1("rF", (t - T.phase) * 1.15); f1("rCh", (t - T.chl) * 1.15);
   f1("CX", Math.round(HXN * 2.6)); f1("CY", Math.round(HYN * 2.6));
-  f1("wF", W.F); f1("wCh", W.Ch); f1("chT", t - T.chl);
+  f1("wF", W.F); f1("wCh", W.Ch); f1("chT", t - T.chl); f1("sunA", 2.35 + 1.25 * inout(span(t, T.cls, T.fractal + 1))); f1("shQ", QUAL > 1 ? 1 : 0);
   { const A = phaseA(t); gl.uniform4f(u.Aph, A[0], A[1], A[2], A[3]); const c = chlPair(t);
     gl.uniform4f(u.chA, c.A[0], c.A[1], c.A[2], c.wA); gl.uniform4f(u.chB, c.B[0], c.B[1], c.B[2], c.wB); f1("chS", c.sand); }
   f1("JX", JXN); f1("JY", JYN); f1("HX", HXN); f1("HY", HYN);
@@ -1143,7 +1224,7 @@ function render(t) {
     gl.bindVertexArray(surf); gl.drawElements(gl.TRIANGLES, sidx.length, gl.UNSIGNED_INT, 0);
   }
   gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(quad); gl.activeTexture(gl.TEXTURE0);
-  if (PAL.glow > 0) {
+  if (PAL.glow > 0 && QUAL > 0) {
     gl.useProgram(PR.down.p); gl.bindFramebuffer(gl.FRAMEBUFFER, bA.fb); gl.viewport(0, 0, bw, bh);
     gl.bindTexture(gl.TEXTURE_2D, scene.tex); gl.uniform1i(PR.down.u.s, 0); gl.uniform3fv(PR.down.u.bg, Cc.bg);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1155,7 +1236,8 @@ function render(t) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex); gl.uniform1i(cu.s, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bA.tex); gl.uniform1i(cu.b1, 1);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, cB.tex); gl.uniform1i(cu.b2, 2);
-  gl.uniform3fv(cu.bg, Cc.bg); gl.uniform1f(cu.glow, PAL.glow); gl.uniform1f(cu.time, t % 7); gl.uniform1f(cu.paper, PAL.paper);
+  gl.uniform3fv(cu.bg, Cc.bg); gl.uniform1f(cu.glow, QUAL > 0 ? PAL.glow : 0); gl.uniform1f(cu.time, t % 7); gl.uniform1f(cu.paper, PAL.paper);
+  { const fp = project(MVP, 0, .05, 0); gl.uniform1f(cu.dof, QUAL > 1 && !flipping ? .65 * TILT * (1 - W.Mn) * (1 - W.P) : 0); gl.uniform1f(cu.focus, clamp(1 - fp[1] / VH, .2, .8)); gl.uniform2f(cu.px, 1 / cv.width, 1 / cv.height); }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
   if (flipping) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
@@ -1422,13 +1504,15 @@ const PLATES = {
   chl: { title: L3("w along one row of the plate", "plakanın bir satırında w", "w entlang einer Zeile der Platte"), ax: ["x", "w"],
     f: t => { const c = chlPair(t), tt = t - T.chl, om = M => 1.6 + .55 * Math.hypot(M[0], M[1]); return curve(x => .5 + .26 * (c.wA * chlJ(x, .3, c.A) * Math.cos(om(c.A) * tt) + c.wB * chlJ(x, .3, c.B) * Math.cos(om(c.B) * tt + 1))); },
     read: t => { const c = chlPair(t), M = c.wA >= c.wB ? c.A : c.B, i = c.wA >= c.wB ? c.i : c.i + 1; return [`(m, n) = (${M[0]}, ${M[1]}) · ${M[2] > 0 ? "+" : "−"} · ${L3("nodal lines: w = 0", "düğüm çizgileri: w = 0", "Knotenlinien: w = 0")}`, `${L3("mode", "mod", "Mode")} ${i + 1} / ${CHM.length} · ${L3("sand gathers on w = 0", "kum w = 0'da toplanır", "Sand sammelt sich auf w = 0")}`]; } },
+  lisa: { scatter: true, title: L3("Moran scatterplot: Wz against z", "Moran saçılım grafiği: Wz ve z", "Moran-Streudiagramm: Wz gegen z"), ax: ["z", "Wz"],
+    read: () => LISA ? [`I = ${LISA.Ig.toFixed(3)} · HH ${LISA.cnts[1]} · LL ${LISA.cnts[3]} · HL ${LISA.cnts[4]} · LH ${LISA.cnts[2]}`, `n = ${LISA.n} · 99 ${L3("permutations", "permütasyon", "Permutationen")} · p ≤ 0.05`] : ["", ""] },
   cls: { bars: true, title: L3("classes of Δu · settled cells", "Δu sınıfları · yerleşik hücreler", "Klassen von Δu · besiedelte Zellen"),
     read: () => CL ? [`Moran’s I = ${CL.I.toFixed(3)}`, `δ = 0.1 · ${L3("rook contiguity", "kenar komşuluğu", "Rook-Nachbarschaft")} · n = ${CL.n}`] : ["", ""] },
   fractal: { title: L3("settlement front r(t)", "yerleşim cephesi r(t)", "Siedlungsfront r(t)"), ax: ["t", "r"],
     f: t => { const k = span(t, WAVE.t0, WAVE.t1); return curve(x => x <= k ? meas(x) : meas(k)); },
     read: () => [`${SW}×${SH} · ${steps.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("steps", "adım", "Schritte")}`, "Gray–Scott · F 0.0545 → 0.0367 · k 0.0620 → 0.0649"] }
 };
-const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "huff", "lap", "div", "cls", "fractal"];
+const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "huff", "lap", "div", "lisa", "cls", "fractal"];
 function drawPlate(t) {
   if (VW < 1000) return;
   const a = up(t, T.horizon + .3, .6) * (1 - span(t, T.formb, T.formb + .5));
@@ -1469,6 +1553,17 @@ function drawPlate(t) {
     g.strokeStyle = rgba(PAL.cool, .8); g.beginPath(); for (let i = 0; i <= 60; i++) { const x = -2.6 + 5.2 * i / 60, y = Math.min(3, x * x / 4); i ? g.lineTo(X(x), Y_(y)) : g.moveTo(X(x), Y_(y)); } g.stroke();
     g.fillStyle = PAL.css.ink3; g.fillText("tr", X(2.6) - 12, Y_(0) + 4); g.fillText("det", X(0) + 4, Y_(3) + 2);
     g.fillStyle = PAL.css.sig; g.beginPath(); g.arc(X(clamp(tr, -2.5, 2.5)), Y_(clamp(det, -1.7, 2.9)), 4, 0, 6.283); g.fill();
+  } else if (P.scatter) {
+    /* Moran scatterplot: points appear, the slope is the global I, colour arrives with significance */
+    if (LISA) {
+      const cx = (px0 + px1) / 2, cy = (py0 + py1) / 2, sx = (px1 - px0) / 7, sy = (py0 - py1) / 5, L = LISA, k1 = sci(span(t, T.lisa + .2, T.lisa + 1.6)), kc = span(t, T.lisa + 2.2, T.lisa + 2.8);
+      g.globalAlpha = a * (prevP ? k : 1); g.strokeStyle = PAL.css.rule; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(px0, cy + .5); g.lineTo(px1, cy + .5); g.moveTo(cx + .5, py1); g.lineTo(cx + .5, py0); g.stroke();
+      const nShow = Math.floor(L.pts.length * k1), cols = [PAL.ink3, PAL.a, lerp3(PAL.cool, PAL.hot, .5), PAL.cool, lerp3(PAL.a, PAL.hot, .6)];
+      for (let i = 0; i < nShow; i++) { const [z, l, q] = L.pts[i], X_ = cx + clamp(z, -3.4, 3.4) * sx, Y_ = cy - clamp(l, -2.4, 2.4) * sy; g.fillStyle = rgba(q && kc > 0 ? lerp3(PAL.ink3, cols[q], kc) : PAL.ink3, q ? .9 : .5); g.fillRect(X_ - 1, Y_ - 1, 2, 2); }
+      const kl = span(t, T.lisa + 1.0, T.lisa + 1.6); if (kl > 0) { g.strokeStyle = PAL.css.sig; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx - 3.4 * sx * kl, cy + 3.4 * sx * L.Ig * kl * sy / sx); g.lineTo(cx + 3.4 * sx * kl, cy - 3.4 * L.Ig * kl * sy); g.stroke(); }
+      g.fillStyle = PAL.css.ink3; g.fillText("HH", px1 - 18, py1 + 2); g.fillText("LL", px0 + 4, py0 - 14);
+    }
   } else if (P.rows) {
     P.rows(t).forEach(([lab, v, col], i) => {
       const y = py1 - 8 + i * 22; g.globalAlpha = a * (prevP ? k : 1); g.fillStyle = PAL.css.ink3; g.fillText(lab, px0, y);
@@ -1540,6 +1635,8 @@ const SCENES = [
     note: L3("The diffusion term of the governing form on a blocky city: peaks give (∇²u < 0), gaps take, the total stays; then new blocks land", "Ana formun difüzyon terimi bloklu bir kentte: tepeler verir (∇²u < 0), boşluklar alır, toplam korunur; sonra yeni bloklar iner", "Der Diffusionsterm der Grundform auf einer blockigen Stadt: Gipfel geben (∇²u < 0), Lücken nehmen, die Summe bleibt; dann landen neue Blöcke") },
   { id: "div", tex: ["dvA", "dvB"], title: L3("Commuting flows", "İşe gidiş akışları", "Pendlerströme"), src: L3("standard definition · divergence and curl · synthetic", "standart tanım · diverjans ve rotasyonel · sentetik", "Standarddefinition · Divergenz und Rotation · synthetisch"),
     note: L3("Morning: homes are sources, jobs are sinks; in the evening the signs swap and the towers invert. Ring roads add curl", "Sabah konutlar kaynak, işyerleri kuyudur; akşam işaretler yer değiştirir ve kuleler ters döner. Çevre yolları rotasyonel ekler", "Morgens sind Wohnungen Quellen und Arbeitsplätze Senken; abends tauschen die Vorzeichen und die Türme kehren sich um. Ringstraßen bringen Rotation") },
+  { id: "lisa", tex: ["lsA", "lsB"], title: L3("Local Moran (LISA)", "Yerel Moran (LISA)", "Lokales Moran (LISA)"), src: L3("Anselin (1995) · on Δu of this run", "Anselin (1995) · bu koşunun Δu'su üzerinde", "Anselin (1995) · auf Δu dieses Laufs"),
+    note: L3("Where change clusters: every tile against its neighbours; the tiles shuffle through 99 permutations and only what chance cannot explain stays up — HH growth cores, LL decline pockets, HL and LH outliers", "Değişim nerede kümeleniyor: her karo komşularıyla karşılaştırılır; karolar 99 permütasyonda karışır ve yalnızca rastlantının açıklayamadığı ayakta kalır — HH büyüme çekirdekleri, LL azalma cepleri, HL ve LH aykırılar", "Wo sich Wandel bündelt: jede Kachel gegen ihre Nachbarn; die Kacheln mischen sich durch 99 Permutationen, nur was der Zufall nicht erklärt, bleibt stehen — HH-Wachstumskerne, LL-Rückgangsinseln, HL- und LH-Ausreißer") },
   { id: "cls", tex: ["class", "moran"], eq: "eq-class", note: L3("Δu between two snapshots of this run · towers rise with u(t₁) · classes and Moran’s I computed now", "bu koşunun iki anı arasında Δu · kuleler u(t₁) ile yükselir · sınıflar ve Moran I şimdi hesaplandı", "Δu zwischen zwei Momenten dieses Laufs · Türme wachsen mit u(t₁) · Klassen und Moran’s I jetzt berechnet") },
   { id: "fractal", tex: ["box"], title: L3("Box-counting dimension", "Kutu sayma boyutu", "Box-Counting-Dimension"), src: L3("Fractal analysis · İzmir & Turkish cities · 2025–26", "Fraktal analiz · İzmir ve Türk kentleri · 2025–26", "Fraktalanalyse · İzmir & türkische Städte · 2025–26"), note: L3("the urbanised area resolves into a street fabric · measured on this frame", "kentleşmiş alan bir sokak dokusuna çözülür · bu karede ölçülür", "die urbane Fläche löst sich in ein Straßengefüge auf · an diesem Bild gemessen") },
   { id: "formb", tex: ["formB2"], eq: "eq-form-b", note: "" }
@@ -1562,7 +1659,7 @@ function showScene(i) {
   [...eqbox.children].forEach(c => c.classList.add("gx-swap", "gx-out"));
   setTimeout(fill, 330);
 }
-const ORDER = ["planck", "horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "huff", "lap", "div", "cls", "fractal", "formb"];
+const ORDER = ["planck", "horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "huff", "lap", "div", "lisa", "cls", "fractal", "formb"];
 const sceneAt = t => { const ts = ORDER.map(k => T[k]); let i = 0; ts.forEach((v, k) => { if (t >= v) i = k; }); return i; };
 
 /* ---------------- the hand-off: read-only targets on the live page ---------------- */
@@ -1598,22 +1695,51 @@ function buildParticles() {
   const cells = M.cells, nc = cells.length / 3, src = [];
   for (let k = 0; k < N; k++) { const ci = Math.floor(rand() * nc) * 3, w = cellWorld(cells[ci], cells[ci + 1]), h = clamp((cells[ci + 2] - .08) / .3), hs = h * h * (3 - 2 * h); src.push(project(MVP, w[0], hs * HGT, w[1])); }
   src.sort((a, b) => a[0] - b[0]);
+  const mono = monoTargets(N); mono.sort((a, b) => a[0] - b[0]);
   const tord = Array.from({ length: N }, (_, k) => k).sort((a, b) => pick[a * 2] - pick[b * 2]);
-  const P = new Float32Array(N * 8);
+  const P = new Float32Array(N * 10);
   for (let k = 0; k < N; k++) {
-    const s = src[k], ti = tord[k], tx = pick[ti * 2], ty = pick[ti * 2 + 1], dx = tx - s[0], dy = ty - s[1], len = Math.hypot(dx, dy) || 1, bend = (.16 + rand() * .1) * len, o = k * 8;
+    const s = mono[k], ti = tord[k], tx = pick[ti * 2], ty = pick[ti * 2 + 1], dx = tx - s[0], dy = ty - s[1], len = Math.hypot(dx, dy) || 1, bend = (.16 + rand() * .1) * len, o = k * 10;
     P[o] = s[0]; P[o+1] = s[1]; P[o+2] = tx; P[o+3] = ty; P[o+4] = (s[0] + tx) / 2 + dy / len * bend; P[o+5] = (s[1] + ty) / 2 - Math.abs(dx / len) * bend - len * .12;
-    P[o+6] = .2 + (tx - minX) / Math.max(1, maxX - minX) * .5 + rand() * .18; P[o+7] = .75 + rand() * .25;
+    P[o+6] = .2 + (tx - minX) / Math.max(1, maxX - minX) * .5 + rand() * .18; P[o+7] = .75 + rand() * .25; P[o+8] = src[k][0]; P[o+9] = src[k][1];
   }
   parts = { P, N };
 }
+/* the brand mark, large and centred: an m and its dot, sampled as points */
+function monoTargets(N) {
+  const c = document.createElement("canvas"); c.width = VW; c.height = VH; const x = c.getContext("2d");
+  const fs = Math.round(Math.min(VH * .52, VW * .34)), fam = getComputedStyle(html).getPropertyValue("--font-display") || "serif";
+  x.font = `400 ${fs}px ${fam}`; x.textBaseline = "alphabetic"; x.fillStyle = "#fff";
+  const w = x.measureText("m").width, r = fs * .07, cx = VW / 2 - (w + r * 3) / 2, by = VH / 2 + fs * .22;
+  x.fillText("m", cx, by); x.beginPath(); x.arc(cx + w + r * 1.6, by - r, r, 0, 6.283); x.fill();
+  const d = x.getImageData(0, 0, VW, VH).data, px = [];
+  for (let y = 0; y < VH; y += 2) for (let X = 0; X < VW; X += 2) if (d[(y * VW + X) * 4 + 3] > 140) px.push([X, y]);
+  if (!px.length) px.push([VW / 2, VH / 2]);
+  const out = []; for (let k = 0; k < N; k++) { const q = px[Math.floor(rand() * px.length)]; out.push([q[0] + rand() * 1.6, q[1] + rand() * 1.6]); }
+  return out;
+}
 function drawParticles(t) {
   if (!parts) return;
-  const tc = t - T.c0;
+  const tc0 = t - T.c0, tc = tc0 - MONO;
   if (t > T.sweep1 + .2) return;
   const { P, N } = parts, B = 6, paths = Array.from({ length: B }, () => new Path2D());
+  if (tc < 0) {
+    /* first the city writes the mark: each particle rises from its tower to a point of the m */
+    const mp = new Path2D();
+    for (let k = 0; k < N; k++) {
+      const o = k * 10, d0 = P[o+6] * .3, q = clamp((tc0 - d0) / .58), e = flight(q), q2 = clamp(q - .06), e2 = flight(q2);
+      const br = Math.sin(t * 3.1 + k) * .5 * span(tc0, .7, .9);
+      const x = lerp(P[o+8], P[o], e) + br, y = lerp(P[o+9], P[o+1], e) - Math.sin(Math.PI * q) * 36;
+      const xp = lerp(P[o+8], P[o], e2) + br, yp = lerp(P[o+9], P[o+1], e2) - Math.sin(Math.PI * q2) * 36;
+      mp.moveTo(xp, yp); mp.lineTo(x + .01, y + .01);
+    }
+    gt.save(); gt.globalCompositeOperation = ADD(); gt.lineCap = "round"; gt.lineWidth = 1.7;
+    gt.strokeStyle = rgba(PAL.a, PAL.paper ? .9 : .78); gt.stroke(mp);
+    gt.lineWidth = .9; gt.strokeStyle = rgba(hot(), PAL.paper ? .5 : .55 * span(tc0, .5, .9)); gt.stroke(mp); gt.restore();
+    return;
+  }
   for (let k = 0; k < N; k++) {
-    const o = k * 8, q = clamp((tc - P[o+6]) / P[o+7]), e = flight(q), ie = 1 - e, lift = -10 * sci(clamp(tc / .5)) * (1 - e);
+    const o = k * 10, q = clamp((tc - P[o+6]) / P[o+7]), e = flight(q), ie = 1 - e, lift = -10 * sci(clamp(tc / .5)) * (1 - e);
     const x = ie*ie*P[o] + 2*ie*e*P[o+4] + e*e*P[o+2], y = ie*ie*P[o+1] + 2*ie*e*P[o+5] + e*e*P[o+3] + lift;
     const e2 = flight(clamp(q - .03)), ie2 = 1 - e2;
     let tx = x - (ie2*ie2*P[o] + 2*ie2*e2*P[o+4] + e2*e2*P[o+2]), ty = y - (ie2*ie2*P[o+1] + 2*ie2*e2*P[o+5] + e2*e2*P[o+3] + lift);
@@ -1657,7 +1783,8 @@ const NAMES = [L3("Planck length", "Planck uzunluğu", "Planck-Länge"), L3("Hor
 const SCALE = ["10⁻³⁵ m", "10⁴ m", "10⁴ m", "AdS₃", "10⁴ m · Ankara", "a = 0.8", "a = 1", "R = 1 · w = 0.45", "R = 1 · r = 0.42", "F : R² → R²", "f : R² → R", "10⁴ m", `10³ m · ${L3("fabric", "doku", "Gefüge")}`, "10⁴ m"];
 NAMES.splice(6, 0, "Chladni"); NAMES.splice(11, 0, L3("Phase portrait", "Faz portresi", "Phasenporträt"));
 NAMES.splice(13, 0, L3("Kernel density", "Çekirdek yoğunluk", "Kerndichte"), L3("Catchments", "Etki alanları", "Einzugsgebiete"), L3("Laplacian", "Laplasyen", "Laplace"), L3("Commuting", "İşe gidiş", "Pendeln"));
-SCALE.splice(6, 0, "(m, n, ±)"); SCALE.splice(11, 0, "x′ = A x"); SCALE.splice(13, 0, "f̂_h", "P_ij", "∇²u", "v : R² → R²");
+NAMES.splice(17, 0, "LISA");
+SCALE.splice(6, 0, "(m, n, ±)"); SCALE.splice(11, 0, "x′ = A x"); SCALE.splice(13, 0, "f̂_h", "P_ij", "∇²u", "v : R² → R²"); SCALE.splice(17, 0, "I_i");
 $(".gx-bl").innerHTML = NAMES.map(() => `<i class="gx-seg"><i></i></i>`).join("") + `<span class="gx-name"></span>`;
 const segs = [...dlg.querySelectorAll(".gx-seg > i")];
 const PARAMS = [`ħ = 1.0546 × 10⁻³⁴ · G = 6.6743 × 10⁻¹¹ · c = 2.9979 × 10⁸ (SI)`, "k = 1.3806 × 10⁻²³ J/K · M☉ = 1.9885 × 10³⁰ kg", L3("conceptual paths, not geodesics · embedding of the equatorial slice", "temsili yollar, jeodezik değil · ekvator kesitinin gömmesi", "schematische Wege, keine Geodäten · Einbettung des Äquatorschnitts"),
@@ -1671,6 +1798,7 @@ PARAMS.splice(13, 0, L3("n = 140 points drawn from the density · h: 0.10 → 0.
   L3("α = 1 · β: 1.1 → 3.2 → 2.6 · centres = density peaks · colour = winning centre", "α = 1 · β: 1.1 → 3.2 → 2.6 · merkezler = yoğunluk tepeleri · renk = kazanan merkez", "α = 1 · β: 1.1 → 3.2 → 2.6 · Zentren = Dichtegipfel · Farbe = gewinnendes Zentrum"),
   L3("blocky density · explicit Euler, D Δt/Δx² = 0.2 · Neumann edges · colour = sign of ∇²u", "bloklu yoğunluk · açık Euler, D Δt/Δx² = 0.2 · Neumann kenarlar · renk = ∇²u işareti", "blockige Dichte · explizites Euler, D Δt/Δx² = 0.2 · Neumann-Ränder · Farbe = Vorzeichen von ∇²u"),
   L3("v = k(t)∇φ + rot ψ · k: +1 morning → −1 evening · height = ∇·v · sources ember, sinks cyan, curl white", "v = k(t)∇φ + rot ψ · k: sabah +1 → akşam −1 · yükseklik = ∇·v · kaynak turuncu, kuyu camgöbeği, rotasyonel beyaz", "v = k(t)∇φ + rot ψ · k: morgens +1 → abends −1 · Höhe = ∇·v · Quellen orange, Senken cyan, Rotation weiß"));
+PARAMS.splice(17, 0, `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("Δu = u(t) − u(t₀) of this run · rook W, row-standardised · 99 conditional permutations · p ≤ 0.05", "Δu = u(t) − u(t₀), bu koşu · kenar komşuluğu W, satır-standart · 99 koşullu permütasyon · p ≤ 0.05", "Δu = u(t) − u(t₀) dieses Laufs · Rook-W, zeilenstandardisiert · 99 bedingte Permutationen · p ≤ 0.05")}`);
 let lastI = -1;
 function hudFrame(t) {
   const i = sceneAt(t);
@@ -1729,7 +1857,9 @@ function flipFrame(t) {
   /* the flown equation leaves exactly when the tile over the hero's own Form B turns */
   const f = document.querySelector(".hero .score .formula"), r = f && f.getBoundingClientRect();
   const d = r && r.width ? Math.hypot(r.left + r.width / 2 - flipOrigin[0], r.top + r.height / 2 - flipOrigin[1]) / Math.hypot(VW, VH) * 1.15 : .3;
-  eqbox.style.opacity = (1 - clamp((pr - d) / .35)).toFixed(3);
+  /* the equation steps back while the particles write the mark, then returns to fly into the page */
+  const mk = t >= T.c0 && t < T.c0 + MONO ? 1 - .82 * Math.sin(Math.PI * (t - T.c0) / MONO) : 1;
+  eqbox.style.opacity = (mk * (1 - clamp((pr - d) / .35))).toFixed(3);
   return k;
 }
 
@@ -1738,15 +1868,15 @@ let t = 0, last = performance.now(), raf = 0, acc = 0, gacc = 0, waveR = 0, flag
 const once = (k, f) => { if (!flags[k]) { flags[k] = 1; f(); } };
 function simulate(dt) {
   /* governing form: parameters follow the manuscript's three forms */
-  if (t >= T.drum) { FP.kap = .0012 * up(t, T.drum, .5); FP.lam = .06 * up(t, T.drum, .5); }
-  if (t >= T.formb) FP.beta = 4 * up(t, T.formb, .5);
+  FP.kap = t >= T.drum ? .0012 * up(t, T.drum, .5) : 0; FP.lam = t >= T.drum ? .06 * up(t, T.drum, .5) : 0;
+  FP.beta = t >= T.formb ? 4 * up(t, T.formb, .5) : 0;
   const uspf = t < T.base ? 0 : t < T.drum ? 2 : t < T.cls ? .16 : .2;
   acc += uspf * dt * 60;
   for (const s of SEEDS) if (!s.done && t >= s.t) { s.done = 1; stepForm([s.x, s.y, s.r, 1]); }
   let n = Math.min(24, Math.floor(acc)); acc -= n; while (n-- > 0) stepForm();
   /* the Jacobi sweep, 48 sweeps across the inverse scene */
   if (t >= T.drum) once("u0", () => { A_CUR = A_RAW.slice(); while (jac.m < 48) jacobiSweep(); uploadA(); U0 = readU(); });
-  if (t >= T.cls) once("cls", classify);
+  if (t >= T.lisa) once("cls", classify);
   /* street fabric */
   const gspf = t < T.fractal ? 0 : t < T.m0 ? 44 : t < T.m1 ? 10 : t < T.end ? 3 : 1;
   gacc += gspf * dt * 60;
@@ -1755,27 +1885,223 @@ function simulate(dt) {
   while (gn-- > 0) stepGS([waveR, 0, 0]);
   if (t >= T.m0) once("measure", measure);
 }
+/* the pointer's probe on the land: a ring where the reading is taken */
+function drawProbe(t) {
+  if (!probeOn() || W.L < .3 || !(t < T.kde || (t >= T.div && t < T.lisa))) return;
+  const [x, y] = UP.w, gy = landY(t, x, y) + .02, ring = [];
+  for (let k = 0; k <= 40; k++) { const an = k / 40 * 6.283; ring.push(project(MVP, x + .045 * Math.cos(an), gy, y + .045 * Math.sin(an))); }
+  g.save(); g.globalCompositeOperation = ADD(); line(g, ring, hot(), .9, 1.4); g.restore();
+}
+
+/* ---------------- quality: steps down when frames run long; ?gxq= forces a level, ?gxdebug shows the meter ---------------- */
+const QFORCE = parseFloat(qs.get("gxq")), DBG = qs.has("gxdebug");
+let QUAL = isNaN(QFORCE) ? 2 : clamp(QFORCE | 0, 0, 2), ftE = 16, slowFor = 0;
+const dbg = DBG ? Object.assign(document.createElement("div"), { className: "gx-dbg" }) : null; if (dbg) dlg.appendChild(dbg);
+function perfFrame(real) {
+  ftE = lerp(ftE, real * 1000, .08);
+  if (isNaN(AT) && isNaN(QFORCE) && !exiting && t > 1.5) { if (ftE > 26) slowFor += real; else slowFor = Math.max(0, slowFor - real * .5); if (slowFor > 1.5 && QUAL > 0) { QUAL--; slowFor = 0; } }
+  if (dbg) dbg.textContent = `${(1000 / ftE).toFixed(0)} fps · ${ftE.toFixed(1)} ms · q${QUAL} · t ${t.toFixed(2)} · ${mode}${paused ? " · paused" : ""}${seekT !== null ? " → " + seekT.toFixed(2) : ""}`;
+}
+
+/* ---------------- sound: synthesised in the browser, off until asked for ---------------- */
+const AUD = { on: false, ctx: null };
+const ROOTS = [55, 43.65, 65.41, 49, 36.71, 41.2, 55, 61.74, 43.65, 49, 65.41, 55, 41.2, 36.71, 49, 43.65, 55, 61.74, 65.41, 49, 55];
+function audBuild() {
+  const C = new (window.AudioContext || window.webkitAudioContext)(), A = AUD; A.ctx = C;
+  A.master = C.createGain(); A.master.gain.value = 0;
+  const comp = C.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; A.master.connect(comp); comp.connect(C.destination);
+  const ir = C.createBuffer(2, Math.floor(C.sampleRate * 2.6), C.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+  A.verb = C.createConvolver(); A.verb.buffer = ir; A.wet = C.createGain(); A.wet.gain.value = .32; A.verb.connect(A.wet); A.wet.connect(A.master);
+  A.bus = C.createGain(); A.bus.connect(A.master); A.bus.connect(A.verb);
+  A.lp = C.createBiquadFilter(); A.lp.type = "lowpass"; A.lp.frequency.value = 500; A.lp.Q.value = .7;
+  A.padG = C.createGain(); A.padG.gain.value = 0; A.lp.connect(A.padG); A.padG.connect(A.bus);
+  A.pad = [0, 1, 2].map(i => { const o = C.createOscillator(); o.type = i === 2 ? "triangle" : "sine"; o.frequency.value = 55; o.detune.value = (i - 1) * 6; o.connect(A.lp); o.start(); return o; });
+  A.part = [0, 1, 2, 3].map(() => { const o = C.createOscillator(), gg = C.createGain(); o.type = "sine"; gg.gain.value = 0; o.connect(gg); gg.connect(A.bus); o.start(); return { o, g: gg }; });
+  A.noise = C.createBuffer(1, C.sampleRate, C.sampleRate); const nd = A.noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  A.lastScene = -1; A.lastT = t; A.lastClick = 0; A.lastLand = -1; A.flipDone = false;
+}
+function bell(f, gain) {
+  const A = AUD, C = A.ctx, n = C.currentTime, car = C.createOscillator(), mod = C.createOscillator(), mg = C.createGain(), env = C.createGain();
+  car.frequency.value = f; mod.frequency.value = f * 1.41; mg.gain.setValueAtTime(f * 1.2, n); mg.gain.exponentialRampToValueAtTime(1, n + 1.6);
+  mod.connect(mg); mg.connect(car.frequency); car.connect(env); env.connect(A.bus);
+  env.gain.setValueAtTime(0, n); env.gain.linearRampToValueAtTime(gain, n + .006); env.gain.exponentialRampToValueAtTime(.0001, n + 1.9);
+  car.start(n); mod.start(n); car.stop(n + 2); mod.stop(n + 2);
+}
+function noiseHit(f0, f1, d, gain, q = 4) {
+  const A = AUD, C = A.ctx, n = C.currentTime, src = C.createBufferSource(), bp = C.createBiquadFilter(), env = C.createGain();
+  src.buffer = A.noise; src.loop = true; bp.type = "bandpass"; bp.Q.value = q; bp.frequency.setValueAtTime(f0, n); bp.frequency.exponentialRampToValueAtTime(f1, n + d);
+  src.connect(bp); bp.connect(env); env.connect(A.bus);
+  env.gain.setValueAtTime(0, n); env.gain.linearRampToValueAtTime(gain, n + Math.min(.01, d * .3)); env.gain.exponentialRampToValueAtTime(.0001, n + d);
+  src.start(n); src.stop(n + d + .05);
+}
+function audFrame(t, real) {
+  const A = AUD; if (!A.on || !A.ctx || A.ctx.state !== "running") return;
+  const C = A.ctx, now = C.currentTime, i = sceneAt(t), live = !exiting && (seekT !== null || (mode === "auto" && !paused));
+  const root = ROOTS[i % ROOTS.length];
+  A.pad[0].frequency.setTargetAtTime(root, now, .6); A.pad[1].frequency.setTargetAtTime(root * 1.5, now, .6); A.pad[2].frequency.setTargetAtTime(root * 2.378, now, .6);
+  const energy = W.L * .7 + W.K + W.C * .8 + W.D + W.Ch + W.J + W.F + W.Mn * .7 + W.S * .6 + W.R * .6 + .2;
+  A.lp.frequency.setTargetAtTime(240 + 900 * clamp(energy / 2), now, .5);
+  A.padG.gain.setTargetAtTime(exiting || t > T.end ? 0 : .07, now, exiting ? .2 : .8);
+  /* the drum sounds its Bessel partials, the plate its two modes */
+  const tg = [[0, 0], [0, 0], [0, 0], [0, 0]];
+  if (W.D > .01) { const tt = t - T.drum, a = [1, up(t, T.drum + .7, .7), up(t, T.drum + 1.4, .7), up(t, T.drum + 2.1, .7)]; for (let n = 0; n < 4; n++) tg[n] = [110 * JZ[n] / JZ[0], .016 * W.D * a[n] * Math.abs(Math.cos(JZ[n] * .9 * tt + 1.3 * n))]; }
+  else if (W.Ch > .01) { const c = chlPair(t), tt = t - T.chl, om = M => 1.6 + .55 * Math.hypot(M[0], M[1]); tg[0] = [165 * Math.hypot(c.A[0], c.A[1]) / Math.hypot(1, 2), .03 * W.Ch * c.wA * (.4 + .6 * Math.abs(Math.cos(om(c.A) * tt)))]; tg[1] = [165 * Math.hypot(c.B[0], c.B[1]) / Math.hypot(1, 2), .03 * W.Ch * c.wB * (.4 + .6 * Math.abs(Math.cos(om(c.B) * tt + 1)))]; }
+  A.part.forEach((v, n) => { if (tg[n][0]) v.o.frequency.setTargetAtTime(tg[n][0], now, .05); v.g.gain.setTargetAtTime(live ? tg[n][1] : 0, now, .06); });
+  if (i !== A.lastScene) { if (A.lastScene >= 0 && live && seekT === null) bell(root * 8, .045); A.lastScene = i; }
+  if (KD && live && t > T.kde && t < T.kde + 1.3) for (let q = 0; q < KD.n; q++) { const at = T.kde + KD.arr[q]; if (at > A.lastT && at <= t && now - A.lastClick > .014) { noiseHit(3400, 2600, .03, .05, 6); A.lastClick = now; } }
+  let li = -1; LSC.forEach((id, k) => { if (t >= T[id]) li = k; }); if (li !== A.lastLand) { if (li > 0 && live) noiseHit(220, 2800, 1.2, .05, 2); A.lastLand = li; }
+  if (t >= T.c0 && !A.monoDone) { A.monoDone = true; noiseHit(400, 3600, 1.0, .05, 3); }
+  if (t >= T.flip0 && !A.flipDone) { A.flipDone = true; noiseHit(2600, 300, 1.6, .06, 1.5); bell(root * 4, .06); }
+  A.lastT = t;
+}
+function markSnd() { const b = $(".gx-snd"); b.classList.toggle("cur", AUD.on); b.setAttribute("aria-pressed", String(AUD.on)); }
+function soundUp() { if (!AUD.ctx) audBuild(); AUD.ctx.resume(); AUD.master.gain.setTargetAtTime(.9, AUD.ctx.currentTime, .3); }
+function toggleSound() {
+  AUD.on = !AUD.on; try { localStorage.setItem("genesis-sound", AUD.on ? "1" : "0"); } catch (e) {}
+  if (AUD.on) soundUp(); else if (AUD.ctx) AUD.master.gain.setTargetAtTime(0, AUD.ctx.currentTime, .15);
+  markSnd();
+}
+$(".gx-snd").addEventListener("click", e => { e.stopPropagation(); toggleSound(); });
+try { if (localStorage.getItem("genesis-sound") === "1") { AUD.on = true; const kick = () => { if (AUD.on) soundUp(); }; dlg.addEventListener("pointerdown", kick, { once: true }); dlg.addEventListener("keydown", kick, { once: true }); } } catch (e) {}
+markSnd();
+
+/* ---------------- transport: auto play, scroll scrubbing, seeking ---------------- */
+const TEND = T.r1;                           /* the film can be scrubbed up to where the hand-off begins */
+let mode = "auto", paused = false, seekT = null;
+const SNAP_KEYS = ["base", "drum", "chl", "minimal", "jac", "hes", "kde", "huff", "lap", "div", "lisa", "cls", "fractal"], SNAPS = {};
+const U_ZERO = new Float32Array(UW * UH * 4);
+function readUFull() { const d = new Float32Array(UW * UH * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, us[0].fb); gl.readPixels(0, 0, UW, UH, gl.RGBA, gl.FLOAT, d); return d; }
+function writeU(d) { for (const q of us) { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, UW, UH, gl.RGBA, gl.FLOAT, d); } }
+/* the states of the models at each scene start, taken while the film plays forward */
+function snapMaybe() {
+  for (const k of SNAP_KEYS) if (!SNAPS[k] && t >= T[k] && t < T[k] + .5)
+    SNAPS[k] = { t, u: readUFull(), acc, lap: LAP.u ? { u: LAP.u.slice(), p: LAP.p.slice(), v: LAP.v.slice(), u0: LAP.u0.slice(), steps: LAP.steps, acc: LAP.acc, added: LAP.added, sc: LAP.sc } : null };
+}
+/* going back: restore the latest state at or before the target, then play forward to it */
+function rewind(target) {
+  let sn = null; for (const k of SNAP_KEYS) { const q = SNAPS[k]; if (q && q.t <= target && (!sn || q.t > sn.t)) sn = q; }
+  t = sn ? sn.t : 0; acc = sn ? sn.acc : 0; writeU(sn ? sn.u : U_ZERO);
+  for (const sd of SEEDS) sd.done = t >= sd.t ? 1 : 0;
+  if (t < T.drum) { flags.u0 = 0; jac = { m: 0, norms: [] }; U0 = null; }
+  if (t < T.lisa) { flags.cls = 0; CL = null; LISA = null; }
+  const L = sn && sn.lap;
+  if (L) Object.assign(LAP, { u: L.u.slice(), p: L.p.slice(), v: L.v.slice(), u0: L.u0.slice(), steps: L.steps, acc: L.acc, added: L.added, sc: L.sc });
+  else Object.assign(LAP, { u: null, p: null, v: null, u0: null, steps: 0, acc: 0, added: 0, sc: 0 });
+  /* the street fabric only grows from the fractal scene on: back to its first state */
+  for (const q of gs) { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SW, SH, gl.RGBA, gl.FLOAT, gsInit); }
+  steps = 0; gacc = 0; waveR = 0; flags.measure = 0; M = null;
+  for (const q of PARTS) q.tr = [];
+}
+const SCENE_T = () => ORDER.map(k => T[k]);
+function setMode(m) {
+  mode = m; if (m === "scroll") paused = false;
+  const b = $(".gx-mode"); b.classList.toggle("cur", m === "scroll"); b.setAttribute("aria-pressed", String(m === "scroll"));
+  markPlay();
+}
+function markPlay() { const playing = mode === "auto" && !paused; const b = $(".gx-play"); b.classList.toggle("is-paused", !playing); b.setAttribute("aria-label", playing ? L3("Pause", "Duraklat", "Pause") : L3("Play", "Oynat", "Abspielen")); }
+function togglePlay() { if (mode === "scroll") { setMode("auto"); paused = false; } else paused = !paused; seekT = null; markPlay(); }
+function seekTo(x) { if (exiting || closed || t >= TEND) return; seekT = clamp(x, 0, TEND); }
+function jump(dir) {
+  const st = SCENE_T(), cur = seekT ?? t, i = sceneAt(cur);
+  seekTo(dir > 0 ? (i + 1 < st.length ? st[i + 1] + .02 : TEND) : (cur - st[i] < .8 && i > 0 ? st[i - 1] + .02 : st[i] + .02));
+}
+/* scrolling scrubs the film; scrolling past its end plays the hand-off into the page */
+const SPP = 1 / 360;
+function scrub(dy) {
+  if (exiting || closed || t >= TEND) return;
+  if (mode !== "scroll") setMode("scroll");
+  const nt = (seekT ?? t) + dy * SPP;
+  if (nt >= TEND) { setMode("auto"); paused = false; markPlay(); seekT = TEND; return; }
+  seekT = clamp(nt, 0, TEND);
+}
+dlg.addEventListener("wheel", e => { e.preventDefault(); scrub((e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? VH : 1) * e.deltaY); }, { passive: false });
+let touchY = null;
+dlg.addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
+dlg.addEventListener("touchmove", e => { if (touchY === null) return; const y = e.touches[0].clientY; scrub((touchY - y) * 1.6); touchY = y; }, { passive: true });
+dlg.addEventListener("touchend", () => { touchY = null; }, { passive: true });
+dlg.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const onBtn = e.target && e.target.closest && e.target.closest("button");
+  if (e.key === " " && !onBtn) { e.preventDefault(); togglePlay(); }
+  else if (["ArrowRight", "ArrowDown", "PageDown"].includes(e.key)) { e.preventDefault(); jump(1); }
+  else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); jump(-1); }
+  else if (e.key === "m" || e.key === "M") { e.preventDefault(); toggleSound(); }
+});
+$(".gx-play").addEventListener("click", e => { e.stopPropagation(); togglePlay(); });
+$(".gx-mode").addEventListener("click", e => { e.stopPropagation(); setMode(mode === "scroll" ? "auto" : "scroll"); if (mode === "auto") paused = false; markPlay(); });
+dlg.querySelectorAll(".gx-seg").forEach((sg, k) => { sg.setAttribute("title", NAMES[k]); sg.addEventListener("click", e => { e.stopPropagation(); seekTo(SCENE_T()[k] + .02); }); });
+
+/* ---------------- interaction: drag to turn the camera, hover to move the probe ---------------- */
+let drag = null, dragRel = -1e9, UP = null;
+function inv4(m) {
+  const a = m, o = new Array(16);
+  const b00 = a[0]*a[5]-a[1]*a[4], b01 = a[0]*a[6]-a[2]*a[4], b02 = a[0]*a[7]-a[3]*a[4], b03 = a[1]*a[6]-a[2]*a[5], b04 = a[1]*a[7]-a[3]*a[5], b05 = a[2]*a[7]-a[3]*a[6];
+  const b06 = a[8]*a[13]-a[9]*a[12], b07 = a[8]*a[14]-a[10]*a[12], b08 = a[8]*a[15]-a[11]*a[12], b09 = a[9]*a[14]-a[10]*a[13], b10 = a[9]*a[15]-a[11]*a[13], b11 = a[10]*a[15]-a[11]*a[14];
+  const d = 1 / (b00*b11 - b01*b10 + b02*b09 + b03*b08 - b04*b07 + b05*b06);
+  o[0] = (a[5]*b11-a[6]*b10+a[7]*b09)*d; o[1] = (a[2]*b10-a[1]*b11-a[3]*b09)*d; o[2] = (a[13]*b05-a[14]*b04+a[15]*b03)*d; o[3] = (a[10]*b04-a[9]*b05-a[11]*b03)*d;
+  o[4] = (a[6]*b08-a[4]*b11-a[7]*b07)*d; o[5] = (a[0]*b11-a[2]*b08+a[3]*b07)*d; o[6] = (a[14]*b02-a[12]*b05-a[15]*b01)*d; o[7] = (a[8]*b05-a[10]*b02+a[11]*b01)*d;
+  o[8] = (a[4]*b10-a[5]*b08+a[7]*b06)*d; o[9] = (a[1]*b08-a[0]*b10-a[3]*b06)*d; o[10] = (a[12]*b04-a[13]*b02+a[15]*b00)*d; o[11] = (a[9]*b02-a[8]*b04-a[11]*b00)*d;
+  o[12] = (a[5]*b07-a[4]*b09-a[6]*b06)*d; o[13] = (a[0]*b09-a[1]*b07+a[2]*b06)*d; o[14] = (a[13]*b01-a[12]*b03-a[14]*b00)*d; o[15] = (a[8]*b03-a[9]*b01+a[10]*b00)*d;
+  return o;
+}
+/* the ground point under the pointer (plane y = 0.08) */
+function groundAt(sx, sy) {
+  if (!MVP) return null;
+  const I = inv4(MVP), x = sx / VW * 2 - 1, y = 1 - sy / VH * 2;
+  const un = z => { const v = [I[0]*x + I[4]*y + I[8]*z + I[12], I[1]*x + I[5]*y + I[9]*z + I[13], I[2]*x + I[6]*y + I[10]*z + I[14], I[3]*x + I[7]*y + I[11]*z + I[15]]; return [v[0] / v[3], v[1] / v[3], v[2] / v[3]]; };
+  const a = un(-1), b = un(1), dy = b[1] - a[1]; if (Math.abs(dy) < 1e-6) return null;
+  const k = (.08 - a[1]) / dy; if (k < 0) return null;
+  const px = a[0] + (b[0] - a[0]) * k, pz = a[2] + (b[2] - a[2]) * k;
+  return Math.abs(px) < 1.7 && Math.abs(pz) < 1.05 ? [px, pz] : null;
+}
+const probeOn = () => UP && UP.w && performance.now() - UP.at < 2600;
+const onCtl = e => e.target && e.target.closest && e.target.closest(".gx-ctl, .gx-bl");
+dlg.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button || onCtl(e)) return; drag = { x: e.clientX, y: e.clientY, az: camAz, el: camEl }; dlg.classList.add("gx-grab"); });
+dlg.addEventListener("pointermove", e => {
+  if (drag) { camAz = drag.az - (e.clientX - drag.x) * .006; camEl = clamp(drag.el + (e.clientY - drag.y) * .12, -28, 28); dragRel = performance.now(); return; }
+  if (e.pointerType === "mouse" && !onCtl(e)) UP = { sx: e.clientX, sy: e.clientY, at: performance.now(), w: groundAt(e.clientX, e.clientY) };
+});
+addEventListener("pointerup", () => { if (drag) { drag = null; dragRel = performance.now(); dlg.classList.remove("gx-grab"); } });
+
+function flows(dt) {
+  if (W.F > .01) flowStep((x, y) => { const A = phaseA(t); return [(A[0] * x + A[1] * y) * .5, (A[2] * x + A[3] * y) * .5]; }, dt);
+  else if (W.L > .01 && t >= T.huff && t < T.lap) { const C = centres(t), b = huffB(t); flowStep((x, y) => { const j = huffAt(C, b, x, y)[1], dx = C[j][0] - x, dy = C[j][1] - y, d = Math.hypot(dx, dy); return d < .05 ? [0, 0] : [dx / d * .32, dy / d * .32]; }, dt); }
+  else if (W.L > .01 && t >= T.div && t < T.lisa + .6) flowStep((x, y) => { const v = velDv(t, x, y); return [v[0] * .06, v[1] * .06]; }, dt);
+}
+function advance(h) {
+  t += h;
+  if (exiting) return;
+  simulate(h); landStep(t, h); flows(h); snapMaybe();
+}
 function frame(now) {
   if (closed) return;
-  const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
-  if (!exiting) simulate(dt);
-  if (!exiting) landStep(t, dt);
-  if (!exiting && W.F > .01) flowStep((x, y) => { const A = phaseA(t); return [(A[0] * x + A[1] * y) * .5, (A[2] * x + A[3] * y) * .5]; }, dt);
-  else if (!exiting && W.L > .01 && t >= T.huff && t < T.lap) { const C = centres(t), b = huffB(t); flowStep((x, y) => { const j = huffAt(C, b, x, y)[1], dx = C[j][0] - x, dy = C[j][1] - y, d = Math.hypot(dx, dy); return d < .05 ? [0, 0] : [dx / d * .32, dy / d * .32]; }, dt); }
-  else if (!exiting && W.L > .01 && t >= T.div) flowStep((x, y) => { const v = velDv(t, x, y); return [v[0] * .06, v[1] * .06]; }, dt);
+  const real = Math.min(.05, (now - last) / 1000); last = now;
+  perfFrame(real);
+  let adv = 0;
+  if (exiting) adv = real;
+  else if (seekT !== null) {
+    if (seekT < t - 1e-3) rewind(seekT);
+    adv = Math.min(seekT - t, Math.max(real, 1 / 60) * 9);
+    if (seekT - t - adv < 1e-3) { adv = Math.max(0, seekT - t); seekT = null; }
+  } else if (mode === "auto" && !paused) adv = real;
+  const n = Math.max(1, Math.ceil(adv / (1 / 50)));
+  for (let i = 0; i < n; i++) advance(adv / n);
+  /* a turned camera drifts back to the choreography once the hand lets go */
+  if (!drag && performance.now() - dragRel > 1800) { camAz *= .965; camEl *= .965; }
   /* review mode (?gxat=): advance the models without drawing until just before the requested second */
   if (!isNaN(AT) && t < AT - .6) { W = weights(t); camera(t); raf = requestAnimationFrame(frame); return; }
   render(t);
   g.clearRect(0, 0, VW, VH); gt.clearRect(0, 0, VW, VH);
   if (!exiting) {
-    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.lap, .5), up(t, T.div, .6))); drawHuff(t); drawMeasure(t); drawPlate(t);
+    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.lap, .5), up(t, T.div, .6) * down(t, T.lisa, .6))); drawHuff(t); drawProbe(t); drawMeasure(t); drawPlate(t);
     if (t >= T.c0) { once("parts", buildParticles); drawParticles(t); }
     if (t >= T.fly) once("fly", flyEquation);
-    hudFrame(t); sparkFrame(t);
+    hudFrame(t); sparkFrame(t); audFrame(t, real);
     if (t >= T.flip0) startFlip(t, 1);
     if (flipFrame(t) >= 1 && t >= T.end) return finish();
   } else {
-    startFlip(t, 1.9);
+    startFlip(t, 1.9); audFrame(t, real);
     spark.style.opacity = "0"; hud.classList.add("gx-off"); $(".gx-ctl").classList.add("gx-off");
     if (flipFrame(t) >= 1) return finish();
   }
@@ -1785,6 +2111,7 @@ function skip() { if (exiting || closed) return; exiting = t; }
 function finish() {
   if (closed) return; closed = true;
   cancelAnimationFrame(raf);
+  if (AUD.ctx) { const C = AUD.ctx; AUD.master.gain.setTargetAtTime(0, C.currentTime, .25); setTimeout(() => C.close(), 1200); }
   try { sessionStorage.setItem("genesis-seen", "1"); } catch (e) {}
   dlg.close(); dlg.remove();
   html.classList.remove("genesis-on");
