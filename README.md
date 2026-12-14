@@ -56,11 +56,16 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── build_math.js       # pre-renders the 20 equations → math.html ×3 + methods-prerender.js
 │   ├── build_hero.js       # local MathML and sampled synthetic reference fields
 │   ├── genesis.src.js      # source of the opening film (WebGL2 + canvas, no dependency)
-│   ├── build_genesis.js    # prerenders the film's equations with KaTeX → assets/js/genesis.js
+│   ├── build_genesis.js    # prerenders the film's equations with KaTeX, embeds the city → assets/js/genesis.js
+│   ├── fetch_city.py       # Ankara building footprints (Microsoft, ODbL) → tools/data/ankara.json
+│   ├── data/ankara.json    # derived city grids for the film (72×45 tiles, 140 buildings, clusters)
+│   ├── qa/shoot.js         # frame-exact screenshots of the film (Playwright)
+│   ├── qa/smoke.js         # interaction checks on every front page × theme
+│   ├── qa/visual.js        # visual regression: every scene × theme against a baseline
 │   ├── test_model.mjs      # numerical checks for the reference plates
 │   ├── formulas.js         # build-time only: the verbatim LaTeX, titles, notes, legends, caveats
 │   └── vendor/katex.min.js # build-time only: KaTeX 0.16.9 renderer (never shipped, never loaded)
-├── .gitignore              # keeps test artefacts (`.playwright-mcp/`) out of the repo
+├── .gitignore              # keeps test artefacts (`.playwright-mcp/`, `qa-out/`) out of the repo
 ├── .nojekyll               # serve files as-is (skip Jekyll)
 └── README.md
 ```
@@ -561,8 +566,18 @@ button ends it with a fast version of the hand-off. A resize of more than 40 px 
   grid; the street fabric restarts at the fractal scene) and plays forward to the target, so every scene is the
   same simulation whichever way it is reached.
 - **Keys**: `←` `→` (and `↑` `↓`, Page Up/Down) jump between scenes, space pauses and plays, `t` cycles the
-  theme, `m` turns the sound on or off, `Esc` skips.
+  theme, `m` turns the sound on or off, `c` opens the chapters, `?` lists the shortcuts, `Esc` closes a panel
+  or, with none open, skips.
 - **Timeline**: each segment at the bottom jumps to its scene.
+- **Chapters**: the grid button (or `c`) opens the 23 scenes as cards with their durations, the current one
+  marked; a card jumps there, and *Copy link to this scene* copies a deep link.
+- **Deep links**: `#genesis=<scene>` (for example `/#genesis=lisa`, `/tr/#genesis=zipf`) opens the film and
+  runs it forward fast to that scene; the ids are the scene keys (`planck`, `horizon`, …, `kde`, `rip`, `huff`,
+  `zipf`, `lap`, `div`, `lisa`, `cls`, `fractal`, `formb`). Changing the hash while the film plays jumps there.
+- **Explore**: under the plate, the KDE scene has a slider for the bandwidth h, the catchments scene for the
+  distance decay β and the classes scene for the change threshold δ (the classes are recomputed). Touching a
+  slider pauses the film; leaving the scene returns to the choreography.
+- **Hidden tab**: the film (and its sound) pauses while the tab is hidden and resumes when it is back.
 - **Mouse**: dragging turns the camera, which drifts back to the choreography when let go; hovering over the
   Hessian and commuting scenes moves their probe, and the plate reads the values under the pointer.
 
@@ -571,16 +586,42 @@ is synthesised with Web Audio, no file is loaded: a low pad whose chord follows 
 follows the activity, the membrane's Bessel partials, the two Chladni modes, a click per KDE point landing,
 a noise sweep at each tile morph and a bell at each scene change.
 
-**Light.** Tilt-shift depth of field around the camera's focus, ambient occlusion on the tiles of scenes
-13–18 (a tile beside taller ones sits in their shade), a low sun walking round the city in scene 19 with
-shadows marched over the tower heights, and a paper fibre on the light theme. The quality steps down by itself
-when frames run long (first depth of field and shadows, then bloom); `?gxq=0|1|2` forces a level and
-`?gxdebug` shows a frame meter.
+**Light and grade.** Tilt-shift depth of field around the camera's focus, ambient occlusion on the land tiles
+(a tile beside taller ones sits in their shade), a low sun walking round the city in the classes scene with
+shadows marched over the tower heights, and a paper fibre on the light theme. The composite then rolls off what
+the bloom pushes past white with a hue-preserving ACES shoulder (dark and Doomsday) and applies a light
+per-theme grade (split tone, S-curve, saturation); the page's own `--bg` is kept exactly, so the hand-off still
+lands on the page's colour. `?gxnograde` turns the grade off for comparison.
 
-**The twenty-one scenes (≈ 74 s).** Every equation is prerendered at build time with the same KaTeX
+**Camera and cuts.** The camera rides a spline through its keys — cubic Hermite with Catmull–Rom tangents on
+the keys' own times, limited (Fritsch–Carlson) so that a held key or a turning point never overshoots — so its
+velocity is continuous across keys. Every scene change outside the land's own tile morphs dissolves the last
+frame into the new one through a value-noise mask edged in the signal. The film opens on a title card over
+letterbox bars and, while Form B stands, shows an end card with the sources (formula sheet, archive, the public
+horizon atlas and the building footprints). Both are driven by the film clock, so scrubbing shows them too.
+
+**Performance.** The KDE tiles, the 28-bandwidth ISE sweep and the 99 LISA permutations run in a Web Worker
+built from the same functions' source (the tiles arrive one frame behind); without a worker everything runs on
+the main thread (`?gxnoworker` forces that, and gives identical frames). Quality and resolution share one
+ladder: long slow frames step down (depth of field and shadows, bloom, then the device-pixel ratio 1.5 → 1 →
+0.75, rebuilding the screen-sized targets), a long run of fast frames steps back up one rung. `?gxq=0|1|2`
+forces a quality, `?gxdpr=` a resolution, and `?gxdebug` shows a frame meter with the current rung.
+
+**The real city.** Scenes 13–17 and the two new point-pattern scenes read central Ankara: the Microsoft Global
+ML Building Footprints (ODbL 1.0) in a 19.2 × 11.9 km box (39.866–39.974° N, 32.742–32.967° E; 88,457
+buildings), reduced by `tools/fetch_city.py` to 72×45 tiles of built area and building count, 140 buildings
+drawn at random and the settlement clusters of the City Clustering Algorithm (buildings in 8-connected 25 m
+cells, 11,652 clusters). The raw footprints are cached outside the repository; only the derived
+`tools/data/ankara.json` (37 KB) is committed and embedded by `build_genesis.js`. The data box is fitted inside
+the tile field (contain) with north away from the camera at azimuth 0; outside it the density is 0. The source
+and licence are credited on screen (top right) during those scenes. Without the JSON (or with
+`node tools/build_genesis.js --synthetic`) the film keeps its synthetic polycentric city, labelled synthetic,
+and every scene still works. To refresh the data: `python3 tools/fetch_city.py`, then rebuild.
+
+**The twenty-three scenes (≈ 82 s).** Every equation is prerendered at build time with the same KaTeX
 0.16.9 the formula sheet uses, from `tools/formulas.js` (`LUP-D-26-02193`, horizon atlas) and the
 homepage chapters in `tools/build_hero.js`; the Jacobian, Hessian, phase portrait, Taylor, descent,
-Laplacian, divergence/curl and Chladni equations are standard definitions written in
+Laplacian, divergence/curl, Chladni, Ripley and rank–size equations are standard definitions written in
 `tools/build_genesis.js`. Each scene prints its source label.
 
 | # | scene | equation source | computed live |
@@ -595,21 +636,23 @@ Laplacian, divergence/curl and Chladni equations are standard definitions writte
 | 08–10 | one lattice surface: catenoid → helicoid → Möbius → torus | chapters *minimal*, *mobius*, *torus* | colour = K or its sign |
 | 11 | Jacobian: tiles carried by F(P) = P + k G(P, t), standing at log det J | standard definition | white det J = 1 line, F(P) − P arrows, singular directions and σ₁, σ₂, det J, exact A′/A |
 | 12 | phase portrait of x′ = A x, A: node → saddle → spiral → centre | standard definition | speed |A x| as height, streaks, tr–det plane and class |
-| 13–17 | one synthetic polycentric city (five breathing centres, two voids), read five ways on a 72×45 tile grid computed per frame on the CPU; each reading morphs into the next in a travelling wave of tiles | | |
-| 13 | Hessian of the city: caps = centres, saddles = corridors, bowls = voids; a new centre emerges | standard definition | curvature class, ∇f field, eigenvectors at a probe, H_f = J_∇f by finite differences |
-| 14 | kernel density: 140 points drawn from the city rain down, h sweeps 0.10 → 0.03 → 0.40 → h_ISE | KDE (standard) | needles → hills, ISE(h) against the true density, Silverman h* for comparison |
-| 15 | Huff catchments: P_ij = S_jᵅ d_ij^−β / Σ, β sweeps 1.1 → 3.2 → 2.6 | Huff (1963) | terraces coloured by the winning centre, demand shares E_j, shoppers flowing to centres |
-| 16 | Laplacian: a blocky city diffusing, then new blocks land | `D∇²u` of the manuscript | explicit Euler (D Δt/Δx² = 0.2, Neumann), ∇²u sign as colour, ∫u dA kept |
-| 17 | commuting flows: v = k(t)∇φ + rot ψ, homes ↔ jobs, k: +1 morning → −1 evening | standard definition | ∇·v as height (towers invert), sources/sinks/curl as colour, streaks, values at a probe |
-| 18 | local Moran (LISA) on Δu of this run: z as tiles, the tiles shuffle through the permutation null, then only significant HH / LL / HL / LH clusters stand | Anselin (1995) | rook W row-standardised, 99 conditional permutations, p ≤ 0.05, Moran scatterplot with the global I as its slope |
-| 19 | change classes raised as a city, a low sun casting moving shadows | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
-| 20 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
-| 21 | Form B over the relief; the particles write the brand mark *m.*, then hand-off | `eq-form-b` | — |
+| 13–19 | Ankara (real building footprints, see *The real city*), read seven ways on a 72×45 tile grid computed per frame; each reading morphs into the next in a travelling wave of tiles | | |
+| 13 | Hessian of Ankara: caps = centres, saddles = corridors, bowls = voids; the built area is smoothed from σ = 4 to 1.8 tiles and the broad caps split into the real centres | standard definition | f = built area ⊛ G_σ, curvature class, ∇f field, H by finite differences, eigenvectors at a probe that walks from a bowl up to the main peak |
+| 14 | kernel density: 140 real buildings rain down, h sweeps 0.10 → 0.03 → 0.40 → h_ISE (slider) | KDE (standard) | needles → hills, ISE(h) against the count of all 88,457 buildings, Silverman h* for comparison, h in metres |
+| 15 | Ripley's K and L on the same 140 buildings, r sweeps 0.2 → 2.5 km → r* | Ripley (1977), standard | K̂(r) = A/(n(n−1)) Σ I(d ≤ r), L − r against the envelope of 99 CSR patterns (no edge correction on either side); tiles = points within r against λπr² as a Poisson z |
+| 16 | Huff catchments: P_ij = S_jᵅ d_ij^−β / Σ, β sweeps 1.1 → 3.2 → 2.6 (slider); centres = Ankara's density peaks | Huff (1963) | terraces coloured by the winning centre, demand shares E_j of the real built area, shoppers flowing to centres |
+| 17 | rank–size: settlements rise in rank order as plateaus at log S_r, then the residual from the fitted line colours them | Zipf, standard | CCA clusters of the buildings (25 m), OLS on the 400 largest: ζ = 1.05, r² = 0.991 |
+| 18 | Laplacian: Ankara's built area per tile diffusing, then synthetic new blocks land in a void | `D∇²u` of the manuscript | explicit Euler (D Δt/Δx² = 0.2, Neumann), ∇²u sign as colour, ∫u dA kept |
+| 19 | commuting flows: v = k(t)∇φ + rot ψ, synthetic homes ↔ jobs placed on Ankara's density peaks, k: +1 morning → −1 evening | standard definition | ∇·v as height (towers invert), sources/sinks/curl as colour, streaks, values at a probe |
+| 20 | local Moran (LISA) on Δu of this run: z as tiles, the tiles shuffle through the permutation null, then only significant HH / LL / HL / LH clusters stand | Anselin (1995) | rook W row-standardised, 99 conditional permutations, p ≤ 0.05, Moran scatterplot with the global I as its slope |
+| 21 | change classes raised as a city, a low sun casting moving shadows | `eq-class`, `eq-moran` | Δu between two snapshots, class shares for δ (slider), Moran's I |
+| 22 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
+| 23 | Form B over the relief, the end card with the sources; the particles write the brand mark *m.*, then hand-off | `eq-form-b` | — |
 
 Under scenes 06–17 the governing form keeps running with a synthetic potential A (recovered by the
 manuscript's Jacobi sweep, 48 sweeps, α = 12) and a synthetic barrier B, so that scene 10 has
 growth, stability and decline to classify. Synthetic inputs are labelled on screen as synthetic;
-tower heights in scene 19 are u(t₁) with a seeded variation and are labelled *schematic*.
+tower heights in scene 21 are u(t₁) with a seeded variation and are labelled *schematic*.
 
 **The hand-off.** The fabric's points first rise from the towers and write the brand mark *m.* in the middle of the frame, then condense onto the real `h1`, glyph by glyph at the browser's
 own positions; Form B flies onto the hero's own Form B and leaves exactly when the tile above it
@@ -626,11 +669,26 @@ and controls are written in English, Turkish and German.
 
 **Editing.** Change `tools/genesis.src.js`, then `node tools/build_genesis.js`. `--proto` builds a
 version that plays on every visit and shows a replay pill (used for the review prototype). For a
-frame-exact check, `?gxat=12.6` runs the film to that second and freezes it.
+frame-exact check, `?gxat=12.6` runs the film to that second and holds it there, paused but live (panels,
+sliders and the camera can still be used; CSS fades are off). Bump the `?v=` of the two lines in the three
+front pages on every release.
+
+**Checks.** With `python3 -m http.server 8765` running at the repository root (Playwright and Chromium
+installed; the scripts launch it with SwiftShader):
+
+- `node tools/qa/smoke.js` — on `/`, `/tr/`, `/de/` × light, dark, Doomsday: the film opens, space pauses and
+  plays, `→` and a timeline segment jump, the wheel switches to scroll mode, `c`/`?` open their panels and `Esc`
+  closes only the panel, a hidden tab pauses, `#genesis=lisa` lands, `Esc` ends the film and leaves the page
+  clean, the header button replays in the same theme; the archive, formula sheets and 404 load without console
+  errors.
+- `node tools/qa/shoot.js --at 42,50.5 --themes dark,light --pages /,/tr/` — screenshots at given seconds.
+- `node tools/qa/visual.js --update` once, then `node tools/qa/visual.js` after a change: every scene × theme,
+  mid-scene, compared pixel by pixel (the film is deterministic for a given second); changed frames get a red
+  diff in `qa-out/diff/`.
 
 **Cost.** One deferred script and one stylesheet, no dependency, no network request beyond the
-two files. `genesis.js` is 225 KB raw, 39.8 KB by `gzip -9` (most of it the prerendered KaTeX
-markup); `genesis.css` is 2.4 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
+two files. `genesis.js` is 476 KB raw, 98 KB by `gzip -9` (most of it the prerendered KaTeX
+markup, then the embedded city grids); `genesis.css` is 4.3 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
 Gray–Scott solver, both RGBA32F, plus two blur levels; nothing runs after the dialog closes.
 
 ## Restricted work

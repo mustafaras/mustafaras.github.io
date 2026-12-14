@@ -933,9 +933,28 @@ function kdeInit() {
   /* the truth: the synthetic density, or the count of all buildings per tile in the real city */
   const BX = RC ? RC.RX : 1.5, BY = RC ? RC.RY : .9, G = [], gx = 48, gy = 30, dA = (2 * BX / gx) * (2 * BY / gy); let Z = 0;
   for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const x = ((i + .5) / gx * 2 - 1) * BX, y = ((j + .5) / gy * 2 - 1) * BY, p = RC ? RC.cell(RC.cnt, x, y) : Math.max(densS(C, x, y), 0); G.push([x, y, p]); Z += p * dA; }
-  KD = { pts, n, sg, hs, G, Z, dA, ise: [], hopt: hs, arr: pts.map((_, i) => .1 + .9 * i / n) };
+  KD = { pts, n, sg, hs, G, Z, dA, ise: [], hopt: hs, arr: pts.map((_, i) => .1 + .9 * i / n), iseAsync: !!WK };
+  if (WK) WK.postMessage({ type: "ise", P: pts, G, Z, dA });
+}
+/* pure cores, shared by the main thread and the worker (the worker gets their source text) */
+function kdeCore(P, Wt, h, XS, YS) {
+  const h2 = 2 * h * h, cut = 9 * h * h, f = new Float32Array(XS.length * YS.length); let mx = 1e-9, k = 0;
+  for (let j = 0; j < YS.length; j++) for (let i = 0; i < XS.length; i++, k++) {
+    const x = XS[i], y = YS[j]; let v = 0;
+    for (let q = 0; q < P.length; q++) { const w = Wt[q]; if (w <= 0) continue; const d2 = (x - P[q][0]) ** 2 + (y - P[q][1]) ** 2; if (d2 < cut) v += w * Math.exp(-d2 / h2); }
+    f[k] = v; if (v > mx) mx = v;
+  }
+  return { f, mx };
+}
+function iseCore(P, G, Z, dA) {
+  const n = P.length, out = [];
+  for (let q = 0; q < 28; q++) { const h = .02 * Math.pow(20, q / 27); let e = 0;
+    for (const [x, y, p] of G) { let f = 0; for (const [px, py] of P) f += Math.exp(-((x - px) ** 2 + (y - py) ** 2) / (2 * h * h)); f /= n * 2 * Math.PI * h * h; e += (f - p / Z) ** 2 * dA; }
+    out.push([h, e]); }
+  return out;
 }
 function kdeISE() {
+  if (KD.iseAsync) return;
   const q = KD.ise.length; if (q >= 28) return;
   const h = .02 * Math.pow(20, q / 27); let e = 0;
   for (const [x, y, p] of KD.G) { let f = 0; for (const [px, py] of KD.pts) f += Math.exp(-((x - px) ** 2 + (y - py) ** 2) / (2 * h * h)); f /= KD.n * 2 * Math.PI * h * h; e += (f - p / KD.Z) ** 2 * KD.dA; }
@@ -945,14 +964,15 @@ function kdeISE() {
 const XP = { h: null, beta: null, delta: null };
 const kdeH = t => XP.h !== null ? XP.h : KD ? keyAt([[0, .1], [1.1, .1], [1.8, .028], [2.7, .4], [3.4, KD.hopt]], t - T.kde) : .1;
 const kdeW = (t, i) => popJ(((t - T.kde) - KD.arr[i]) / .25);
+/* the KDE tiles: computed in the worker one frame behind (a pure function of h and the point weights), or here */
+const XS = Float32Array.from({ length: HXN }, (_, i) => tileX(i)), YS = Float32Array.from({ length: HYN }, (_, j) => tileY(j));
 function kdeField(t) {
-  const h = kdeH(t), h2 = 2 * h * h, cut = 9 * h * h; let mx = 1e-9;
-  for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
-    const x = tileX(i), y = tileY(j); let f = 0;
-    for (let q = 0; q < KD.n; q++) { const w = kdeW(t, q); if (w <= 0) continue; const d2 = (x - KD.pts[q][0]) ** 2 + (y - KD.pts[q][1]) ** 2; if (d2 < cut) f += w * Math.exp(-d2 / h2); }
-    KTMP[k] = f; mx = Math.max(mx, f);
+  const h = kdeH(t), Wt = Float32Array.from(KD.pts, (_, q) => kdeW(t, q));
+  if (WK) {
+    if (!WQ.kdeBusy) { WQ.kdeBusy = true; WK.postMessage({ type: "kde", P: KD.pts, W: Wt, h, XS, YS }); }
+    if (WQ.kde) { KTMP.set(WQ.kde.f); return WQ.kde.mx; }
   }
-  return mx;
+  const r = kdeCore(KD.pts, Wt, h, XS, YS); KTMP.set(r.f); return r.mx;
 }
 function kdeTile(k, mx, o) {
   const v = KTMP[k] / mx, col = v > .7 ? mix3(LPAL.a, LPAL.hot, (v - .7) / .3) : mix3(LPAL.ink.map(c => c * .25), LPAL.a, .3 + v);
@@ -1184,17 +1204,24 @@ let flipAt = null, flipOrigin = [VW / 2, VH / 2], flipRate = 1;
 const flipProg = t => flipAt === null ? 0 : (t - flipAt) * flipRate;
 const FLIP_TOTAL = .85 + 1.15 * 1.02;
 const surfAlpha = t => Math.PI / 2 * (1 - inout(span(t, T.minimal + .4, T.mobius - .3)));
-const scene = target(cv.width, cv.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
-const finalT = target(cv.width, cv.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
-const outA = target(cv.width, cv.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), snapT = target(cv.width, cv.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+/* the screen-sized targets; rebuilt when the resolution steps (dynamic DPR, see perfFrame) */
+let scene, finalT, outA, snapT, depthRB, bw, bh, cw, ch, bA, bB, cA, cB, curDPR = 0;
+function buildTargets(dpr) {
+  for (const q of [scene, finalT, outA, snapT, bA, bB, cA, cB]) if (q) { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }
+  if (depthRB) gl.deleteRenderbuffer(depthRB);
+  curDPR = dpr; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
+  const RT = (w, h) => target(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+  scene = RT(cv.width, cv.height); finalT = RT(cv.width, cv.height); outA = RT(cv.width, cv.height); snapT = RT(cv.width, cv.height);
+  depthRB = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, depthRB);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, cv.width, cv.height);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRB);
+  bw = Math.max(2, cv.width >> 2); bh = Math.max(2, cv.height >> 2); cw = Math.max(2, cv.width >> 3); ch = Math.max(2, cv.height >> 3);
+  bA = RT(bw, bh); bB = RT(bw, bh); cA = RT(cw, ch); cB = RT(cw, ch);
+  DISS.at = -1e9;   /* the kept frame is gone: no dissolve from it */
+}
 const DISS = { at: -1e9, si: -1, drawn: false, seed: 0 };
 const LANDI = () => [ORDER.indexOf("kde"), ORDER.indexOf("lisa")];
-const depthRB = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, depthRB);
-gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, cv.width, cv.height);
-gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRB);
-const bw = Math.max(2, cv.width >> 2), bh = Math.max(2, cv.height >> 2), cw = Math.max(2, cv.width >> 3), ch = Math.max(2, cv.height >> 3);
-const bA = target(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), bB = target(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
-const cA = target(cw, ch, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), cB = target(cw, ch, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+buildTargets(DPR);
 
 /* ---------------- simulations ---------------- */
 let steps = 0, ufSteps = 0;
@@ -1277,10 +1304,36 @@ function classify() {
   }
   CL = { I: n / S0 * num / (den || 1), d: 0, s: 0, g: 0, n: 0, delta: .1 };
   classesFor(XP.delta ?? .1);
-  LISA = lisaFrom(dlt, U0, U1);
+  if (WK) { WQ.lisa = { id: ++WQ.lisaId, dlt, U0, U1 }; WK.postMessage({ type: "lisa", id: WQ.lisaId, dlt, U0, U1 }); }
+  else LISA = lisaFrom(dlt, U0, U1);
 }
 /* local Moran on the tile grid: z of Δu over settled tiles, rook W row-standardised, 99 conditional permutations */
 let LISA = null;
+/* ---------------- the worker: KDE tiles, the ISE sweep and the LISA permutations off the main thread ---------------- */
+let WK = null;
+const WQ = { kde: null, kdeBusy: false, lisaId: 0, lisa: null };
+function workerDown() {
+  WK = null; WQ.kdeBusy = false;
+  if (KD && KD.iseAsync && KD.ise.length < 28) { KD.iseAsync = false; KD.ise = []; }
+  if (WQ.lisa && CL) { const q = WQ.lisa; WQ.lisa = null; LISA = lisaFrom(q.dlt, q.U0, q.U1); }
+}
+if (!qs.has("gxnoworker")) try {   /* ?gxnoworker keeps everything on the main thread (for comparison) */
+  const src = `"use strict";const rng = ${rng};let LN, HXN, HYN, UW, UH;${kdeCore}${iseCore}${lisaFrom}
+onmessage = e => { const m = e.data;
+  if (m.type === "init") { ({ LN, HXN, HYN, UW, UH } = m); return; }
+  if (m.type === "kde") { const r = kdeCore(m.P, m.W, m.h, m.XS, m.YS); postMessage({ type: "kde", f: r.f, mx: r.mx }, [r.f.buffer]); }
+  else if (m.type === "ise") postMessage({ type: "ise", ise: iseCore(m.P, m.G, m.Z, m.dA) });
+  else if (m.type === "lisa") postMessage({ type: "lisa", id: m.id, L: lisaFrom(m.dlt, m.U0, m.U1) });
+};`;
+  const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+  WK = new Worker(url); URL.revokeObjectURL(url);
+  WK.postMessage({ type: "init", LN, HXN, HYN, UW, UH });
+  WK.onmessage = e => { const m = e.data;
+    if (m.type === "kde") { WQ.kde = m; WQ.kdeBusy = false; }
+    else if (m.type === "ise" && KD) { KD.ise = m.ise; KD.hopt = m.ise.reduce((a, b) => b[1] < a[1] ? b : a)[0]; }
+    else if (m.type === "lisa" && WQ.lisa && m.id === WQ.lisa.id) { WQ.lisa = null; if (CL) LISA = m.L; } };
+  WK.onerror = e => { e.preventDefault(); try { WK.terminate(); } catch (er) {} workerDown(); };
+} catch (e) { WK = null; }
 function lisaFrom(dlt, U0, U1) {
   const x = new Float32Array(LN), cnt = new Float32Array(LN), ok = new Float32Array(LN);
   for (let j = 0; j < UH; j++) for (let i = 0; i < UW; i++) {
@@ -2178,10 +2231,23 @@ function drawProbe(t) {
 const QFORCE = parseFloat(qs.get("gxq")), DBG = qs.has("gxdebug"), NOGRADE = qs.has("gxnograde");
 let QUAL = isNaN(QFORCE) ? 2 : clamp(QFORCE | 0, 0, 2), ftE = 16, slowFor = 0;
 const dbg = DBG ? Object.assign(document.createElement("div"), { className: "gx-dbg" }) : null; if (dbg) dlg.appendChild(dbg);
+/* one ladder for quality and resolution: [DPR, QUAL] from the best down; long slow frames step down,
+   a long run of fast ones steps back up one rung (never while the hand-off runs) */
+const DPRF = parseFloat(qs.get("gxdpr"));
+const LADDER = [[DPR, 2], [DPR, 1], [Math.min(DPR, 1), 1], [Math.min(DPR, 1), 0], [Math.min(DPR, .75), 0]].filter((r, i, a) => !i || r[0] !== a[i - 1][0] || r[1] !== a[i - 1][1]);
+let rung = isNaN(QFORCE) ? 0 : LADDER.findIndex(r => r[1] <= QFORCE), fastFor = 0;
+if (rung < 0) rung = LADDER.length - 1;
+if (!isNaN(DPRF)) buildTargets(clamp(DPRF, .5, 2));
+function setRung(r) { rung = r; QUAL = LADDER[r][1]; if (isNaN(DPRF) && LADDER[r][0] !== curDPR) buildTargets(LADDER[r][0]); }
 function perfFrame(real) {
   ftE = lerp(ftE, real * 1000, .08);
-  if (isNaN(AT) && isNaN(QFORCE) && !exiting && t > 1.5) { if (ftE > 26) slowFor += real; else slowFor = Math.max(0, slowFor - real * .5); if (slowFor > 1.5 && QUAL > 0) { QUAL--; slowFor = 0; } }
-  if (dbg) dbg.textContent = `${(1000 / ftE).toFixed(0)} fps · ${ftE.toFixed(1)} ms · q${QUAL} · t ${t.toFixed(2)} · ${mode}${paused ? " · paused" : ""}${seekT !== null ? " → " + seekT.toFixed(2) : ""}`;
+  if (isNaN(AT) && isNaN(QFORCE) && !exiting && flipAt === null && t > 1.5 && !paused) {
+    if (ftE > 26) slowFor += real; else slowFor = Math.max(0, slowFor - real * .5);
+    if (ftE < 15) fastFor += real; else fastFor = 0;
+    if (slowFor > 1.5 && rung < LADDER.length - 1) { setRung(rung + 1); slowFor = 0; fastFor = 0; }
+    else if (fastFor > 6 && rung > 0) { setRung(rung - 1); fastFor = 0; }
+  }
+  if (dbg) dbg.textContent = `${(1000 / ftE).toFixed(0)} fps · ${ftE.toFixed(1)} ms · q${QUAL} · dpr ${curDPR.toFixed(2)} · t ${t.toFixed(2)} · ${mode}${paused ? " · paused" : ""}${seekT !== null ? " → " + seekT.toFixed(2) : ""}`;
 }
 
 /* ---------------- sound: synthesised in the browser, off until asked for ---------------- */
@@ -2265,7 +2331,7 @@ function rewind(target) {
   t = sn ? sn.t : 0; acc = sn ? sn.acc : 0; writeU(sn ? sn.u : U_ZERO);
   for (const sd of SEEDS) sd.done = t >= sd.t ? 1 : 0;
   if (t < T.drum) { flags.u0 = 0; jac = { m: 0, norms: [] }; U0 = null; }
-  if (t < T.lisa) { flags.cls = 0; CL = null; LISA = null; }
+  if (t < T.lisa) { flags.cls = 0; CL = null; LISA = null; WQ.lisa = null; }
   const L = sn && sn.lap;
   if (L) Object.assign(LAP, { u: L.u.slice(), p: L.p.slice(), v: L.v.slice(), u0: L.u0.slice(), steps: L.steps, acc: L.acc, added: L.added, sc: L.sc });
   else Object.assign(LAP, { u: null, p: null, v: null, u0: null, steps: 0, acc: 0, added: 0, sc: 0 });
@@ -2427,8 +2493,8 @@ function advance(h) {
 }
 function frame(now) {
   if (closed) return;
-  const real = Math.min(.05, (now - last) / 1000); last = now;
-  perfFrame(real);
+  const wall = Math.min(.25, (now - last) / 1000), real = Math.min(.05, wall); last = now;
+  perfFrame(wall);
   let adv = 0;
   if (exiting) adv = real;
   else if (seekT !== null) {
@@ -2467,6 +2533,8 @@ function finish() {
   dlg.close(); dlg.remove();
   html.classList.remove("genesis-on");
   const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+  if (WK) { WK.terminate(); WK = null; }
+  onDeep = null;   /* a later #genesis=<scene> replays the film from the page */
   if (PROTO) {
     const b = document.createElement("button"); b.className = "genesis-replay"; b.type = "button"; b.textContent = "↺ " + L3("Replay intro · prototype", "Girişi tekrar oynat · prototip", "Intro wiederholen · Prototyp");
     b.addEventListener("click", () => location.reload()); document.body.appendChild(b);
