@@ -618,7 +618,10 @@ the activity; a scene change plucks the new chord as an arpeggio, a land morph r
 glissando with the tile wave; each KDE point that lands sounds a note of the D minor pentatonic, higher towards
 the north and panned by its position; the membrane keeps its Bessel ratios over the chord's root and the Chladni
 modes are tuned to the nearest note of the scale; the mark climbs the D major chord and the hand-off rings it.
-No noise bursts, no bells.
+No noise bursts, no bells. Two scenes are sonified: in the rank–size scene the first twelve settlements each
+sound a pentatonic note as they rise, rank 1 the highest and the pitch falling with log r; in the LISA scene,
+when the significant clusters stand, the HH cores sound the chord's upper tones and the LL pockets its lower
+ones, one note per about forty clusters.
 
 **Light and grade.** Tilt-shift depth of field around the camera's focus, ambient occlusion on the land tiles
 (a tile beside taller ones sits in their shade), cast shadows on every land scene (each pixel marches twelve

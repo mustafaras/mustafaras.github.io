@@ -2475,6 +2475,19 @@ function audFrame(t, real) {
   /* the KDE points: one pentatonic note each, higher towards the north */
   if (KD && live && t > T.kde && t < T.kde + 1.3) for (let q = 0; q < KD.n; q++) { const at = T.kde + KD.arr[q]; if (at > A.lastT && at <= t && now - A.lastClick > .045) {
     const y = KD.pts[q][1], k = clamp(Math.round((1 - (y / 1.3 + 1) / 2) * (PENTA.length - 1)), 0, PENTA.length - 1); pluck(PENTA[k], .018, 0, .9, clamp(KD.pts[q][0] / 2, -.8, .8)); A.lastClick = now; } }
+  /* sonification, rank–size: as the settlements rise in rank order, the first twelve each sound a note; rank 1 the
+     highest, the pitch falling with log r along the D minor pentatonic (what the plate plots, heard) */
+  if (ZP && live && t > T.zipf && t < T.zipf + 2.4) for (let r = 1; r <= Math.min(12, ZP.N); r++) {
+    const at = T.zipf + .5 + 1.8 * Math.log(r) / Math.log(ZP.N);
+    if (at > A.lastT && at <= t) { const k = Math.round((1 - Math.log(r) / Math.log(12)) * (PENTA.length - 1)); pluck(PENTA[clamp(k, 0, PENTA.length - 1)], .03, 0, 1.4, -.5 + r / 12); }
+  }
+  /* sonification, LISA: when the significant clusters stand, the HH cores sound the chord's upper tones and the
+     LL pockets its lower ones, one note per ~40 clusters (at most six each) */
+  if (LISA && live && A.lastT < T.lisa + 2.25 && t >= T.lisa + 2.25) {
+    const hh = Math.min(6, Math.ceil(LISA.cnts[1] / 40)), ll = Math.min(6, Math.ceil(LISA.cnts[3] / 40));
+    for (let q = 0; q < hh; q++) pluck(ch[1 + q % 3] + 24, .03, q * .09, 1.6, .5);
+    for (let q = 0; q < ll; q++) pluck(ch[q % 3], .035, .05 + q * .11, 1.8, -.5);
+  }
   /* the mark: the chord climbs; the hand-off resolves on D major */
   if (t >= T.c0 && !A.monoDone) { A.monoDone = true; arpeggio(CHORDS.formb, .045, .1, 2); }
   if (t >= T.flip0 && !A.flipDone) { A.flipDone = true; CHORDS.formb.forEach((m, k) => pluck(m + 12, .045, k * .02, 3.2, -.4 + k * .27)); pluck(86, .03, .25, 3.5, .2); }
