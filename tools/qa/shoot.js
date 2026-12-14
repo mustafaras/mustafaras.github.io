@@ -27,8 +27,9 @@ for (const th of themes) for (const pg of pages) for (const at of ats) jobs.push
     await p.goto(`${base}${pg}?genesis&gxat=${at}${extra ? "&" + extra : ""}`);
     try { await p.waitForFunction(() => window.__gxReady === true, null, { timeout: 300000, polling: 500 }); } catch (e) { errs.push("timeout"); }
     await p.waitForTimeout(900);   /* HUD fades run on real time */
+    await p.evaluate(() => { window.__gxFreeze = true; }); await p.waitForTimeout(300);
     const name = `${pg.replace(/[\/.]/g, "") || "en"}-${th}-${at}.png`;
-    await p.screenshot({ path: `${out}/${name}` });
+    await p.screenshot({ path: `${out}/${name}`, timeout: 120000 });
     if (errs.length) { bad++; console.log("ERR", name, errs.slice(0, 3).join(" | ")); } else console.log("ok ", name);
     await ctx.close();
   };
