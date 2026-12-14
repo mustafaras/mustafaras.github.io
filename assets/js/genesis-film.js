@@ -91,12 +91,13 @@ dlg.innerHTML = `
   </div>
 </div>
 <div class="gx-eq" aria-live="off"></div>
+<p class="gx-sr" aria-live="polite" aria-atomic="true"></p>
 <i class="gx-lb t" aria-hidden="true"></i><i class="gx-lb b" aria-hidden="true"></i>
 <div class="gx-act" aria-hidden="true"><b></b><span></span></div>
 <div class="gx-card" aria-hidden="true"><p class="gx-k">MRS · Instrument 01</p><h2>Genesis</h2><p class="gx-s"></p><p class="gx-by"></p></div>
 <div class="gx-exp" role="group" hidden><label><span class="gx-exp-n"></span><output class="gx-exp-v"></output></label><input type="range" min="0" max="1000" step="1"><p class="gx-exp-h"></p></div>
 <div class="gx-menu" role="dialog" aria-modal="false" aria-label="${L3("Chapters", "Bölümler", "Kapitel")}" hidden><div class="gx-menu-in"><header><h2>${L3("Chapters", "Bölümler", "Kapitel")}</h2><a class="gx-page" href="genesis.html">${L3("All scenes as a page", "Tüm sahneler bir sayfada", "Alle Szenen als Seite")}</a><button type="button" class="gx-copy">${L3("Copy link to this scene", "Bu sahnenin bağlantısını kopyala", "Link zu dieser Szene kopieren")}</button><button type="button" class="gx-x" aria-label="${L3("Close", "Kapat", "Schließen")}">×</button></header><ol></ol></div></div>
-<div class="gx-help" role="dialog" aria-modal="false" aria-label="${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}" hidden><div class="gx-help-in"><h2>${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}</h2><dl></dl><p>${L3("Drag to turn the camera · scroll to move through the film", "Kamerayı döndürmek için sürükleyin · filmde ilerlemek için kaydırın", "Ziehen dreht die Kamera · Scrollen bewegt durch den Film")}</p></div></div>
+<div class="gx-help" role="dialog" aria-modal="false" aria-label="${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}" hidden><div class="gx-help-in"><h2>${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}</h2><dl></dl><p class="gx-text"><a href="genesis.html">${L3("Read every scene as text", "Her sahneyi metin olarak oku", "Jede Szene als Text lesen")} →</a></p><p>${L3("Drag to turn the camera · scroll to move through the film", "Kamerayı döndürmek için sürükleyin · filmde ilerlemek için kaydırın", "Ziehen dreht die Kamera · Scrollen bewegt durch den Film")}</p></div></div>
 <nav class="gx-end" aria-label="${L3("Sources", "Kaynaklar", "Quellen")}"></nav>
 <canvas class="gx-top"></canvas>
 <div class="gx-spark"></div>
@@ -394,7 +395,7 @@ const MESH_FS = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D s, uT, aT, kT, lfT, lcT; uniform float sa, tilt, grid, gridN, paper, time, hgt;
 uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da, wJ, wL, jk, jt, JX, JY, HX, HY, ext, wF, wCh, chT, chS, CX, CY;
-uniform vec4 Aph, chA, chB; uniform float sunA, shQ;
+uniform vec4 Aph, chA, chB; uniform float sunA, shQ, fogS;
 uniform vec3 bg, ink, ca, cb, hot, cool;
 in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; in vec3 mzv; out vec4 o;
 ${COMMON}
@@ -489,6 +490,17 @@ void main(){
     vec4 Lc = texture(lcT, tc), Lf = texture(lfT, uv);
     float cont = bands(Lf.y + .5, .9)*Lf.z, ao = texture(lfT, tc).w;
     float lit = smoothstep(.03, .35, Lc.a), occ = 1. - .55*ao;
+    /* cast shadows: march towards the light over the tile heights; a taller tile in the way shades this one */
+    if (shQ > 0. && tilt > .05) {
+      vec2 dir = normalize(Ld.xz); float rise = Ld.y/length(Ld.xz), sh = 0.;
+      for (int k = 1; k <= 12; k++) {
+        float d = float(k)*.035; vec2 q = wp.xz + dir*d, qu = vec2(q.x/(ext*sa), q.y/ext)*.5 + .5;
+        if (qu.x < 0. || qu.x > 1. || qu.y < 0. || qu.y > 1.) break;
+        float hq = texture(lfT, (floor(qu*vec2(HX, HY)) + .5)/vec2(HX, HY)).x*wL;
+        sh = max(sh, smoothstep(.0, .03, hq - (wp.y + d*rise))*(1. - float(k)/14.));
+      }
+      occ *= 1. - .5*sh*tilt;
+    }
     em += (Lc.rgb*(.025 + .6*Lc.a*lit)*(.35 + .9*lam)*tile*occ + Lc.rgb*(1. - tile)*.05 + hot*cont*.22)*wL;
     inkA += ((.12 + .55*Lc.a*lit)*tile + .3*cont + .12*(1. - tile) + .18*ao*tile)*wL;
   }
@@ -574,7 +586,7 @@ void main(){
     face = mix(face, mix(face, ink, .35), rim*.35*mzv.z);
     c = mix(c, mix(face, mix(bg, c, .35), groove), smoothstep(0., .3, mzv.z));
   }
-  float fog = smoothstep(3., 5.6, depth)*tilt;
+  float fog = smoothstep(3.*fogS, 5.6*fogS, depth)*tilt;
   vec2 e = smoothstep(0., .07, uv)*smoothstep(1., .93, uv);
   o = vec4(mix(bg, c, e.x*e.y*(1. - fog*.92)), 1.);
 }`;
@@ -839,7 +851,8 @@ const RC = (() => {
   const L1 = blur(cover, 2.4), cand = [];
   for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v = L1[j * nx + i]; let m = true; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if ((di || dj) && L1[(j + dj) * nx + i + di] > v) m = false; if (m && v > .2) cand.push([v, ...world((i + .5) / nx, (j + .5) / ny)]); }
   cand.sort((p, q) => q[0] - p[0]);
-  const peaks = []; for (const c of cand) if (peaks.every(p => Math.hypot(p[1] - c[1], p[2] - c[2]) > .42)) peaks.push(c);
+  /* the spacing scales with the box (it is smaller on a portrait screen), so the same centres are found */
+  const sep = .42 * RX / (EXT * ratio), peaks = []; for (const c of cand) if (peaks.every(p => Math.hypot(p[1] - c[1], p[2] - c[2]) > sep)) peaks.push(c);
   const C = peaks.slice(0, 7).map(([v, x, y]) => [x, y, .05, v]);
   /* Hessian scale: |λ| at the 90th percentile on the middle level */
   lev = 1.5; const lam = []; for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) { const [x, y] = world((i + .5) / nx, (j + .5) / ny), [a, b, c] = hess(x, y), tr = a + c, d = Math.sqrt(Math.max(tr * tr / 4 - (a * c - b * b), 0)); lam.push(Math.max(Math.abs(tr / 2 - d), Math.abs(tr / 2 + d))); }
@@ -939,13 +952,13 @@ const HUFFC = () => [LPAL.a, LPAL.cool, mix3(LPAL.a, LPAL.hot, .45), mix3(LPAL.c
 const huffB = t => XP.beta !== null ? XP.beta : keyAt([[0, 1.1], [.6, 1.1], [2.0, 3.2], [2.8, 1.8], [3.8, 2.6]], t - T.huff);
 function huffAt(C, beta, x, y) {
   let S = 0, best = 0, bi = 0; const P = [];
-  for (let j = 0; j < 5; j++) { const v = Math.max(C[j][3], .02) * Math.pow(Math.hypot(x - C[j][0], y - C[j][1]) + .05, -beta); P.push(v); S += v; if (v > best) { best = v; bi = j; } }
+  for (let j = 0; j < Math.min(5, C.length); j++) { const v = Math.max(C[j][3], .02) * Math.pow(Math.hypot(x - C[j][0], y - C[j][1]) + .05, -beta); P.push(v); S += v; if (v > best) { best = v; bi = j; } }
   return [P.map(v => v / S), bi, best / S];
 }
 let SHARES = [0, 0, 0, 0, 0];
 function huffTile(C, beta, x, y, o, pal, acc) {
   const [P, bi, pm] = huffAt(C, beta, x, y), D = Math.max(densC(C, x, y), 0);
-  if (acc) for (let j = 0; j < 5; j++) acc[j] += P[j] * D;
+  if (acc) for (let j = 0; j < P.length; j++) acc[j] += P[j] * D;
   const q = clamp((pm - .2) / .8), col = mix3(LPAL.ink.map(c => c * .25), pal[bi], .3 + .55 * q);
   o[0] = .02 + .32 * Math.pow(q, 1.3); o[1] = pm * 8; o[2] = .8; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = .5 * q;
 }
@@ -1437,7 +1450,9 @@ const KEYS = [   /* t, elevation°, azimuth, distance, look-at z */
   [T.cls + 1.0, 36, 5.45, 1.02, .04, 0, .14], [T.cls + 2.5, 26, 5.85, .9, .1, .02, .14], [T.cls + 3.9, 50, 6.1, 1.08, .04, 0, .1],
   [T.fractal + .9, 89.9, 6.2832, 1, 0], [T.formb, 89.9, 6.2832, 1, 0], [T.r1, 54, 5.86, .9, .12], [T.end + 4, 51, 5.66, .92, .1]
 ];
-let MVP, EYE, TILT = 0, HGT = 0, camAz = 0, camEl = 0;
+let MVP, EYE, TILT = 0, HGT = 0, camAz = 0, camEl = 0, camZoom = 1;
+/* portrait screens: the field is taller than wide, so the camera steps back to keep it in frame */
+const PORTRAIT = ASPECT < 1.2 ? Math.pow(1.2 / ASPECT, .25) : 1;
 /* the camera rides a spline through the keys: cubic Hermite with Catmull–Rom tangents (non-uniform knots),
    limited Fritsch–Carlson style so a held key or a turning point never overshoots; velocity is continuous */
 const KT = KEYS.map(k => k[0]), KV = KEYS.map(k => [k[1], k[2], k[3], k[4], k[5] || 0, k[6] || 0]);
@@ -1456,7 +1471,7 @@ function camAt(t) {
 }
 function camera(t) {
   const [e0, a0, d_, tz, ty, sx] = camAt(t), held = e0 < 89;
-  const elD = clamp(e0 + (held ? camEl : 0), 8, 89.9), el = elD * Math.PI / 180, az = a0 + camAz, d = D0 * d_;
+  const elD = clamp(e0 + (held ? camEl : 0), 8, 89.9), el = elD * Math.PI / 180, az = a0 + camAz, d = D0 * d_ * camZoom * PORTRAIT;
   EYE = [d * Math.cos(el) * Math.sin(az), d * Math.sin(el) + ty, d * Math.cos(el) * Math.cos(az) + tz];
   MVP = mul(PROJ, lookAt(EYE, [0, ty, tz], [0, 1, 0]));
   if (sx) for (let c = 0; c < 4; c++) MVP[c * 4] += sx * MVP[c * 4 + 3];   /* lens shift */
@@ -1517,7 +1532,7 @@ function render(t) {
   f1("wF", W.F); f1("wCh", W.Ch); f1("chT", t - T.chl); f1("sunA", 2.35 + 1.25 * inout(span(t, T.cls, T.fractal + 1))); f1("shQ", QUAL > 1 ? 1 : 0);
   { const A = phaseA(t); gl.uniform4f(u.Aph, A[0], A[1], A[2], A[3]); const c = chlPair(t);
     gl.uniform4f(u.chA, c.A[0], c.A[1], c.A[2], c.wA); gl.uniform4f(u.chB, c.B[0], c.B[1], c.B[2], c.wB); f1("chS", c.sand); }
-  f1("JX", JXN); f1("JY", JYN); f1("HX", HXN); f1("HY", HYN);
+  f1("JX", JXN); f1("JY", JYN); f1("HX", HXN); f1("HY", HYN); f1("fogS", PORTRAIT * camZoom);
   /* the mosaic: started by a scene change that the land's own tile morph does not already carry */
   { const si = sceneAt(t), [l0, l1] = LANDI();
     if (si !== MOS.si) { const land = si >= l0 && si <= l1 && MOS.si >= l0 - 1 && MOS.si <= l1 && Math.abs(si - MOS.si) === 1;
@@ -1694,7 +1709,7 @@ function drawHuff(t) {
   const a = W.L * up(t, T.huff, .5) * down(t, T.zipf, .6); if (a <= .01) return;
   const C = centres(t), pal = [PAL.a, PAL.cool, PAL.hot, PAL.cool, PAL.a];
   g.save(); g.globalCompositeOperation = ADD();
-  for (let j = 0; j < 5; j++) { const [x, y, , S] = C[j], R = .03 + .07 * clamp(S), gy = landY(t, x, y) + .02, ring = [];
+  for (let j = 0; j < Math.min(5, C.length); j++) { const [x, y, , S] = C[j], R = .03 + .07 * clamp(S), gy = landY(t, x, y) + .02, ring = [];
     for (let k = 0; k <= 40; k++) { const an = k / 40 * 6.283; ring.push(project(MVP, x + R * Math.cos(an), gy, y + R * Math.sin(an))); }
     line(g, ring, pal[j], .95 * a, 1.6); const o = project(MVP, x, gy, y); g.fillStyle = rgba(pal[j], a); g.beginPath(); g.arc(o[0], o[1], 3, 0, 6.283); g.fill();
     g.fillStyle = rgba(PAL.ink, .8 * a); g.font = "500 10px " + getComputedStyle(html).getPropertyValue("--font-mono"); g.fillText(`S${"₁₂₃₄₅"[j]}`, o[0] + 7, o[1] - 7); }
@@ -2171,9 +2186,15 @@ PARAMS.splice(17, 0, `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("
       "zwei Kästen von 19,2 × 11,9 km im selben Maßstab · Höhe = bebaute Fläche · N(ε) auf belegten 25-m-Zellen, ε = 25 m → 3,2 km · Kachelboxen 8 → 1 zur Veranschaulichung · KQ")
     : L3("two synthetic cities · N(ε) on tiles with density > 0.2, ε = 1 → 16 tiles · OLS", "iki sentetik kent · N(ε) yoğunluğu > 0.2 olan karolarda, ε = 1 → 16 karo · EKK", "zwei synthetische Städte · N(ε) auf Kacheln mit Dichte > 0,2, ε = 1 → 16 Kacheln · KQ")); }
 let lastI = -1, CARD_A = 0;
+/* screen readers hear each scene once: its number, title and note (the canvas itself is decorative) */
+const srEl = $(".gx-sr");
+function announce(i) {
+  const S = SCENES[i], m = S.eq ? META[S.eq] : null, title = S.title || (m ? m.title[LANG] : NAMES[i]);
+  srEl.textContent = `${L3("Scene", "Sahne", "Szene")} ${i + 1} / ${ORDER.length}: ${title}. ${(S.note || "").replace(/·/g, ",")}`;
+}
 function hudFrame(t) {
   const i = sceneAt(t);
-  if (i !== lastI) { lastI = i; $(".gx-phase").textContent = NAMES[i]; $(".gx-name").textContent = `${String(i + 1).padStart(2, "0")} / ${NAMES.length} · ${NAMES[i]}`; $(".gx-params").textContent = PARAMS[i]; }
+  if (i !== lastI) { lastI = i; announce(i); $(".gx-phase").textContent = NAMES[i]; $(".gx-name").textContent = `${String(i + 1).padStart(2, "0")} / ${NAMES.length} · ${NAMES[i]}`; $(".gx-params").textContent = PARAMS[i]; }
   const ts = [...ORDER.map(k => T[k]), T.flip0];
   segs.forEach((s, k) => s.style.transform = `scaleX(${span(t, ts[k], ts[k + 1]).toFixed(3)})`);
   $(".gx-clock").textContent = `t = ${t.toFixed(3)} s`;
@@ -2429,9 +2450,15 @@ function scrub(dy) {
 }
 dlg.addEventListener("wheel", e => { if (e.target.closest && e.target.closest(".gx-menu, .gx-help")) return; e.preventDefault(); scrub((e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? VH : 1) * e.deltaY); }, { passive: false });
 let touchY = null;
-dlg.addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
-dlg.addEventListener("touchmove", e => { if (touchY === null) return; const y = e.touches[0].clientY; scrub((touchY - y) * 1.6); touchY = y; }, { passive: true });
-dlg.addEventListener("touchend", () => { touchY = null; }, { passive: true });
+/* touch: one finger scrubs the film; two fingers pinch to zoom and twist to turn the camera, which drifts back
+   to the choreography when they let go */
+let pinch = null;
+const two = e => { const [a, b] = e.touches; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), an: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) }; };
+dlg.addEventListener("touchstart", e => { if (onCtl(e)) return; if (e.touches.length === 2) { pinch = { ...two(e), z: camZoom, az: camAz }; touchY = null; } else if (!pinch) touchY = e.touches[0].clientY; }, { passive: true });
+dlg.addEventListener("touchmove", e => {
+  if (pinch && e.touches.length === 2) { const q = two(e); camZoom = clamp(pinch.z * pinch.d / Math.max(q.d, 1), .55, 1.8); camAz = pinch.az - (q.an - pinch.an); dragRel = performance.now(); return; }
+  if (touchY === null) return; const y = e.touches[0].clientY; scrub((touchY - y) * 1.6); touchY = y; }, { passive: true });
+dlg.addEventListener("touchend", e => { if (e.touches.length < 2 && pinch) { pinch = null; dragRel = performance.now(); } if (!e.touches.length) touchY = null; }, { passive: true });
 dlg.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const onBtn = e.target && e.target.closest && e.target.closest("button");
@@ -2581,7 +2608,7 @@ function frame(now) {
     }
   }
   /* a turned camera drifts back to the choreography once the hand lets go */
-  if (!drag && performance.now() - dragRel > 1800) { camAz *= .965; camEl *= .965; }
+  if (!drag && !pinch && performance.now() - dragRel > 1800) { camAz *= .965; camEl *= .965; camZoom = 1 + (camZoom - 1) * .965; }
   /* review mode (?gxat=): advance the models without drawing until just before the requested second */
   if (!isNaN(AT) && t < AT - .6) { W = weights(t); camera(t); raf = requestAnimationFrame(frame); return; }
   render(t);

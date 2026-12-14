@@ -559,6 +559,13 @@ trailer into the full film. The replay button, `?genesis` and deep links play th
 plays the trailer on demand. The 24 scenes form five acts — I Cosmos, II Form, III Fields, IV City, V Coda —
 each opened by a short caption with its question; the chapter menu is grouped by them.
 
+**Access and phones.** Screen readers hear each scene once through a polite live region (its number, title
+and note; the canvases are decorative), every control shows a visible focus ring, and the shortcuts panel links
+to the film page, which is the film's full text alternative. On phones the long honesty line gives way to the
+credit, the title card wraps, the act captions and the explore slider move clear of the equations, the controls
+respect the safe area, and the camera steps back on portrait screens (fog follows). Two fingers pinch to zoom
+and twist to turn the camera, which drifts back to the choreography when they let go; one finger still scrubs.
+
 **The film page.** `genesis.html` (and `tr/`, `de/`) shows every scene as a static section: source, title,
 equations (the same prerendered KaTeX), note, and a link that opens the film at that scene. `build_genesis.js`
 reads the text from the film's own `SCENES` and `ACTS`, and the chrome from the generated formula sheet, so the
@@ -614,7 +621,8 @@ modes are tuned to the nearest note of the scale; the mark climbs the D major ch
 No noise bursts, no bells.
 
 **Light and grade.** Tilt-shift depth of field around the camera's focus, ambient occlusion on the land tiles
-(a tile beside taller ones sits in their shade), a low sun walking round the city in the classes scene with
+(a tile beside taller ones sits in their shade), cast shadows on every land scene (each pixel marches twelve
+steps towards the light over the tile heights; top quality only), a low sun walking round the city in the classes scene with
 shadows marched over the tower heights, and a paper fibre on the light theme. The composite then rolls off what
 the bloom pushes past white with a hue-preserving ACES shoulder (dark and Doomsday) and applies a light
 per-theme grade (split tone, S-curve, saturation); the page's own `--bg` is kept exactly, so the hand-off still
