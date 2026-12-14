@@ -223,3 +223,35 @@ html.genesis-on { overflow: hidden; }
 #genesis .gx-end a small { color: var(--ink-3); font-size: 10px; }
 #genesis .gx-end a:hover, #genesis .gx-end a:focus-visible { border-color: var(--signal); transform: translateY(-2px); outline: none; }
 @media (max-width: 900px) { #genesis .gx-end { flex-wrap: wrap; justify-content: center; width: calc(100% - 32px); bottom: 150px; } #genesis .gx-end p { width: 100%; text-align: center; } }
+
+/* chapters button, explore slider, chapter menu, shortcuts */
+#genesis .gx-chap svg { width: 11px; height: 11px; fill: currentColor; }
+#genesis .gx-exp { position: absolute; right: 40px; top: calc(50% + 134px); width: 276px; box-sizing: border-box; padding: 10px 12px 9px; border: 1px solid var(--rule-strong); background: color-mix(in oklab, var(--bg) 80%, transparent); font: 500 10px/1.3 var(--font-mono, ui-monospace, monospace); color: var(--ink-3); z-index: 5; }
+#genesis .gx-exp[hidden] { display: none; }
+#genesis .gx-exp label { display: flex; justify-content: space-between; letter-spacing: .06em; text-transform: uppercase; }
+#genesis .gx-exp output { color: var(--ink); text-transform: none; }
+#genesis .gx-exp input { width: 100%; margin: 8px 0 4px; accent-color: var(--signal); }
+#genesis .gx-exp p { margin: 0; }
+#genesis .gx-menu, #genesis .gx-help { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: color-mix(in oklab, var(--bg) 62%, transparent); backdrop-filter: blur(6px); }
+#genesis .gx-menu[hidden], #genesis .gx-help[hidden] { display: none; }
+#genesis .gx-menu-in { width: min(1080px, calc(100% - 48px)); max-height: calc(100% - 96px); overflow: auto; padding: 22px 24px 24px; border: 1px solid var(--rule-strong); border-radius: 12px; background: color-mix(in oklab, var(--bg) 92%, transparent); }
+#genesis .gx-menu header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+#genesis .gx-menu h2, #genesis .gx-help h2 { margin: 0 auto 0 0; font: 400 1.7rem/1 var(--font-display, Georgia, serif); color: var(--ink); }
+#genesis .gx-menu header button { font: 500 10px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); background: none; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+#genesis .gx-menu header .gx-x { font-size: 16px; padding: 4px 10px; }
+#genesis .gx-menu ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+#genesis .gx-menu ol button { position: relative; width: 100%; height: 100%; display: grid; gap: 4px; text-align: left; padding: 11px 12px 20px; border: 1px solid var(--rule-strong); border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; font: 500 11px/1.3 var(--font-mono, ui-monospace, monospace); transition: border-color 160ms, background 160ms; }
+#genesis .gx-menu ol button .n { color: var(--signal); }
+#genesis .gx-menu ol button b { font: 400 1.05rem/1.15 var(--font-display, Georgia, serif); }
+#genesis .gx-menu ol button small { color: var(--ink-3); font-size: 10px; }
+#genesis .gx-menu ol button i { position: absolute; left: 12px; bottom: 9px; height: 2px; width: calc((100% - 70px) * var(--w)); background: var(--rule-strong); }
+#genesis .gx-menu ol button em { position: absolute; right: 12px; bottom: 5px; font-style: normal; font-size: 9px; color: var(--ink-3); }
+#genesis .gx-menu ol button:hover, #genesis .gx-menu ol button:focus-visible { border-color: var(--signal); outline: none; }
+#genesis .gx-menu ol button.cur { border-color: var(--signal); background: color-mix(in oklab, var(--signal) 12%, transparent); }
+#genesis .gx-menu ol button.cur i { background: var(--signal); }
+#genesis .gx-help-in { min-width: min(420px, calc(100% - 48px)); padding: 24px 28px; border: 1px solid var(--rule-strong); border-radius: 12px; background: color-mix(in oklab, var(--bg) 92%, transparent); color: var(--ink-2); font: 500 12px/1.4 var(--font-mono, ui-monospace, monospace); outline: none; }
+#genesis .gx-help dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 18px 0; }
+#genesis .gx-help dt { text-align: right; } #genesis .gx-help dd { margin: 0; }
+#genesis .gx-help kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 3px 7px; border: 1px solid var(--rule-strong); border-radius: 5px; color: var(--ink); font: inherit; }
+#genesis .gx-help p { margin: 0; color: var(--ink-3); font-size: 11px; }
+@media (max-width: 1000px) { #genesis .gx-exp { top: auto; bottom: 120px; right: 16px; } }

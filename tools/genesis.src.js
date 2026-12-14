@@ -26,7 +26,7 @@ const capable = !!(probe && probe.getExtension("EXT_color_buffer_float")) && !!w
    Lives in the header next to the theme toggle on the three front pages.
    A press casts a burst of sparks and a wave of the current ground across
    the page, then the page reopens with the film in whatever theme is on. */
-function replay(btn) {
+function replay(btn, scene) {
   if (document.getElementById("genesis") || html.classList.contains("genesis-casting")) return;
   html.classList.add("genesis-casting");
   try { sessionStorage.removeItem("genesis-seen"); } catch (e) {}
@@ -42,7 +42,7 @@ function replay(btn) {
   requestAnimationFrame(() => requestAnimationFrame(() => warp.classList.add("go")));
   const url = new URL(location.href); url.hash = ""; url.searchParams.delete("genesis");
   const q = url.search ? url.search + "&genesis" : "?genesis";
-  setTimeout(() => location.assign(url.pathname + q), still ? 40 : 760);
+  setTimeout(() => location.assign(url.pathname + q + (scene ? "#genesis=" + scene : "")), still ? 40 : 760);
 }
 function mountMagic() {
   const host = document.querySelector(".nav-actions");
@@ -57,17 +57,21 @@ function mountMagic() {
 }
 mountMagic();
 /* #genesis typed into the address bar on the same page casts the same spell */
-addEventListener("hashchange", () => { if (location.hash === "#genesis") replay(document.querySelector(".genesis-magic")); });
+/* #genesis=<scene> (e.g. #genesis=lisa) opens the film at that scene; while the film plays it jumps there */
+const deepOf = h => { const m = /^#genesis(?:=([a-z]+))?$/.exec(h || ""); return m ? (m[1] || "") : null; };
+let onDeep = null;
+addEventListener("hashchange", () => { const d = deepOf(location.hash); if (d === null) return; if (onDeep) onDeep(d); else replay(document.querySelector(".genesis-magic"), d); });
 
 let seen = false;
 try { seen = sessionStorage.getItem("genesis-seen") === "1"; } catch (e) {}
 const force = PROTO || /[?&#]genesis\b/.test(location.href);
+const DEEP = deepOf(location.hash);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* autoplay respects reduced motion; a replay the reader asked for does not need to */
 if ((seen && !force) || (reduced && !force) || !capable) { done(); return; }
 if (force) {
   html.classList.add("genesis-force");
-  try { const u = new URL(location.href); u.searchParams.delete("genesis"); if (u.hash === "#genesis") u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+  try { const u = new URL(location.href); u.searchParams.delete("genesis"); if (deepOf(u.hash) !== null) u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
 }
 
 const qs = new URLSearchParams(location.search);
@@ -135,6 +139,9 @@ dlg.innerHTML = `
 <div class="gx-eq" aria-live="off"></div>
 <i class="gx-lb t" aria-hidden="true"></i><i class="gx-lb b" aria-hidden="true"></i>
 <div class="gx-card" aria-hidden="true"><p class="gx-k">MRS · Instrument 01</p><h2>Genesis</h2><p class="gx-s"></p><p class="gx-by"></p></div>
+<div class="gx-exp" role="group" hidden><label><span class="gx-exp-n"></span><output class="gx-exp-v"></output></label><input type="range" min="0" max="1000" step="1"><p class="gx-exp-h"></p></div>
+<div class="gx-menu" role="dialog" aria-modal="false" aria-label="${L3("Chapters", "Bölümler", "Kapitel")}" hidden><div class="gx-menu-in"><header><h2>${L3("Chapters", "Bölümler", "Kapitel")}</h2><button type="button" class="gx-copy">${L3("Copy link to this scene", "Bu sahnenin bağlantısını kopyala", "Link zu dieser Szene kopieren")}</button><button type="button" class="gx-x" aria-label="${L3("Close", "Kapat", "Schließen")}">×</button></header><ol></ol></div></div>
+<div class="gx-help" role="dialog" aria-modal="false" aria-label="${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}" hidden><div class="gx-help-in"><h2>${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}</h2><dl></dl><p>${L3("Drag to turn the camera · scroll to move through the film", "Kamerayı döndürmek için sürükleyin · filmde ilerlemek için kaydırın", "Ziehen dreht die Kamera · Scrollen bewegt durch den Film")}</p></div></div>
 <nav class="gx-end" aria-label="${L3("Sources", "Kaynaklar", "Quellen")}"></nav>
 <canvas class="gx-top"></canvas>
 <div class="gx-spark"></div>
@@ -143,6 +150,7 @@ dlg.innerHTML = `
   <div class="gx-tp" role="group" aria-label="${L3("Playback", "Oynatma", "Wiedergabe")}">
     <button class="gx-play" type="button" aria-label="${L3("Pause", "Duraklat", "Pause")}" title="${L3("Pause / play · space", "Duraklat / oynat · boşluk", "Pause / Wiedergabe · Leertaste")}"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="gx-i-pause" d="M3 2h2v8H3zM7 2h2v8H7z"/><path class="gx-i-play" d="M3 1.5v9l7.5-4.5z"/></svg></button>
     <button class="gx-mode" type="button" aria-pressed="false" title="${L3("Scroll to move through the film · ← → jump scenes", "Filmde kaydırarak ilerle · ← → sahne atla", "Durch den Film scrollen · ← → Szenen springen")}">${L3("Scroll", "Kaydır", "Scrollen")}</button>
+    <button class="gx-chap" type="button" aria-haspopup="dialog" aria-expanded="false" title="${L3("Chapters · c", "Bölümler · c", "Kapitel · c")}" aria-label="${L3("Chapters", "Bölümler", "Kapitel")}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z"/></svg></button>
     <button class="gx-snd" type="button" aria-pressed="false" title="${L3("Sound · m", "Ses · m", "Ton · m")}"><svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z"/><path class="gx-i-wave" d="M10 3.5c1.2 1.4 1.2 3.6 0 5M11.8 1.8c2.2 2.4 2.2 6 0 8.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
   </div>
   <button class="gx-skip" type="button">${L3("Skip intro", "Girişi geç", "Intro überspringen")}<kbd>esc</kbd></button>
@@ -192,7 +200,9 @@ markTheme();
 
 /* ---------------- open ---------------- */
 document.body.appendChild(dlg);
-dlg.addEventListener("cancel", e => { e.preventDefault(); skip(); });
+dlg.addEventListener("cancel", e => { e.preventDefault(); if (typeof closeOverlays === "function" && closeOverlays()) return; skip(); });
+/* if the browser closes the dialog itself (its close-watcher can skip the cancel event), finish the hand-off anyway */
+dlg.addEventListener("close", () => { if (closed) return; try { dlg.showModal(); } catch (e) {} skip(); });
 skipBtn.addEventListener("click", skip);
 dlg.tabIndex = -1;
 dlg.showModal();
@@ -931,7 +941,9 @@ function kdeISE() {
   for (const [x, y, p] of KD.G) { let f = 0; for (const [px, py] of KD.pts) f += Math.exp(-((x - px) ** 2 + (y - py) ** 2) / (2 * h * h)); f /= KD.n * 2 * Math.PI * h * h; e += (f - p / KD.Z) ** 2 * KD.dA; }
   KD.ise.push([h, e]); if (KD.ise.length === 28) KD.hopt = KD.ise.reduce((a, b) => b[1] < a[1] ? b : a)[0];
 }
-const kdeH = t => KD ? keyAt([[0, .1], [1.1, .1], [1.8, .028], [2.7, .4], [3.4, KD.hopt]], t - T.kde) : .1;
+/* explore overrides (null = the film's own choreography) */
+const XP = { h: null, beta: null, delta: null };
+const kdeH = t => XP.h !== null ? XP.h : KD ? keyAt([[0, .1], [1.1, .1], [1.8, .028], [2.7, .4], [3.4, KD.hopt]], t - T.kde) : .1;
 const kdeW = (t, i) => popJ(((t - T.kde) - KD.arr[i]) / .25);
 function kdeField(t) {
   const h = kdeH(t), h2 = 2 * h * h, cut = 9 * h * h; let mx = 1e-9;
@@ -948,7 +960,7 @@ function kdeTile(k, mx, o) {
 }
 /* 15 · Huff catchments: each tile splits its demand over the centres by size and distance */
 const HUFFC = () => [LPAL.a, LPAL.cool, mix3(LPAL.a, LPAL.hot, .45), mix3(LPAL.cool, LPAL.ink, .3), mix3(LPAL.a, LPAL.cool, .5)];
-const huffB = t => keyAt([[0, 1.1], [.6, 1.1], [2.0, 3.2], [2.8, 1.8], [3.8, 2.6]], t - T.huff);
+const huffB = t => XP.beta !== null ? XP.beta : keyAt([[0, 1.1], [.6, 1.1], [2.0, 3.2], [2.8, 1.8], [3.8, 2.6]], t - T.huff);
 function huffAt(C, beta, x, y) {
   let S = 0, best = 0, bi = 0; const P = [];
   for (let j = 0; j < 5; j++) { const v = Math.max(C[j][3], .02) * Math.pow(Math.hypot(x - C[j][0], y - C[j][1]) + .05, -beta); P.push(v); S += v; if (v > best) { best = v; bi = j; } }
@@ -1236,18 +1248,24 @@ function uploadA() { gl.bindTexture(gl.TEXTURE_2D, aTex); gl.texSubImage2D(gl.TE
 
 /* change classes (δ = 0.1) and residual-style Moran's I on Δu, computed from two snapshots */
 let U0 = null, CL = null;
-function classify() {
-  const U1 = readU(), K = new Float32Array(UW * UH * 4);
-  let nd = 0, ns = 0, ng = 0;
-  const dlt = new Float32Array(UW * UH);
+/* the change classes for a threshold δ (0.1 in the manuscript; the explore slider can move it) */
+let CLSRC = null;
+function classesFor(delta) {
+  if (!CLSRC || !CL) return;
+  const { U1, dlt } = CLSRC, K = new Float32Array(UW * UH * 4); let nd = 0, ns = 0, ng = 0;
   for (let i = 0; i < UW * UH; i++) {
-    const d = U1[i] - U0[i]; dlt[i] = d;
-    const settled = U0[i] > .02 || U1[i] > .02;
-    const c = d < -.1 ? 0 : d > .1 ? 1 : .5;
+    const d = dlt[i], settled = U0[i] > .02 || U1[i] > .02, c = d < -delta ? 0 : d > delta ? 1 : .5;
     K[i * 4] = c; K[i * 4 + 1] = settled ? 1 : 0; K[i * 4 + 2] = d; K[i * 4 + 3] = U1[i];
     if (settled) { if (c === 0) nd++; else if (c === 1) ng++; else ns++; }
   }
   gl.bindTexture(gl.TEXTURE_2D, kTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, UW, UH, gl.RGBA, gl.FLOAT, K);
+  const tot = nd + ns + ng || 1; Object.assign(CL, { d: nd / tot, s: ns / tot, g: ng / tot, n: tot, delta });
+}
+function classify() {
+  const U1 = readU();
+  const dlt = new Float32Array(UW * UH);
+  for (let i = 0; i < UW * UH; i++) dlt[i] = U1[i] - U0[i];
+  CLSRC = { U1, dlt };
   /* Moran's I with rook contiguity on a 2× decimated grid */
   const w = UW >> 1, h = UH >> 1, x = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) x[j * w + i] = dlt[(j * 2) * UW + i * 2];
@@ -1257,8 +1275,8 @@ function classify() {
     const a = x[j * w + i] - mean; den += a * a;
     for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= w || jj >= h) continue; num += a * (x[jj * w + ii] - mean); S0++; }
   }
-  const tot = nd + ns + ng || 1;
-  CL = { I: n / S0 * num / (den || 1), d: nd / tot, s: ns / tot, g: ng / tot, n: tot };
+  CL = { I: n / S0 * num / (den || 1), d: 0, s: 0, g: 0, n: 0, delta: .1 };
+  classesFor(XP.delta ?? .1);
   LISA = lisaFrom(dlt, U0, U1);
 }
 /* local Moran on the tile grid: z of Δu over settled tiles, rook W row-standardised, 99 conditional permutations */
@@ -1747,7 +1765,7 @@ const PLATES = {
   lisa: { scatter: true, title: L3("Moran scatterplot: Wz against z", "Moran saçılım grafiği: Wz ve z", "Moran-Streudiagramm: Wz gegen z"), ax: ["z", "Wz"],
     read: () => LISA ? [`I = ${LISA.Ig.toFixed(3)} · HH ${LISA.cnts[1]} · LL ${LISA.cnts[3]} · HL ${LISA.cnts[4]} · LH ${LISA.cnts[2]}`, `n = ${LISA.n} · 99 ${L3("permutations", "permütasyon", "Permutationen")} · p ≤ 0.05`] : ["", ""] },
   cls: { bars: true, title: L3("classes of Δu · settled cells", "Δu sınıfları · yerleşik hücreler", "Klassen von Δu · besiedelte Zellen"),
-    read: () => CL ? [`Moran’s I = ${CL.I.toFixed(3)}`, `δ = 0.1 · ${L3("rook contiguity", "kenar komşuluğu", "Rook-Nachbarschaft")} · n = ${CL.n}`] : ["", ""] },
+    read: () => CL ? [`Moran’s I = ${CL.I.toFixed(3)}`, `δ = ${CL.delta.toFixed(2)} · ${L3("rook contiguity", "kenar komşuluğu", "Rook-Nachbarschaft")} · n = ${CL.n}`] : ["", ""] },
   fractal: { title: L3("settlement front r(t)", "yerleşim cephesi r(t)", "Siedlungsfront r(t)"), ax: ["t", "r"],
     f: t => { const k = span(t, WAVE.t0, WAVE.t1); return curve(x => x <= k ? meas(x) : meas(k)); },
     read: () => [`${SW}×${SH} · ${steps.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("steps", "adım", "Schritte")}`, "Gray–Scott · F 0.0545 → 0.0367 · k 0.0620 → 0.0649"] }
@@ -2231,7 +2249,7 @@ markSnd();
 
 /* ---------------- transport: auto play, scroll scrubbing, seeking ---------------- */
 const TEND = T.r1;                           /* the film can be scrubbed up to where the hand-off begins */
-let mode = "auto", paused = false, seekT = null;
+let mode = "auto", paused = false, seekT = null, fastSeek = false;
 const SNAP_KEYS = ["base", "drum", "chl", "minimal", "jac", "hes", "kde", "huff", "lap", "div", "lisa", "cls", "fractal"], SNAPS = {};
 const U_ZERO = new Float32Array(UW * UH * 4);
 function readUFull() { const d = new Float32Array(UW * UH * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, us[0].fb); gl.readPixels(0, 0, UW, UH, gl.RGBA, gl.FLOAT, d); return d; }
@@ -2278,7 +2296,7 @@ function scrub(dy) {
   if (nt >= TEND) { setMode("auto"); paused = false; markPlay(); seekT = TEND; return; }
   seekT = clamp(nt, 0, TEND);
 }
-dlg.addEventListener("wheel", e => { e.preventDefault(); scrub((e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? VH : 1) * e.deltaY); }, { passive: false });
+dlg.addEventListener("wheel", e => { if (e.target.closest && e.target.closest(".gx-menu, .gx-help")) return; e.preventDefault(); scrub((e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? VH : 1) * e.deltaY); }, { passive: false });
 let touchY = null;
 dlg.addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
 dlg.addEventListener("touchmove", e => { if (touchY === null) return; const y = e.touches[0].clientY; scrub((touchY - y) * 1.6); touchY = y; }, { passive: true });
@@ -2294,6 +2312,76 @@ dlg.addEventListener("keydown", e => {
 $(".gx-play").addEventListener("click", e => { e.stopPropagation(); togglePlay(); });
 $(".gx-mode").addEventListener("click", e => { e.stopPropagation(); setMode(mode === "scroll" ? "auto" : "scroll"); if (mode === "auto") paused = false; markPlay(); });
 dlg.querySelectorAll(".gx-seg").forEach((sg, k) => { sg.setAttribute("title", NAMES[k]); sg.addEventListener("click", e => { e.stopPropagation(); seekTo(SCENE_T()[k] + .02); }); });
+
+/* ---------------- chapters, explore sliders, shortcuts, hidden tab ---------------- */
+const menu = $(".gx-menu"), help = $(".gx-help"), chapBtn = $(".gx-chap"), exp = $(".gx-exp"), expIn = exp.querySelector("input");
+let overlayPaused = null;
+const sceneTitle = i => { const S = SCENES[i], m = S.eq ? META[S.eq] : null; return S.title || (m ? m.title[LANG] : NAMES[i]); };
+menu.querySelector("ol").innerHTML = ORDER.map((id, i) => { const d = (i + 1 < ORDER.length ? T[ORDER[i + 1]] : T.flip0) - T[id];
+  return `<li><button type="button" data-i="${i}"><span class="n">${String(i + 1).padStart(2, "0")}</span><b>${NAMES[i]}</b><small>${sceneTitle(i)}</small><i style="--w:${Math.min(1, d / 6.4).toFixed(2)}"></i><em>${d.toFixed(1)} s</em></button></li>`; }).join("");
+function overlay(el, open) {
+  if (open === !el.hidden) return;
+  const any = () => !menu.hidden || !help.hidden;
+  const wasAny = any();
+  el.hidden = !open;
+  if (el === menu) { chapBtn.setAttribute("aria-expanded", String(open)); chapBtn.classList.toggle("cur", open); }
+  if (open && !wasAny) { overlayPaused = mode === "auto" && !paused; if (overlayPaused) { paused = true; markPlay(); } }
+  if (!any() && overlayPaused) { paused = false; overlayPaused = null; markPlay(); }
+  if (open) { if (el === menu) { const i = sceneAt(seekT ?? t); menu.querySelectorAll("[data-i]").forEach(b => b.classList.toggle("cur", +b.dataset.i === i)); (menu.querySelector(`[data-i="${i}"]`) || menu.querySelector("button")).focus(); } else help.querySelector(".gx-help-in").focus(); }
+  else dlg.focus();
+}
+const closeOverlays = () => { if (menu.hidden && help.hidden) return false; overlay(menu, false); overlay(help, false); return true; };
+chapBtn.addEventListener("click", e => { e.stopPropagation(); overlay(help, false); overlay(menu, menu.hidden); });
+menu.querySelector(".gx-x").addEventListener("click", e => { e.stopPropagation(); overlay(menu, false); });
+menu.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("[data-i]"); if (b) { seekTo(T[ORDER[+b.dataset.i]] + .02); overlay(menu, false); } else if (e.target === menu) overlay(menu, false); });
+menu.querySelector(".gx-copy").addEventListener("click", async e => {
+  e.stopPropagation(); const b = e.currentTarget, u = new URL(location.href); u.search = ""; u.hash = "genesis=" + ORDER[sceneAt(seekT ?? t)];
+  try { await navigator.clipboard.writeText(u.href); b.textContent = L3("Copied", "Kopyalandı", "Kopiert"); } catch (err) { b.textContent = u.href; }
+  setTimeout(() => { b.textContent = L3("Copy link to this scene", "Bu sahnenin bağlantısını kopyala", "Link zu dieser Szene kopieren"); }, 1800);
+});
+help.querySelector(".gx-help-in").tabIndex = -1;
+help.querySelector("dl").innerHTML = [["space", L3("pause / play", "duraklat / oynat", "Pause / Wiedergabe")], ["← →", L3("previous / next scene", "önceki / sonraki sahne", "vorige / nächste Szene")], ["c", L3("chapters", "bölümler", "Kapitel")],
+  ["t", L3("theme: light · dark · Doomsday", "tema: açık · koyu · Doomsday", "Farbschema: hell · dunkel · Doomsday")], ["m", L3("sound", "ses", "Ton")], ["?", L3("this list", "bu liste", "diese Liste")], ["esc", L3("close a panel, or skip the film", "paneli kapat ya da filmi geç", "Panel schließen oder Film überspringen")]]
+  .map(([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join("");
+help.addEventListener("click", e => { e.stopPropagation(); if (e.target === help) overlay(help, false); });
+dlg.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  /* Esc on a panel closes the panel here, so the dialog's cancel (which ends the film) never fires for it */
+  if (e.key === "Escape" && closeOverlays()) { e.preventDefault(); e.stopPropagation(); }
+  else if (e.key === "?") { e.preventDefault(); e.stopPropagation(); overlay(menu, false); overlay(help, help.hidden); }
+  else if (e.key === "c" || e.key === "C") { e.preventDefault(); e.stopPropagation(); overlay(help, false); overlay(menu, menu.hidden); }
+}, true);
+/* explore: one parameter per scene, the plate and the tiles follow it; touching it pauses the film */
+const EXPL = {
+  kde: { name: L3("bandwidth h", "bant genişliği h", "Bandbreite h"), key: "h", lo: .02, hi: .4, log: true, fmt: v => v.toFixed(3) + (RC ? ` · ${Math.round(kmOf(v) * 1000)} m` : ""), hint: L3("narrow: needles · wide: the centres vanish", "dar: iğneler · geniş: merkezler kaybolur", "schmal: Nadeln · breit: die Zentren verschwinden"), cur: t => kdeH(t) },
+  huff: { name: L3("distance decay β", "uzaklık sönümü β", "Distanzabfall β"), key: "beta", lo: .5, hi: 4, fmt: v => v.toFixed(2), hint: L3("low: shared catchments · high: hard terraces", "düşük: paylaşılan alanlar · yüksek: keskin teraslar", "niedrig: geteilte Gebiete · hoch: harte Terrassen"), cur: t => huffB(t) },
+  cls: { name: L3("change threshold δ", "değişim eşiği δ", "Änderungsschwelle δ"), key: "delta", lo: .02, hi: .3, fmt: v => v.toFixed(2), hint: L3("|Δu| ≤ δ counts as stable", "|Δu| ≤ δ durağan sayılır", "|Δu| ≤ δ gilt als stabil"), cur: () => CL ? CL.delta : .1 }
+};
+let expId = null;
+const toS = (E, v) => E.log ? Math.log(v / E.lo) / Math.log(E.hi / E.lo) : (v - E.lo) / (E.hi - E.lo), fromS = (E, q) => E.log ? E.lo * Math.pow(E.hi / E.lo, q) : E.lo + q * (E.hi - E.lo);
+function expFrame(t) {
+  const id = ORDER[sceneAt(t)], E = EXPL[id], on = !!E && !exiting && t < T.fly && (id !== "cls" || !!CL);
+  if (id !== expId) { XP.h = XP.beta = null; if (expId === "cls" && XP.delta !== null) { XP.delta = null; classesFor(.1); } XP.delta = null; expId = id; if (E) { exp.querySelector(".gx-exp-n").textContent = E.name; exp.querySelector(".gx-exp-h").textContent = E.hint; } }
+  exp.hidden = !on; if (!on) return;
+  const v = E.cur(t); exp.querySelector(".gx-exp-v").textContent = E.fmt(v);
+  if (document.activeElement !== expIn) expIn.value = String(Math.round(clamp(toS(E, v)) * 1000));
+}
+expIn.addEventListener("input", () => {
+  const E = EXPL[expId]; if (!E) return; const v = fromS(E, +expIn.value / 1000);
+  XP[E.key] = v; if (E.key === "delta") classesFor(v);
+  if (mode === "auto" && !paused) { paused = true; markPlay(); }
+  if (mode === "scroll") setMode("auto"), paused = true, markPlay();
+});
+["pointerdown", "wheel", "keydown", "click"].forEach(k => exp.addEventListener(k, e => e.stopPropagation(), { passive: true }));
+/* a hidden tab pauses the film (and the sound); it resumes when the tab comes back */
+let hidPaused = false;
+document.addEventListener("visibilitychange", () => {
+  if (closed) return;
+  if (document.hidden) { if (mode === "auto" && !paused && !exiting) { paused = true; hidPaused = true; markPlay(); } if (AUD.ctx && AUD.on) AUD.ctx.suspend(); }
+  else { if (hidPaused) { paused = false; hidPaused = false; markPlay(); } last = performance.now(); if (AUD.ctx && AUD.on) AUD.ctx.resume(); }
+});
+/* deep links: #genesis=<scene> */
+onDeep = id => { if (id && ORDER.includes(id)) { fastSeek = true; seekTo(T[id] + .02); } };
 
 /* ---------------- interaction: drag to turn the camera, hover to move the probe ---------------- */
 let drag = null, dragRel = -1e9, UP = null;
@@ -2319,7 +2407,7 @@ function groundAt(sx, sy) {
   return Math.abs(px) < 1.7 && Math.abs(pz) < 1.05 ? [px, pz] : null;
 }
 const probeOn = () => UP && UP.w && performance.now() - UP.at < 2600;
-const onCtl = e => e.target && e.target.closest && e.target.closest(".gx-ctl, .gx-bl");
+const onCtl = e => e.target && e.target.closest && e.target.closest(".gx-ctl, .gx-bl, .gx-exp, .gx-menu, .gx-help, .gx-end");
 dlg.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button || onCtl(e)) return; drag = { x: e.clientX, y: e.clientY, az: camAz, el: camEl }; dlg.classList.add("gx-grab"); });
 dlg.addEventListener("pointermove", e => {
   if (drag) { camAz = drag.az - (e.clientX - drag.x) * .006; camEl = clamp(drag.el + (e.clientY - drag.y) * .12, -28, 28); dragRel = performance.now(); return; }
@@ -2345,8 +2433,8 @@ function frame(now) {
   if (exiting) adv = real;
   else if (seekT !== null) {
     if (seekT < t - 1e-3) rewind(seekT);
-    adv = Math.min(seekT - t, Math.max(real, 1 / 60) * 9);
-    if (seekT - t - adv < 1e-3) { adv = Math.max(0, seekT - t); seekT = null; }
+    adv = Math.min(seekT - t, Math.max(real, 1 / 60) * (fastSeek ? 30 : 9));
+    if (seekT - t - adv < 1e-3) { adv = Math.max(0, seekT - t); seekT = null; fastSeek = false; }
   } else if (mode === "auto" && !paused) adv = real;
   const n = Math.max(1, Math.ceil(adv / (1 / 50)));
   for (let i = 0; i < n; i++) advance(adv / n);
@@ -2360,12 +2448,12 @@ function frame(now) {
     drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.zipf, .5), up(t, T.div, .6) * down(t, T.lisa, .6))); drawHuff(t); drawProbe(t); drawMeasure(t); drawPlate(t);
     if (t >= T.c0) { once("parts", buildParticles); drawParticles(t); }
     if (t >= T.fly) once("fly", flyEquation);
-    hudFrame(t); sparkFrame(t); audFrame(t, real);
+    hudFrame(t); expFrame(t); sparkFrame(t); audFrame(t, real);
     if (t >= T.flip0) startFlip(t, 1);
     if (flipFrame(t) >= 1 && t >= T.end) return finish();
   } else {
     startFlip(t, 1.9); audFrame(t, real);
-    spark.style.opacity = "0"; hud.classList.add("gx-off"); $(".gx-ctl").classList.add("gx-off");
+    spark.style.opacity = "0"; hud.classList.add("gx-off"); $(".gx-ctl").classList.add("gx-off"); exp.hidden = true; menu.hidden = true; help.hidden = true;
     if (flipFrame(t) >= 1) return finish();
   }
   raf = requestAnimationFrame(frame);
@@ -2389,10 +2477,13 @@ const start = () => {
   if (!isNaN(AT)) {
     dlg.classList.add("gx-still");   /* review mode: no CSS fades, the frozen frame shows the final state */
     const dt = 1 / 60;
-    const run = () => { if (t < AT && !closed) { frame(last + dt * 1000); cancelAnimationFrame(raf); last += dt * 1000; setTimeout(run, 0); } else { window.__gxReady = true; } };
+    /* once there, the film stays live but paused at that second: panels, sliders and the camera can be inspected */
+    const run = () => { if (t < AT && !closed) { frame(last + dt * 1000); cancelAnimationFrame(raf); last += dt * 1000; setTimeout(run, 0); }
+      else { paused = true; markPlay(); last = performance.now(); raf = requestAnimationFrame(frame); window.__gxReady = true; } };
     last = performance.now(); run(); return;
   }
   last = performance.now(); raf = requestAnimationFrame(frame);
+  if (DEEP) onDeep(DEEP);
 };
 (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
 })();
