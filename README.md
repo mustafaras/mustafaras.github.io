@@ -550,11 +550,34 @@ the reader asked for it (`html.genesis-force`). The `?genesis` is removed from t
 film has started. `#genesis` typed into the address bar does the same. The two `<link>`/`<script>`
 lines carry a `?v=` version so a stale cached copy cannot hide the button. While it plays, a Light · Dark · Doomsday group
 next to *Skip* (and the `t` key) switches the theme through the site's own `.theme-toggle`, so the
-stored choice, `theme-color` and the toggle's label stay in step; the film re-reads its palette live. `Esc`, the *Skip*
-button, a wheel or a touch-move ends it with a fast version of the hand-off. A resize of more than
-40 px also ends it.
+stored choice, `theme-color` and the toggle's label stay in step; the film re-reads its palette live. `Esc` or the *Skip*
+button ends it with a fast version of the hand-off. A resize of more than 40 px also ends it.
 
-**The twenty scenes (≈ 69 s).** Every equation is prerendered at build time with the same KaTeX
+**Moving through it.** The film plays by itself, or the reader drives it:
+
+- **Scroll** (wheel, trackpad, touch) scrubs the film: about one second per 360 px. The first scroll switches to
+  *Scroll* mode (the pressed *Scroll* button); scrolling past the last scene plays the hand-off into the page.
+  Going back restores the models from the state saved at the start of each scene (governing form, the Laplacian
+  grid; the street fabric restarts at the fractal scene) and plays forward to the target, so every scene is the
+  same simulation whichever way it is reached.
+- **Keys**: `←` `→` (and `↑` `↓`, Page Up/Down) jump between scenes, space pauses and plays, `t` cycles the
+  theme, `m` turns the sound on or off, `Esc` skips.
+- **Timeline**: each segment at the bottom jumps to its scene.
+- **Mouse**: dragging turns the camera, which drifts back to the choreography when let go; hovering over the
+  Hessian and commuting scenes moves their probe, and the plate reads the values under the pointer.
+
+**Sound.** Off until the reader presses the speaker (remembered in `localStorage["genesis-sound"]`). Everything
+is synthesised with Web Audio, no file is loaded: a low pad whose chord follows the scene and whose filter
+follows the activity, the membrane's Bessel partials, the two Chladni modes, a click per KDE point landing,
+a noise sweep at each tile morph and a bell at each scene change.
+
+**Light.** Tilt-shift depth of field around the camera's focus, ambient occlusion on the tiles of scenes
+13–18 (a tile beside taller ones sits in their shade), a low sun walking round the city in scene 19 with
+shadows marched over the tower heights, and a paper fibre on the light theme. The quality steps down by itself
+when frames run long (first depth of field and shadows, then bloom); `?gxq=0|1|2` forces a level and
+`?gxdebug` shows a frame meter.
+
+**The twenty-one scenes (≈ 74 s).** Every equation is prerendered at build time with the same KaTeX
 0.16.9 the formula sheet uses, from `tools/formulas.js` (`LUP-D-26-02193`, horizon atlas) and the
 homepage chapters in `tools/build_hero.js`; the Jacobian, Hessian, phase portrait, Taylor, descent,
 Laplacian, divergence/curl and Chladni equations are standard definitions written in
@@ -578,16 +601,17 @@ Laplacian, divergence/curl and Chladni equations are standard definitions writte
 | 15 | Huff catchments: P_ij = S_jᵅ d_ij^−β / Σ, β sweeps 1.1 → 3.2 → 2.6 | Huff (1963) | terraces coloured by the winning centre, demand shares E_j, shoppers flowing to centres |
 | 16 | Laplacian: a blocky city diffusing, then new blocks land | `D∇²u` of the manuscript | explicit Euler (D Δt/Δx² = 0.2, Neumann), ∇²u sign as colour, ∫u dA kept |
 | 17 | commuting flows: v = k(t)∇φ + rot ψ, homes ↔ jobs, k: +1 morning → −1 evening | standard definition | ∇·v as height (towers invert), sources/sinks/curl as colour, streaks, values at a probe |
-| 18 | change classes raised as a city | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
-| 19 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
-| 20 | Form B over the relief, then hand-off | `eq-form-b` | — |
+| 18 | local Moran (LISA) on Δu of this run: z as tiles, the tiles shuffle through the permutation null, then only significant HH / LL / HL / LH clusters stand | Anselin (1995) | rook W row-standardised, 99 conditional permutations, p ≤ 0.05, Moran scatterplot with the global I as its slope |
+| 19 | change classes raised as a city, a low sun casting moving shadows | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
+| 20 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
+| 21 | Form B over the relief; the particles write the brand mark *m.*, then hand-off | `eq-form-b` | — |
 
 Under scenes 06–17 the governing form keeps running with a synthetic potential A (recovered by the
 manuscript's Jacobi sweep, 48 sweeps, α = 12) and a synthetic barrier B, so that scene 10 has
 growth, stability and decline to classify. Synthetic inputs are labelled on screen as synthetic;
-tower heights in scene 18 are u(t₁) with a seeded variation and are labelled *schematic*.
+tower heights in scene 19 are u(t₁) with a seeded variation and are labelled *schematic*.
 
-**The hand-off.** The fabric's points condense onto the real `h1`, glyph by glyph at the browser's
+**The hand-off.** The fabric's points first rise from the towers and write the brand mark *m.* in the middle of the frame, then condense onto the real `h1`, glyph by glyph at the browser's
 own positions; Form B flies onto the hero's own Form B and leaves exactly when the tile above it
 turns; the frame breaks into ~600 tiles that turn over in a wave from the city's centre (instanced
 WebGL2 quads sampling the last composited frame), revealing the untouched page; the spark lands on

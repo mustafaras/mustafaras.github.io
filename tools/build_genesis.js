@@ -39,6 +39,8 @@ Object.assign(TEX, {
   kdB: String.raw`K(z)=\tfrac{1}{2\pi}\,e^{-|z|^{2}/2},\qquad h^{*}=\bar\sigma\,n^{-1/6}`,
   hfA: String.raw`P_{ij}=\frac{S_j^{\alpha}\,d_{ij}^{-\beta}}{\sum_{k}S_k^{\alpha}\,d_{ik}^{-\beta}}`,
   hfB: String.raw`E_j=\sum_i P_{ij}\,D_i`,
+  lsA: String.raw`I_i=z_i\sum_{j}w_{ij}\,z_j`,
+  lsB: String.raw`p_i=\frac{1+\#\{\,|I_i^{*}|\ge|I_i|\,\}}{1+99}`,
   lpA: String.raw`\nabla^2 f=\operatorname{tr}H_f=\lambda_1+\lambda_2`,
   lpB: String.raw`\frac{\partial u}{\partial t}=D\,\nabla^2 u`,
   dvA: String.raw`\nabla\cdot v=\frac{\partial v_x}{\partial x}+\frac{\partial v_y}{\partial y}`,
