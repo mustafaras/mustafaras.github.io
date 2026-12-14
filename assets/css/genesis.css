@@ -90,6 +90,7 @@ html.genesis-on { overflow: hidden; }
 #genesis .gx-params { position: absolute; bottom: 52px; left: 40px; text-transform: none; letter-spacing: .03em; }
 #genesis .gx-coord { position: absolute; left: 50%; top: 50%; transform: translate(22px, 18px); white-space: nowrap; color: var(--ink-2); font-size: 12px; transition: opacity 600ms; }
 #genesis .gx-coord small { display: block; color: var(--ink-3); font-size: 10px; margin-top: 4px; }
+#genesis .gx-credit { color: var(--signal); opacity: .85; transition: opacity 600ms; }
 #genesis .gx-cross { position: absolute; background: var(--rule-strong); transition: opacity 700ms; }
 #genesis .gx-cross.x { left: 0; right: 0; top: 50%; height: 1px; transform: scaleX(0); animation: gx-dx 900ms var(--ease-sci, ease-out) 120ms forwards; }
 #genesis .gx-cross.y { top: 0; bottom: 0; left: 50%; width: 1px; transform: scaleY(0); animation: gx-dy 900ms var(--ease-sci, ease-out) 220ms forwards; }
@@ -203,3 +204,54 @@ html.genesis-on { overflow: hidden; }
   .genesis-warp { transition: none; } .genesis-burst { display: none; }
 }
 @media print { .genesis-magic { display: none; } }
+#genesis.gx-still, #genesis.gx-still * { transition: none !important; }
+
+/* title card and letterbox (film clock driven), end card with the sources */
+#genesis .gx-lb { position: absolute; left: 0; right: 0; height: 9vh; background: #000; transform: scaleY(0); pointer-events: none; z-index: 3; }
+#genesis .gx-lb.t { top: 0; transform-origin: top; }
+#genesis .gx-lb.b { bottom: 0; transform-origin: bottom; }
+#genesis .gx-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; opacity: 0; pointer-events: none; z-index: 4; white-space: nowrap; }
+#genesis .gx-card::before { content: ""; position: absolute; inset: -60px -140px; z-index: -1; background: radial-gradient(closest-side, color-mix(in oklab, var(--bg) 78%, transparent), transparent); }
+#genesis .gx-card .gx-k { font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--signal); margin: 0 0 18px; }
+#genesis .gx-card h2 { font-family: var(--font-display, Georgia, serif); font-weight: 400; font-size: clamp(3rem, 7vw, 6.4rem); line-height: 1; margin: 0; color: var(--ink); text-transform: uppercase; letter-spacing: .18em; padding-left: .18em; }
+#genesis .gx-card .gx-s { font: 400 13px/1.5 var(--font-mono, ui-monospace, monospace); letter-spacing: .04em; color: var(--ink-2); margin: 20px 0 6px; }
+#genesis .gx-card .gx-by { font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
+#genesis .gx-end { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); display: flex; gap: 10px; align-items: stretch; opacity: 0; pointer-events: none; z-index: 4; font: 500 11px/1.3 var(--font-mono, ui-monospace, monospace); }
+#genesis .gx-end.gx-live { pointer-events: auto; }
+#genesis .gx-end p { margin: 0; align-self: center; color: var(--ink-3); letter-spacing: .12em; text-transform: uppercase; padding-right: 6px; }
+#genesis .gx-end a { display: grid; gap: 3px; padding: 9px 13px; border: 1px solid var(--rule-strong); border-radius: 8px; color: var(--ink); text-decoration: none; background: color-mix(in oklab, var(--bg) 82%, transparent); backdrop-filter: blur(8px); transition: border-color 200ms, transform 200ms; }
+#genesis .gx-end a small { color: var(--ink-3); font-size: 10px; }
+#genesis .gx-end a:hover, #genesis .gx-end a:focus-visible { border-color: var(--signal); transform: translateY(-2px); outline: none; }
+@media (max-width: 900px) { #genesis .gx-end { flex-wrap: wrap; justify-content: center; width: calc(100% - 32px); bottom: 150px; } #genesis .gx-end p { width: 100%; text-align: center; } }
+
+/* chapters button, explore slider, chapter menu, shortcuts */
+#genesis .gx-chap svg { width: 11px; height: 11px; fill: currentColor; }
+#genesis .gx-exp { position: absolute; right: 40px; top: calc(50% + 134px); width: 276px; box-sizing: border-box; padding: 10px 12px 9px; border: 1px solid var(--rule-strong); background: color-mix(in oklab, var(--bg) 80%, transparent); font: 500 10px/1.3 var(--font-mono, ui-monospace, monospace); color: var(--ink-3); z-index: 5; }
+#genesis .gx-exp[hidden] { display: none; }
+#genesis .gx-exp label { display: flex; justify-content: space-between; letter-spacing: .06em; text-transform: uppercase; }
+#genesis .gx-exp output { color: var(--ink); text-transform: none; }
+#genesis .gx-exp input { width: 100%; margin: 8px 0 4px; accent-color: var(--signal); }
+#genesis .gx-exp p { margin: 0; }
+#genesis .gx-menu, #genesis .gx-help { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: color-mix(in oklab, var(--bg) 62%, transparent); backdrop-filter: blur(6px); }
+#genesis .gx-menu[hidden], #genesis .gx-help[hidden] { display: none; }
+#genesis .gx-menu-in { width: min(1080px, calc(100% - 48px)); max-height: calc(100% - 96px); overflow: auto; padding: 22px 24px 24px; border: 1px solid var(--rule-strong); border-radius: 12px; background: color-mix(in oklab, var(--bg) 92%, transparent); }
+#genesis .gx-menu header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+#genesis .gx-menu h2, #genesis .gx-help h2 { margin: 0 auto 0 0; font: 400 1.7rem/1 var(--font-display, Georgia, serif); color: var(--ink); }
+#genesis .gx-menu header button { font: 500 10px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); background: none; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+#genesis .gx-menu header .gx-x { font-size: 16px; padding: 4px 10px; }
+#genesis .gx-menu ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+#genesis .gx-menu ol button { position: relative; width: 100%; height: 100%; display: grid; gap: 4px; text-align: left; padding: 11px 12px 20px; border: 1px solid var(--rule-strong); border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; font: 500 11px/1.3 var(--font-mono, ui-monospace, monospace); transition: border-color 160ms, background 160ms; }
+#genesis .gx-menu ol button .n { color: var(--signal); }
+#genesis .gx-menu ol button b { font: 400 1.05rem/1.15 var(--font-display, Georgia, serif); }
+#genesis .gx-menu ol button small { color: var(--ink-3); font-size: 10px; }
+#genesis .gx-menu ol button i { position: absolute; left: 12px; bottom: 9px; height: 2px; width: calc((100% - 70px) * var(--w)); background: var(--rule-strong); }
+#genesis .gx-menu ol button em { position: absolute; right: 12px; bottom: 5px; font-style: normal; font-size: 9px; color: var(--ink-3); }
+#genesis .gx-menu ol button:hover, #genesis .gx-menu ol button:focus-visible { border-color: var(--signal); outline: none; }
+#genesis .gx-menu ol button.cur { border-color: var(--signal); background: color-mix(in oklab, var(--signal) 12%, transparent); }
+#genesis .gx-menu ol button.cur i { background: var(--signal); }
+#genesis .gx-help-in { min-width: min(420px, calc(100% - 48px)); padding: 24px 28px; border: 1px solid var(--rule-strong); border-radius: 12px; background: color-mix(in oklab, var(--bg) 92%, transparent); color: var(--ink-2); font: 500 12px/1.4 var(--font-mono, ui-monospace, monospace); outline: none; }
+#genesis .gx-help dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 18px 0; }
+#genesis .gx-help dt { text-align: right; } #genesis .gx-help dd { margin: 0; }
+#genesis .gx-help kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 3px 7px; border: 1px solid var(--rule-strong); border-radius: 5px; color: var(--ink); font: inherit; }
+#genesis .gx-help p { margin: 0; color: var(--ink-3); font-size: 11px; }
+@media (max-width: 1000px) { #genesis .gx-exp { top: auto; bottom: 120px; right: 16px; } }
