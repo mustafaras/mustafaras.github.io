@@ -670,12 +670,13 @@ manuscript's Jacobi sweep, 48 sweeps, α = 12) and a synthetic barrier B, so tha
 growth, stability and decline to classify. Synthetic inputs are labelled on screen as synthetic;
 tower heights in scene 22 are u(t₁) with a seeded variation and are labelled *schematic*.
 
-**The hand-off.** The fabric's points first rise from the towers and write the brand mark *m.* in the middle of the frame, then condense onto the real `h1`, glyph by glyph at the browser's
-own positions; Form B flies onto the hero's own Form B and leaves exactly when the tile above it
-turns; the frame breaks into ~600 tiles that turn over in a wave from the city's centre (instanced
-WebGL2 quads sampling the last composited frame), revealing the untouched page; the spark lands on
-`.brand-dot` with a comet trail and a ring; a band of light reads the name and hands it to the real
-heading. Then the dialog is closed, removed, and the WebGL context is released.
+**The hand-off.** Under a veil the brand mark *m.* is drawn at the centre as an outline, every contour at
+once, then filled in ink, and its dot is lit in the signal. The *m* then locks onto the header's own
+`.brand-mark` and the dot onto `.brand-dot`, and both hold there; the heading's words rise out of a blur at the
+browser's own glyph positions, in their own font and colour, and a band of light reads them once. Form B flies
+onto the hero's own Form B. Finally a soft iris opens from the relief's centre onto the untouched page while the
+last frame is pushed gently towards the viewer, with a faint signal rim on the opening's edge. Then the dialog
+is closed, removed, and the WebGL context is released.
 
 **Themes and languages.** The palette is read from the site's own tokens (`--bg`, `--ink`,
 `--ink-3`, `--signal`, `--cyan`, `--copper`, `--rule-strong`) and re-read whenever `data-theme`
