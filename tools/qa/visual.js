@@ -37,7 +37,8 @@ const B = dir("baseline"), C = update ? B : dir("current"), D = update ? null : 
     await p.goto(`${base}${page}?genesis&gxat=${j.at}&gxq=2&gxdpr=1`);
     try { await p.waitForFunction(() => window.__gxReady === true, null, { timeout: 300000, polling: 500 }); } catch (e) { errs.push("timeout"); }
     await p.waitForTimeout(700);
-    const buf = await p.screenshot(); fs.writeFileSync(path.join(C, name), buf);
+    await p.evaluate(() => { window.__gxFreeze = true; }); await p.waitForTimeout(300);
+    const buf = await p.screenshot({ timeout: 120000 }); fs.writeFileSync(path.join(C, name), buf);
     let pct = null;
     if (!update) {
       const bp = path.join(B, name);

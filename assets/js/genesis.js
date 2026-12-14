@@ -81,14 +81,13 @@ if (force) {
 
 const qs = new URLSearchParams(location.search);
 const AT = parseFloat(qs.get("gxat"));
-const MONO = 1.0;   /* seconds the particles spend drawing the monogram before they fly to the name */
 
 /* ---------------- timeline (s) ---------------- */
 const T = {
   planck: 0, horizon: 2.2, einstein: 5.4, rt: 8.8, base: 11.8, drum: 14.8, chl: 18.1, minimal: 24.5, mobius: 26.3, torus: 28.1,
   jac: 30.0, phase: 33.3, hes: 36.6, kde: 40.4, rip: 44.2, huff: 48.0, zipf: 51.8, cities: 55.6, lap: 59.4, div: 63.2, lisa: 67.0, cls: 70.8,
-  fractal: 75.4, m0: 77.6, m1: 78.6, formb: 79.1, r1: 80.5, c0: 80.8, fly: 82.1, flip0: 83.1, spk0: 83.45, spk1: 84.15,
-  sweep0: 84.35, sweep1: 85.15, end: 85.5
+  fractal: 75.4, m0: 77.6, m1: 78.6, formb: 79.1, r1: 80.5, c0: 80.8, fly: 82.2, flip0: 83.3, spk0: 82.3, spk1: 83.25,
+  sweep0: 84.3, sweep1: 85.1, end: 85.5
 };
 
 /* ---------------- easing & helpers ---------------- */
@@ -666,35 +665,21 @@ void main(){
   o = vec4(c, 1.);
 }`;
 /* the hand-off: the frame breaks into tiles that turn over in a wave from the city's centre */
-const TILE_VS = `#version 300 es
+/* the hand-off to the page: the last frame is pushed gently towards the viewer while a soft iris opens from the
+   centre of the relief onto the untouched page; a faint signal rim rides the opening's edge */
+const REVEAL_FS = `#version 300 es
 precision highp float;
-in vec2 p; uniform vec2 grid, view, origin; uniform float prog, dur, spread;
-out vec2 uv; out float face; out float glint; out float alpha;
+uniform sampler2D s; uniform vec2 org; uniform float k, asp, paper; uniform vec3 sig;
+in vec2 uv; out vec4 o;
 void main(){
-  int id = gl_InstanceID; float cx = float(id % int(grid.x)), cy = float(id / int(grid.x));
-  vec2 size = view/grid, c = (vec2(cx, cy) + .5)*size;
-  float d = length(c - origin)/length(view);
-  float k = clamp((prog - d*spread)/dur, 0., 1.), e = k*k*(3. - 2.*k);
-  float ang = e*3.14159265;
-  vec2 lp = (p*.5)*size*mix(1., .94, smoothstep(0., .15, e));
-  vec2 dir = normalize(c - origin + vec2(1e-3, 0.)), ax = vec2(-dir.y, dir.x);
-  float a = dot(lp, ax), b = dot(lp, dir);
-  vec3 q = vec3(ax*a + dir*b*cos(ang), b*sin(ang));
-  float sc = 1100./(1100. - q.z);
-  vec2 sp = c + q.xy*sc*(1. - .12*e);
-  uv = (c + p*.5*size)/view; uv.y = 1. - uv.y;
-  face = cos(ang); glint = pow(1. - abs(cos(ang)), 5.); alpha = 1. - smoothstep(.5, 1., e);
-  gl_Position = vec4(sp.x/view.x*2. - 1., 1. - sp.y/view.y*2., 0., 1.);
-}`;
-const TILE_FS = `#version 300 es
-precision highp float;
-uniform sampler2D s; uniform vec3 sig, bg;
-in vec2 uv; in float face; in float glint; in float alpha; out vec4 o;
-void main(){
-  vec3 c = face > 0. ? texture(s, uv).rgb : mix(bg, sig, .22);
-  c += sig*glint*1.1;
-  float a = alpha*(face > 0. ? 1. : .55);
-  o = vec4(c*a, a);
+  float e = k*k*(3. - 2.*k);
+  vec2 z = org + (uv - org)/(1. + .09*e);
+  float d = length((uv - org)*vec2(asp, 1.)), R = mix(-.1, 2.05, pow(k, 1.3)), f = .26;
+  float m = smoothstep(R - f, R, d);
+  vec3 c = texture(s, z).rgb;
+  float ring = exp(-pow((d - R + f*.3)/.03, 2.))*(1. - k)*mix(.5, .28, paper);
+  float a = m*(1. - smoothstep(.92, 1., k));
+  o = vec4((c*(1. - .15*e) + sig*ring)*a, a);
 }`;
 
 const DOWN_FS = `#version 300 es
@@ -746,7 +731,7 @@ void main(){
   o = vec4(c, 1.);
 }`;
 
-const PR = { form: prog(QUAD_VS, FORM_FS), gs: prog(QUAD_VS, GS_FS), mesh: prog(MESH_VS, MESH_FS), surf: prog(SURF_VS, SURF_FS), tile: prog(TILE_VS, TILE_FS), down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
+const PR = { form: prog(QUAD_VS, FORM_FS), gs: prog(QUAD_VS, GS_FS), mesh: prog(MESH_VS, MESH_FS), surf: prog(SURF_VS, SURF_FS), reveal: prog(QUAD_VS, REVEAL_FS), down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
 
 const quad = gl.createVertexArray(); gl.bindVertexArray(quad);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -1280,10 +1265,9 @@ function svd2([a, b, c, d]) {
   return { s1, s2, u1: [Math.cos(ph), Math.sin(ph)], u2: [-Math.sin(ph), Math.cos(ph)], th };
 }
 const DXN = 92, DYN = Math.round(92 / SA);
-const TGX = Math.ceil(VW / 46), TGY = Math.ceil(VH / 46);
 let flipAt = null, flipOrigin = [VW / 2, VH / 2], flipRate = 1;
 const flipProg = t => flipAt === null ? 0 : (t - flipAt) * flipRate;
-const FLIP_TOTAL = .85 + 1.15 * 1.02;
+const FLIP_TOTAL = 2.05;   /* seconds of the iris at rate 1 */
 const surfAlpha = t => Math.PI / 2 * (1 - inout(span(t, T.minimal + .4, T.mobius - .3)));
 /* the screen-sized targets; rebuilt when the resolution steps (dynamic DPR, see perfFrame) */
 let scene, finalT, depthRB, bw, bh, cw, ch, bA, bB, cA, cB, curDPR = 0;
@@ -1610,12 +1594,11 @@ function render(t) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const tu = PR.tile.u; gl.useProgram(PR.tile.p);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, finalT.tex); gl.uniform1i(tu.s, 0);
-    gl.uniform2f(tu.grid, TGX, TGY); gl.uniform2f(tu.view, VW, VH); gl.uniform2f(tu.origin, flipOrigin[0], flipOrigin[1]);
-    gl.uniform1f(tu.prog, flipProg(t)); gl.uniform1f(tu.dur, .85); gl.uniform1f(tu.spread, 1.15);
-    gl.uniform3fv(tu.sig, Cc.a); gl.uniform3fv(tu.bg, Cc.bg);
-    gl.bindVertexArray(quad); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, TGX * TGY);
+    const ru = PR.reveal.u; gl.useProgram(PR.reveal.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, finalT.tex); gl.uniform1i(ru.s, 0);
+    gl.uniform2f(ru.org, flipOrigin[0] / VW, 1 - flipOrigin[1] / VH); gl.uniform1f(ru.k, clamp(flipProg(t) / FLIP_TOTAL));
+    gl.uniform1f(ru.asp, ASPECT); gl.uniform1f(ru.paper, PAL.paper); gl.uniform3fv(ru.sig, Cc.a);
+    gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disable(gl.BLEND);
   }
 }
@@ -2093,81 +2076,84 @@ function textTargets() {
   for (let y = 0; y < VH; y += 2) for (let X = 0; X < VW; X += 2) if (d[(y * VW + X) * 4 + 3] > 150) pts.push(X + rand() * 1.4, y + rand() * 1.4);
   return pts;
 }
-let parts = null;
-function buildParticles() {
-  const tg = textTargets(), nT = tg.length / 2, N = Math.min(7000, nT);
-  if (!N || !M || !M.cells.length) return;
-  const pick = []; for (let k = 0; k < N; k++) { const i = Math.floor(k * nT / N); pick.push(tg[i * 2], tg[i * 2 + 1]); }
-  let minX = Infinity, maxX = -Infinity; for (let k = 0; k < N; k++) { minX = Math.min(minX, pick[k * 2]); maxX = Math.max(maxX, pick[k * 2]); }
-  const cells = M.cells, nc = cells.length / 3, src = [];
-  for (let k = 0; k < N; k++) { const ci = Math.floor(rand() * nc) * 3, w = cellWorld(cells[ci], cells[ci + 1]), h = clamp((cells[ci + 2] - .08) / .3), hs = h * h * (3 - 2 * h); src.push(project(MVP, w[0], hs * HGT, w[1])); }
-  src.sort((a, b) => a[0] - b[0]);
-  const mono = monoTargets(N); mono.sort((a, b) => a[0] - b[0]);
-  const tord = Array.from({ length: N }, (_, k) => k).sort((a, b) => pick[a * 2] - pick[b * 2]);
-  const P = new Float32Array(N * 10);
-  for (let k = 0; k < N; k++) {
-    const s = mono[k], ti = tord[k], tx = pick[ti * 2], ty = pick[ti * 2 + 1], dx = tx - s[0], dy = ty - s[1], len = Math.hypot(dx, dy) || 1, bend = (.16 + rand() * .1) * len, o = k * 10;
-    P[o] = s[0]; P[o+1] = s[1]; P[o+2] = tx; P[o+3] = ty; P[o+4] = (s[0] + tx) / 2 + dy / len * bend; P[o+5] = (s[1] + ty) / 2 - Math.abs(dx / len) * bend - len * .12;
-    P[o+6] = .2 + (tx - minX) / Math.max(1, maxX - minX) * .5 + rand() * .18; P[o+7] = .75 + rand() * .25; P[o+8] = src[k][0]; P[o+9] = src[k][1];
-  }
-  parts = { P, N };
-}
-/* the brand mark, large and centred: an m and its dot, sampled as points */
-function monoTargets(N) {
-  const c = document.createElement("canvas"); c.width = VW; c.height = VH; const x = c.getContext("2d");
-  const fs = Math.round(Math.min(VH * .52, VW * .34)), fam = getComputedStyle(html).getPropertyValue("--font-display") || "serif";
-  x.font = `400 ${fs}px ${fam}`; x.textBaseline = "alphabetic"; x.fillStyle = "#fff";
-  const w = x.measureText("m").width, r = fs * .07, cx = VW / 2 - (w + r * 3) / 2, by = VH / 2 + fs * .22;
-  x.fillText("m", cx, by); x.beginPath(); x.arc(cx + w + r * 1.6, by - r, r, 0, 6.283); x.fill();
-  const d = x.getImageData(0, 0, VW, VH).data, px = [];
-  for (let y = 0; y < VH; y += 2) for (let X = 0; X < VW; X += 2) if (d[(y * VW + X) * 4 + 3] > 140) px.push([X, y]);
-  if (!px.length) px.push([VW / 2, VH / 2]);
-  const out = []; for (let k = 0; k < N; k++) { const q = px[Math.floor(rand() * px.length)]; out.push([q[0] + rand() * 1.6, q[1] + rand() * 1.6]); }
-  return out;
-}
-function drawParticles(t) {
-  if (!parts) return;
-  const tc0 = t - T.c0, tc = tc0 - MONO;
-  if (t > T.sweep1 + .2) return;
-  const { P, N } = parts, B = 6, paths = Array.from({ length: B }, () => new Path2D());
-  if (tc < 0) {
-    /* first the city writes the mark: each particle rises from its tower to a point of the m */
-    const mp = new Path2D();
-    for (let k = 0; k < N; k++) {
-      const o = k * 10, d0 = P[o+6] * .3, q = clamp((tc0 - d0) / .58), e = flight(q), q2 = clamp(q - .06), e2 = flight(q2);
-      const br = Math.sin(t * 3.1 + k) * .5 * span(tc0, .7, .9);
-      const x = lerp(P[o+8], P[o], e) + br, y = lerp(P[o+9], P[o+1], e) - Math.sin(Math.PI * q) * 36;
-      const xp = lerp(P[o+8], P[o], e2) + br, yp = lerp(P[o+9], P[o+1], e2) - Math.sin(Math.PI * q2) * 36;
-      mp.moveTo(xp, yp); mp.lineTo(x + .01, y + .01);
+/* ---------------- the signature: the mark is drawn, locks onto the page's own logo, the name appears ----------------
+   Everything is laid on the top canvas at the browser's own positions: the "m" lands on .brand-mark, its dot on
+   .brand-dot, and every word of the heading is drawn where the page will show it, in its own font and colour. */
+let SIG = null;
+function sigInit() {
+  const fam = getComputedStyle(html).getPropertyValue("--font-display") || "serif", fs = Math.round(Math.min(VH * .46, VW * .3));
+  gt.save(); gt.font = `400 ${fs}px ${fam}`; const w = gt.measureText("m").width; gt.restore();
+  const r = fs * .07, x0 = VW / 2 - (w + r * 3.2) / 2, base = VH / 2 + fs * .2;
+  const bm = document.querySelector(".brand-mark"), bmr = bm && bm.getBoundingClientRect(), dr = pageDot && pageDot.getBoundingClientRect();
+  const words = [];
+  if (pageH1) {
+    const walker = document.createTreeWalker(pageH1, NodeFilter.SHOW_TEXT), rg = document.createRange();
+    for (let n; (n = walker.nextNode());) {
+      const txt = n.textContent; if (!txt.trim()) continue;
+      const cs = getComputedStyle(n.parentElement), font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, re = /\S+/g; let mm;
+      gt.save(); gt.font = font; if ("letterSpacing" in gt) gt.letterSpacing = cs.letterSpacing;
+      while ((mm = re.exec(txt))) { rg.setStart(n, mm.index); rg.setEnd(n, mm.index + mm[0].length); const b = rg.getBoundingClientRect(), me = gt.measureText(mm[0]);
+        words.push({ txt: mm[0], x: b.left, y: b.top + me.fontBoundingBoxAscent + (b.height - me.fontBoundingBoxAscent - me.fontBoundingBoxDescent) / 2, font, ls: cs.letterSpacing, col: cs.color, w: b.width }); }
+      gt.restore();
     }
-    gt.save(); gt.globalCompositeOperation = ADD(); gt.lineCap = "round"; gt.lineWidth = 1.7;
-    gt.strokeStyle = rgba(PAL.a, PAL.paper ? .9 : .78); gt.stroke(mp);
-    gt.lineWidth = .9; gt.strokeStyle = rgba(hot(), PAL.paper ? .5 : .55 * span(tc0, .5, .9)); gt.stroke(mp); gt.restore();
-    return;
   }
-  for (let k = 0; k < N; k++) {
-    const o = k * 10, q = clamp((tc - P[o+6]) / P[o+7]), e = flight(q), ie = 1 - e, lift = -10 * sci(clamp(tc / .5)) * (1 - e);
-    const x = ie*ie*P[o] + 2*ie*e*P[o+4] + e*e*P[o+2], y = ie*ie*P[o+1] + 2*ie*e*P[o+5] + e*e*P[o+3] + lift;
-    const e2 = flight(clamp(q - .03)), ie2 = 1 - e2;
-    let tx = x - (ie2*ie2*P[o] + 2*ie2*e2*P[o+4] + e2*e2*P[o+2]), ty = y - (ie2*ie2*P[o+1] + 2*ie2*e2*P[o+5] + e2*e2*P[o+3] + lift);
-    const tl = Math.hypot(tx, ty); if (tl > 16) { tx *= 16 / tl; ty *= 16 / tl; }
-    const b = Math.min(B - 1, Math.floor(e * B)); paths[b].moveTo(x - tx, y - ty); paths[b].lineTo(x + .01, y + .01);
-  }
-  gt.save(); gt.globalCompositeOperation = ADD(); gt.lineCap = "round"; gt.lineWidth = 1.25;
-  const c0 = hot(), c1 = PAL.ink;
-  for (let b = 0; b < B; b++) { const kk = b / (B - 1), c = [0, 1, 2].map(i => lerp(c0[i], c1[i], kk)); gt.strokeStyle = rgba(c, PAL.paper ? .8 : .45 + .4 * kk); gt.stroke(paths[b]); }
-  gt.restore();
-  /* a band of light reads the name left to right; behind it the particles give way to the real heading */
-  if (t > T.sweep0 && pageH1) {
-    const r = pageH1.getBoundingClientRect(), k = inout(span(t, T.sweep0, T.sweep1)), X = lerp(r.left - 140, r.right + 140, k);
-    gt.save(); gt.globalCompositeOperation = "source-atop";
-    const gr = gt.createLinearGradient(X - 120, 0, X + 20, 0);
-    gr.addColorStop(0, rgba(PAL.a, 0)); gr.addColorStop(.75, rgba(hot(), .95)); gr.addColorStop(1, rgba(PAL.a, 0));
-    gt.fillStyle = gr; gt.fillRect(r.left - 160, r.top - 40, r.width + 320, r.height + 80);
-    gt.globalCompositeOperation = "destination-out";
-    const er = gt.createLinearGradient(X - 160, 0, X - 60, 0); er.addColorStop(0, "rgba(0,0,0,1)"); er.addColorStop(1, "rgba(0,0,0,0)");
-    gt.fillStyle = er; gt.fillRect(r.left - 200, r.top - 40, X - 60 - (r.left - 200), r.height + 80);
+  SIG = { fam, fs, w, r, x0, base, mTo: bmr && bmr.width ? { x: bmr.left + bmr.width / 2, y: bmr.top + bmr.height / 2, h: bmr.height } : null,
+    dTo: dr && dr.width ? { x: dr.left + dr.width / 2, y: dr.top + dr.height * .74 } : null, words };
+}
+function drawSignature(t) {
+  if (!SIG) sigInit();
+  const S = SIG, tc = t - T.c0, ink = PAL.css.ink, F = getComputedStyle(html);
+  /* the relief steps back under a veil while the mark is drawn */
+  const veil = up(t, T.c0, .6) * down(t, T.flip0, .7) * (PAL.paper ? .6 : .62);
+  if (veil > .002) { gt.fillStyle = rgba(PAL.bg, veil); gt.fillRect(0, 0, VW, VH); }
+  /* the lock-up: from the centre of the frame to the logo in the header */
+  const k = flight(span(t, T.spk0, T.spk1)), sc = S.mTo ? lerp(1, S.mTo.h * .82 / (S.fs * .52), k) : 1;
+  const mx = lerp(S.x0 + S.w / 2, S.mTo ? S.mTo.x : S.x0 + S.w / 2, k), my = lerp(S.base - S.fs * .26, S.mTo ? S.mTo.y : S.base, k);
+  const fade = 1 - span(t, T.spk1 - .12, T.spk1 + .12);
+  if (fade > 0) {
+    gt.save(); gt.translate(mx, my); gt.scale(sc, sc); gt.translate(-(S.x0 + S.w / 2), -(S.base - S.fs * .26));
+    gt.font = `400 ${S.fs}px ${S.fam}`; gt.textBaseline = "alphabetic"; gt.lineJoin = "round"; gt.lineCap = "round";
+    /* the pen: the outline is drawn (every contour at once), then the ink fills in */
+    const pen = sci(span(tc, .12, 1.05)), fill = span(tc, .7, 1.25);
+    if (pen > 0 && pen < 1 || fill < 1) { gt.setLineDash([4000 * pen, 4000]); gt.lineWidth = Math.max(1.2, S.fs / 260) / Math.max(sc, .3); gt.strokeStyle = rgba(PAL.ink, .9 * fade * (1 - .7 * fill)); gt.strokeText("m", S.x0, S.base); gt.setLineDash([]); }
+    if (fill > 0) {
+      const gr = gt.createLinearGradient(S.x0, S.base - S.fs * .6, S.x0 + S.w, S.base);
+      gr.addColorStop(0, rgba(PAL.ink, fill * fade)); gr.addColorStop(1, rgba(PAL.paper ? PAL.ink : PAL.ink.map((v, i) => lerp(v, PAL.a[i], .18)), fill * fade));
+      gt.fillStyle = gr; gt.fillText("m", S.x0, S.base);
+    }
     gt.restore();
+  }
+  /* the dot: lit last in the signal, then it travels to the page's own brand dot */
+  const dk = flight(span(t, T.spk0 + .08, T.spk1)), d0x = S.x0 + S.w + S.r * 1.7, d0y = S.base - S.r;
+  const cx0 = mx + (d0x - (S.x0 + S.w / 2)) * sc, cy0 = my + (d0y - (S.base - S.fs * .26)) * sc;
+  const dx = S.dTo ? lerp(cx0, S.dTo.x, dk) : cx0, dy = S.dTo ? lerp(cy0, S.dTo.y, dk) - Math.sin(Math.PI * dk) * 40 : cy0;
+  const pop = popJ(span(tc, 1.0, 1.35)), dr = S.r * sc * lerp(1, .35, dk) * pop, da = 1 - span(t, T.spk1 - .05, T.spk1 + .2);
+  if (pop > 0 && da > 0) {
+    gt.save(); if (!PAL.paper) { gt.shadowColor = rgba(PAL.a, .9 * da); gt.shadowBlur = 18 + 20 * (1 - dk); }
+    gt.fillStyle = rgba(PAL.a, da); gt.beginPath(); gt.arc(dx, dy, Math.max(1.5, dr), 0, 6.283); gt.fill(); gt.restore();
+  }
+  /* the name: word by word at the page's own glyph positions, rising out of a blur */
+  if (t > T.spk0 + .2) {
+    S.words.forEach((W_, i) => {
+      const q = span(t, T.spk0 + .25 + i * .11, T.spk0 + .25 + i * .11 + .7), e = sci(q); if (e <= 0) return;
+      gt.save(); gt.font = W_.font; if ("letterSpacing" in gt) gt.letterSpacing = W_.ls; gt.textBaseline = "alphabetic";
+      if ("filter" in gt && e < .98) gt.filter = `blur(${((1 - e) * 6).toFixed(2)}px)`;
+      gt.globalAlpha = e; gt.fillStyle = W_.col; gt.fillText(W_.txt, W_.x, W_.y + (1 - e) * 14);
+      gt.restore();
+    });
+    /* a band of light reads the name once */
+    if (t > T.sweep0 && t < T.sweep1 && S.words.length) {
+      const x0 = Math.min(...S.words.map(w => w.x)), x1 = Math.max(...S.words.map(w => w.x + w.w)), y0 = Math.min(...S.words.map(w => w.y)) - 120, y1 = Math.max(...S.words.map(w => w.y)) + 30;
+      const X = lerp(x0 - 120, x1 + 120, inout(span(t, T.sweep0, T.sweep1)));
+      gt.save(); gt.globalCompositeOperation = "source-atop";
+      const gr = gt.createLinearGradient(X - 90, 0, X + 30, 0); gr.addColorStop(0, rgba(PAL.a, 0)); gr.addColorStop(.7, rgba(hot(), PAL.paper ? .5 : .75)); gr.addColorStop(1, rgba(PAL.a, 0));
+      gt.fillStyle = gr; gt.fillRect(x0 - 140, y0, x1 - x0 + 280, y1 - y0); gt.restore();
+    }
+  }
+  /* the landing: one thin ring round the brand dot */
+  if (S.dTo && t >= T.spk1 - .05 && t < T.spk1 + .9) {
+    const kk = sci(span(t, T.spk1 - .05, T.spk1 + .9));
+    gt.save(); gt.strokeStyle = rgba(PAL.a, .8 * (1 - kk)); gt.lineWidth = 1.2; gt.beginPath(); gt.arc(S.dTo.x, S.dTo.y, 3 + 26 * kk, 0, 6.283); gt.stroke(); gt.restore();
   }
 }
 function flyEquation() {
@@ -2248,30 +2234,14 @@ function hudFrame(t) {
 let flyFrom = [VW / 2, VH / 2];
 function sparkFrame(t) {
   let x = VW / 2, y = VH / 2, s = 1, o = 0;
-  if (t < T.spk0) {
-    const ig = span(t, .2, .7);
-    s = t < .2 ? .6 + .4 * sci(span(t, .05, .2)) : 1 + 1.8 * Math.sin(Math.PI * Math.min(1, ig * 1.4)) * (1 - ig);
-    const p = project(MVP, 0, funnel(0) * W.S + HGT * .9 + (TILT ? .0 : 0), 0); x = p[0]; y = p[1];
-    o = (t < .2 ? sci(span(t, .05, .2)) : 1) * (1 - .6 * W.Hz) * (1 - .4 * W.K) ; flyFrom = [x, y];
-  } else {
-    const r = pageDot && pageDot.getBoundingClientRect().width ? pageDot.getBoundingClientRect() : { left: 40, top: 30, width: 4, height: 18 };
-    const tx = r.left + r.width / 2, ty = r.top + r.height * .74, k = sci(span(t, T.spk0, T.spk1)), ax = (flyFrom[0] + tx) / 2 + 60, ay = Math.min(flyFrom[1], ty) - 120, ik = 1 - k;
-    x = ik*ik*flyFrom[0] + 2*ik*k*ax + k*k*tx; y = ik*ik*flyFrom[1] + 2*ik*k*ay + k*k*ty; s = lerp(1, .7, k); o = 1 - span(t, T.spk1 - .05, T.spk1 + .35);
-  }
+  const ig = span(t, .2, .7);
+  s = t < .2 ? .6 + .4 * sci(span(t, .05, .2)) : 1 + 1.8 * Math.sin(Math.PI * Math.min(1, ig * 1.4)) * (1 - ig);
+  const p = project(MVP, 0, funnel(0) * W.S + HGT * .9, 0); x = p[0]; y = p[1];
+  o = (t < .2 ? sci(span(t, .05, .2)) : 1) * (1 - .6 * W.Hz) * (1 - .4 * W.K) * (1 - span(t, T.c0 - .2, T.c0 + .3));   /* the mark's own dot takes over */
+  flyFrom = [x, y];
   spark.style.opacity = o.toFixed(3);
   spark.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`;
-  if (t >= T.spk0 && t < T.spk1 + .1) { trail.push([x, y]); if (trail.length > 22) trail.shift(); } else if (t >= T.spk1 + .1) trail.length = 0;
-  if (trail.length > 2) {
-    gt.save(); gt.globalCompositeOperation = ADD(); gt.lineCap = "round";
-    for (let i = 1; i < trail.length; i++) { const k = i / trail.length; gt.strokeStyle = rgba(PAL.a, .75 * k); gt.lineWidth = 3.5 * k; gt.beginPath(); gt.moveTo(trail[i - 1][0], trail[i - 1][1]); gt.lineTo(trail[i][0], trail[i][1]); gt.stroke(); }
-    gt.restore();
-  }
-  if (t >= T.spk1 - .05 && t < T.spk1 + .9) {
-    const k = sci(span(t, T.spk1 - .05, T.spk1 + .9)), r = pageDot && pageDot.getBoundingClientRect();
-    if (r && r.width) { const cx = r.left + r.width / 2, cy = r.top + r.height * .74; gt.save(); for (const [d, w] of [[0, 1.4], [.12, 1]]) { const kk = clamp(k - d); gt.strokeStyle = rgba(PAL.a, .9 * (1 - kk)); gt.lineWidth = w; gt.beginPath(); gt.arc(cx, cy, 3 + 34 * kk, 0, 6.283); gt.stroke(); } gt.restore(); }
-  }
 }
-const trail = [];
 
 /* ---------------- the hand-off ---------------- */
 function startFlip(t, rate) {
@@ -2282,11 +2252,9 @@ function startFlip(t, rate) {
 function flipFrame(t) {
   const pr = flipProg(t), k = pr / FLIP_TOTAL;
   /* the flown equation leaves exactly when the tile over the hero's own Form B turns */
-  const f = document.querySelector(".hero .score .formula"), r = f && f.getBoundingClientRect();
-  const d = r && r.width ? Math.hypot(r.left + r.width / 2 - flipOrigin[0], r.top + r.height / 2 - flipOrigin[1]) / Math.hypot(VW, VH) * 1.15 : .3;
-  /* the equation steps back while the particles write the mark, then returns to fly into the page */
-  const mk = t >= T.c0 && t < T.c0 + MONO ? 1 - .82 * Math.sin(Math.PI * (t - T.c0) / MONO) : 1;
-  eqbox.style.opacity = (mk * (1 - CARD_A) * (1 - clamp((pr - d) / .35))).toFixed(3);
+  /* the equation stays back while the mark is drawn, flies into the hero's Form B, and leaves as the iris passes */
+  const mk = t >= T.c0 ? 1 - .85 * up(t, T.c0, .3) * down(t, T.fly - .1, .3) : 1;
+  eqbox.style.opacity = (mk * (1 - CARD_A) * (1 - clamp((k - .45) / .25))).toFixed(3);
   return k;
 }
 
@@ -2615,6 +2583,7 @@ function advance(h) {
 }
 function frame(now) {
   if (closed) return;
+  if (window.__gxFreeze) return;   /* QA: stop the loop so a screenshot sees a still page */
   const wall = Math.min(.25, (now - last) / 1000), real = Math.min(.05, wall); last = now;
   perfFrame(wall);
   let adv = 0;
@@ -2634,7 +2603,7 @@ function frame(now) {
   g.clearRect(0, 0, VW, VH); gt.clearRect(0, 0, VW, VH);
   if (!exiting) {
     drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.zipf, .5), up(t, T.div, .6) * down(t, T.lisa, .6))); drawHuff(t); drawCities(t); drawProbe(t); drawMeasure(t); drawPlate(t);
-    if (t >= T.c0) { once("parts", buildParticles); drawParticles(t); }
+    if (t >= T.c0) drawSignature(t);
     if (t >= T.fly) once("fly", flyEquation);
     hudFrame(t); expFrame(t); sparkFrame(t); audFrame(t, real);
     if (t >= T.flip0) startFlip(t, 1);
