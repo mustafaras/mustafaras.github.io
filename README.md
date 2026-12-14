@@ -687,8 +687,8 @@ installed; the scripts launch it with SwiftShader):
   diff in `qa-out/diff/`.
 
 **Cost.** One deferred script and one stylesheet, no dependency, no network request beyond the
-two files. `genesis.js` is 476 KB raw, 98 KB by `gzip -9` (most of it the prerendered KaTeX
-markup, then the embedded city grids); `genesis.css` is 4.3 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
+two files. `genesis.js` is 486 KB raw, 106 KB by `gzip -9` (most of it the prerendered KaTeX
+markup, then the embedded city grids); `genesis.css` is 5.1 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
 Gray–Scott solver, both RGBA32F, plus two blur levels; nothing runs after the dialog closes.
 
 ## Restricted work
