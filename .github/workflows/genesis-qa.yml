@@ -8,6 +8,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+# a newer push to the same branch supersedes a run still going
+concurrency:
+  group: genesis-qa-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-and-math:
     runs-on: ubuntu-latest
