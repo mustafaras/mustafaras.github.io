@@ -125,7 +125,9 @@ console.log(proto ? "(prototype)" : "", CITY ? `cities: ${[CITY, CITY2].filter(B
       .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(T.title[li])}"`)
       .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(T.desc[li])}"`)
       .replace(/(alt" content="Mustafa Raşit Şahin — )[^"]*"/g, `$1${esc(T.title[li])}"`)
-      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/, "");
+      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/, "")
+      .replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*"/g, (m, a) => fs.existsSync(path.join(__dirname, "..", "assets/img/genesis/18-cities.webp")) ? `${a}https://mustafaras.github.io/assets/img/genesis/18-cities.webp"` : m)
+      .replace(/<meta property="og:image:(?:width|height|type)"[^>]*>\n?/g, m => fs.existsSync(path.join(__dirname, "..", "assets/img/genesis/18-cities.webp")) ? "" : m);
     let n = 0;
     const sections = ACTS.map((A, ai) => {
       const end = ai + 1 < ACTS.length ? order.indexOf(ACTS[ai + 1].from) : order.length;
@@ -137,7 +139,10 @@ console.log(proto ? "(prototype)" : "", CITY ? `cities: ${[CITY, CITY2].filter(B
         /* the Planck note is computed in the film (ℓ_P from ħ, G, c): the same value here */
         const lP = Math.sqrt(1.054571817e-34 * 6.6743e-11 / 2.99792458e8 ** 3), lPs = `${(lP / 1e-35).toFixed(3)} × 10⁻³⁵ m`;
         const note = id === "planck" ? [`= ${lPs} · computed from ħ, G, c`, `= ${lPs} · ħ, G, c’den hesaplandı`, `= ${lPs} · aus ħ, G, c berechnet`][li] : (firstL3(c, "note") || ["", "", ""])[li], tex = (/tex: \[([^\]]*)\]/.exec(c) || [, ""])[1].split(",").map(k => k.trim().replace(/"/g, "")).filter(Boolean);
+        /* the poster frame, when tools/qa/posters has made one (assets/img/genesis/NN-id.webp) */
+        const poster = `assets/img/genesis/${String(n).padStart(2, "0")}-${id}.webp`, hasP = fs.existsSync(path.join(__dirname, "..", poster));
         return `      <li class="gn-scene" id="${id}">
+        ${hasP ? `<img class="gn-poster" src="${lang === "en" ? "" : "../"}${poster}" width="960" height="600" loading="lazy" decoding="async" alt="${esc(title)}">` : ""}
         <p class="gn-src"><span>${String(n).padStart(2, "0")}</span> ${esc(source)}</p>
         <h3>${esc(title)}</h3>
         <div class="gn-eq">${tex.map(k => html[k] || "").join("")}</div>

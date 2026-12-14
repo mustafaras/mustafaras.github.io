@@ -45,13 +45,14 @@ function replay(btn, scene) {
 }
 function mountMagic() {
   const host = document.querySelector(".nav-actions");
-  if (!host || !capable || host.querySelector(".genesis-magic")) return;
-  const label = L3("Replay the opening film", "Açılış filmini yeniden oynat", "Eröffnungsfilm erneut abspielen");
+  if (!host || host.querySelector(".genesis-magic")) return;
+  /* without WebGL2 the button opens the film page, the film's static version */
+  const label = capable ? L3("Replay the opening film", "Açılış filmini yeniden oynat", "Eröffnungsfilm erneut abspielen") : L3("The opening film, scene by scene", "Açılış filmi, sahne sahne", "Der Eröffnungsfilm, Szene für Szene");
   const b = document.createElement("button");
   b.type = "button"; b.className = "icon-btn genesis-magic"; b.setAttribute("aria-label", label); b.title = label;
   b.innerHTML = `<span class="gm-halo" aria-hidden="true"></span><span class="gm-ring" aria-hidden="true"></span><i class="gm-orbit" aria-hidden="true"><b></b></i>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="gm-star" d="M12 3l1.85 5.65L19.5 10.5l-5.65 1.85L12 18l-1.85-5.65L4.5 10.5l5.65-1.85z"/><path class="gm-mini" d="M18.6 15.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/><path class="gm-mini b" d="M5.4 15.6l.45 1.3 1.3.45-1.3.45-.45 1.3-.45-1.3-1.3-.45 1.3-.45z"/></svg>`;
-  b.addEventListener("click", () => replay(b));
+  b.addEventListener("click", () => capable ? replay(b) : location.assign("genesis.html"));
   host.insertBefore(b, host.querySelector(".theme-toggle"));
 }
 mountMagic();
@@ -1928,7 +1929,7 @@ const PLATES = {
       const v = ripAt(L, cut) - cut; g.fillStyle = PAL.css.sig; g.beginPath(); g.arc(X(cut), Y(v), 3.2, 0, 6.283); g.fill();
     },
     read: t => { if (!RP) return ["", ""]; const r = RP.r, v = ripAt(RP.L, r) - r, hi = ripAt(RP.hi, r) - r, km = w => RC ? `${(w * RC.kmPer).toFixed(2)} km` : w.toFixed(3);
-      return [`r = ${km(r)} · L − r = ${km(v)}`, `${v > hi ? L3("above the envelope: clustered", "zarfın üstünde: kümelenmiş", "über der Hülle: geclustert") : L3("inside the envelope", "zarfın içinde", "innerhalb der Hülle")} · r* = ${km(RP.rStar)}`]; } },
+      return [`r = ${km(r)} · L − r = ${km(v)}`, `${v > hi ? L3("clustered", "kümelenmiş", "geclustert") : L3("within CSR", "CSR içinde", "innerhalb CSR")} · r* = ${km(RP.rStar)}`]; } },
   zipf: { title: L3("rank–size · log S_r against log r", "sıra–büyüklük · log S_r ve log r", "Rang–Größe · log S_r gegen log r"), ax: ["log r", "log S"],
     draw: (t, B) => { if (!ZP) return; const { N, Y: Ys, lmin, lmax } = ZP, X = r => B.X(Math.log(r) / Math.log(N)), Y = v => B.Y(.06 + .88 * (v - lmin) / (lmax - lmin || 1)), R = zipfRev(t);
       g.fillStyle = PAL.css.sig; for (let r = 1; r <= N && r <= R; r++) { const p = X(r), q = Y(Ys[r - 1]); g.fillRect(p - 1.2, q - 1.2, 2.4, 2.4); }
@@ -1974,9 +1975,13 @@ function drawPlate(t) {
   const k = si ? inout(span(t, T[id], T[id] + .8)) : 1;
   const Wd = 276, H = 180, HX = 64, x0 = VW - Wd - 40, y0 = VH / 2 - (H + HX) / 2;
   g.save(); g.globalAlpha = a;
-  g.fillStyle = rgba(PAL.bg, PAL.paper ? .86 : .74); g.fillRect(x0, y0, Wd, H + HX);
-  g.strokeStyle = PAL.css.rule; g.lineWidth = 1; g.strokeRect(x0 + .5, y0 + .5, Wd - 1, H + HX - 1);
-  g.beginPath(); g.moveTo(x0, y0 + H + .5); g.lineTo(x0 + Wd, y0 + H + .5); g.stroke();
+  /* the plate: a rounded card like the site's own, a soft shadow off the relief, a hairline between chart and readout */
+  const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+  g.save(); if (!PAL.paper) { g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 24; g.shadowOffsetY = 6; }
+  g.fillStyle = rgba(PAL.bg, PAL.paper ? .88 : .78); rr(x0, y0, Wd, H + HX, 12); g.fill(); g.restore();
+  g.strokeStyle = PAL.css.rule; g.lineWidth = 1; rr(x0 + .5, y0 + .5, Wd - 1, H + HX - 1, 12); g.stroke();
+  g.globalAlpha = a * .6; g.beginPath(); g.moveTo(x0 + 12, y0 + H + .5); g.lineTo(x0 + Wd - 12, y0 + H + .5); g.stroke(); g.globalAlpha = a;
+  g.fillStyle = PAL.css.sig; g.beginPath(); g.arc(x0 + Wd - 14, y0 + 15, 2.2, 0, 6.283); g.fill();
   const px0 = x0 + 30, px1 = x0 + Wd - 16, py0 = y0 + H - 30, py1 = y0 + 44, X = v => px0 + v * (px1 - px0), Y = v => py0 + v * (py1 - py0);
   g.beginPath(); g.moveTo(px0, py1 - 6); g.lineTo(px0, py0); g.lineTo(px1, py0); g.stroke();
   for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(X(i / 4), py0); g.lineTo(X(i / 4), py0 + 4); g.stroke(); }

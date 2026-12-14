@@ -45,13 +45,14 @@ function replay(btn, scene) {
 }
 function mountMagic() {
   const host = document.querySelector(".nav-actions");
-  if (!host || !capable || host.querySelector(".genesis-magic")) return;
-  const label = L3("Replay the opening film", "Açılış filmini yeniden oynat", "Eröffnungsfilm erneut abspielen");
+  if (!host || host.querySelector(".genesis-magic")) return;
+  /* without WebGL2 the button opens the film page, the film's static version */
+  const label = capable ? L3("Replay the opening film", "Açılış filmini yeniden oynat", "Eröffnungsfilm erneut abspielen") : L3("The opening film, scene by scene", "Açılış filmi, sahne sahne", "Der Eröffnungsfilm, Szene für Szene");
   const b = document.createElement("button");
   b.type = "button"; b.className = "icon-btn genesis-magic"; b.setAttribute("aria-label", label); b.title = label;
   b.innerHTML = `<span class="gm-halo" aria-hidden="true"></span><span class="gm-ring" aria-hidden="true"></span><i class="gm-orbit" aria-hidden="true"><b></b></i>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="gm-star" d="M12 3l1.85 5.65L19.5 10.5l-5.65 1.85L12 18l-1.85-5.65L4.5 10.5l5.65-1.85z"/><path class="gm-mini" d="M18.6 15.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/><path class="gm-mini b" d="M5.4 15.6l.45 1.3 1.3.45-1.3.45-.45 1.3-.45-1.3-1.3-.45 1.3-.45z"/></svg>`;
-  b.addEventListener("click", () => replay(b));
+  b.addEventListener("click", () => capable ? replay(b) : location.assign("genesis.html"));
   host.insertBefore(b, host.querySelector(".theme-toggle"));
 }
 mountMagic();
