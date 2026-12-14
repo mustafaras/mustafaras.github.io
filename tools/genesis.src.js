@@ -2220,6 +2220,11 @@ function drawSignature(t) {
   if (pop > 0 && da > 0) {
     gt.save(); if (!PAL.paper) { gt.shadowColor = rgba(PAL.a, .9 * da); gt.shadowBlur = 18 + 20 * (1 - dk); }
     gt.fillStyle = rgba(PAL.a, da); gt.beginPath(); gt.arc(dx, dy, Math.max(1.5, dr), 0, 6.283); gt.fill(); gt.restore();
+    /* a thin anamorphic streak as the dot lights (dark themes only), fading as it travels */
+    if (!PAL.paper) { const fl = span(tc, 1.0, 1.25) * (1 - span(tc, 1.4, 2.4)) * (1 - dk) * da;
+      if (fl > .01) { const L = 90 + 220 * fl, gr = gt.createLinearGradient(dx - L, 0, dx + L, 0);
+        gr.addColorStop(0, rgba(PAL.a, 0)); gr.addColorStop(.5, rgba(hot(), .55 * fl)); gr.addColorStop(1, rgba(PAL.a, 0));
+        gt.save(); gt.globalCompositeOperation = "lighter"; gt.fillStyle = gr; gt.fillRect(dx - L, dy - 1, 2 * L, 2); gt.globalAlpha = .35; gt.fillRect(dx - L * .5, dy - 3, L, 6); gt.restore(); } }
   }
   /* the name: word by word at the page's own glyph positions, rising out of a blur */
   /* (after the m has cleared the heading on its way to the logo) */
