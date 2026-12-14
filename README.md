@@ -554,7 +554,7 @@ stored choice, `theme-color` and the toggle's label stay in step; the film re-re
 button, a wheel or a touch-move ends it with a fast version of the hand-off. A resize of more than
 40 px also ends it.
 
-**The twenty scenes (≈ 64 s).** Every equation is prerendered at build time with the same KaTeX
+**The twenty scenes (≈ 69 s).** Every equation is prerendered at build time with the same KaTeX
 0.16.9 the formula sheet uses, from `tools/formulas.js` (`LUP-D-26-02193`, horizon atlas) and the
 homepage chapters in `tools/build_hero.js`; the Jacobian, Hessian, phase portrait, Taylor, descent,
 Laplacian, divergence/curl and Chladni equations are standard definitions written in
@@ -568,15 +568,16 @@ Laplacian, divergence/curl and Chladni equations are standard definitions writte
 | 04 | Poincaré disk, minimal geodesic γ_A | `eq-ryu-takayanagi` | L(θ) = 2 ln[(2/ε) sin(θ/2)] |
 | 05 | Form base: fronts from five synthetic seeds | `eq-form-base` | explicit Euler on 256×160 (GPU) |
 | 06 | circular membrane, 92×58 columns | chapter *drum* | Σ Aₙ J₀(kₙr) cos(ωₙt), J₀ by quadrature |
-| 07 | Chladni plate: modes (1,2) → (2,3) → (3,5) → (2,7), sand on nodal lines | standard (approximation) | w = cos(mπx)cos(nπy) − cos(nπx)cos(mπy) per tile |
+| 07 | Chladni plate: six modes (1,2,−) → (2,3,−) → (1,4,+) → (3,5,−) → (2,5,+) → (4,5,−), one second each; sand gathers anew in every mode | standard (approximation) | w = cos(mπx)cos(nπy) ± cos(nπx)cos(mπy) per tile |
 | 08–10 | one lattice surface: catenoid → helicoid → Möbius → torus | chapters *minimal*, *mobius*, *torus* | colour = K or its sign |
 | 11 | Jacobian: tiles carried by F(P) = P + k G(P, t), standing at log det J | standard definition | white det J = 1 line, F(P) − P arrows, singular directions and σ₁, σ₂, det J, exact A′/A |
 | 12 | phase portrait of x′ = A x, A: node → saddle → spiral → centre | standard definition | speed |A x| as height, streaks, tr–det plane and class |
-| 13 | Hessian landscape (flat min, sharp max, sharp min, saddle) | standard definition | curvature class, ∇f field, eigenvectors at a probe, H_f = J_∇f by finite differences |
-| 14 | Taylor: the quadratic model wired over the probe | standard definition | where q still hugs f, log error vs log radius (slope ≈ 3) |
-| 15 | gradient descent vs damped Newton from (0, −0.45) | standard definition | both paths and f(x_k) curves (≈ 50 vs 4 steps) |
-| 16 | Laplacian: the same landscape diffusing by the exact heat kernel | `D∇²u` of the manuscript | ∇²f sign as colour, ∫f dA conserved, the peak falling |
-| 17 | divergence and curl: one source, one sink, two vortices | standard definition | ∇·v as height, ∇×v as colour, streaks, values at a probe |
+| 13–17 | one synthetic polycentric city (five breathing centres, two voids), read five ways on a 72×45 tile grid computed per frame on the CPU; each reading morphs into the next in a travelling wave of tiles | | |
+| 13 | Hessian of the city: caps = centres, saddles = corridors, bowls = voids; a new centre emerges | standard definition | curvature class, ∇f field, eigenvectors at a probe, H_f = J_∇f by finite differences |
+| 14 | kernel density: 140 points drawn from the city rain down, h sweeps 0.10 → 0.03 → 0.40 → h_ISE | KDE (standard) | needles → hills, ISE(h) against the true density, Silverman h* for comparison |
+| 15 | Huff catchments: P_ij = S_jᵅ d_ij^−β / Σ, β sweeps 1.1 → 3.2 → 2.6 | Huff (1963) | terraces coloured by the winning centre, demand shares E_j, shoppers flowing to centres |
+| 16 | Laplacian: a blocky city diffusing, then new blocks land | `D∇²u` of the manuscript | explicit Euler (D Δt/Δx² = 0.2, Neumann), ∇²u sign as colour, ∫u dA kept |
+| 17 | commuting flows: v = k(t)∇φ + rot ψ, homes ↔ jobs, k: +1 morning → −1 evening | standard definition | ∇·v as height (towers invert), sources/sinks/curl as colour, streaks, values at a probe |
 | 18 | change classes raised as a city | `eq-class`, `eq-moran` | Δu between two snapshots, class shares, Moran's I |
 | 19 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
 | 20 | Form B over the relief, then hand-off | `eq-form-b` | — |
