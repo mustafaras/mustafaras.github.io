@@ -15,6 +15,7 @@ const PROTO = __PROTO__;
 const TEX = __TEX__;
 const META = __META__;
 const CITY = __CITY__;   /* the real city (tools/data/ankara.json) or null */
+const CITY2 = __CITY2__; /* the second city for the comparison (tools/data/izmir.json) or null */
 const done = () => html.classList.add("genesis-done");
 
 const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
@@ -40,6 +41,8 @@ function replay(btn, scene) {
   document.body.append(warp, burst);
   if (btn) btn.classList.add("is-casting");
   requestAnimationFrame(() => requestAnimationFrame(() => warp.classList.add("go")));
+  /* the site's cross-document view transition would race the film's modal dialog on the next page: skip it */
+  addEventListener("pageswap", e => { if (e.viewTransition) e.viewTransition.skipTransition(); }, { once: true });
   const url = new URL(location.href); url.hash = ""; url.searchParams.delete("genesis");
   const q = url.search ? url.search + "&genesis" : "?genesis";
   setTimeout(() => location.assign(url.pathname + q + (scene ? "#genesis=" + scene : "")), still ? 40 : 760);
@@ -69,6 +72,8 @@ const DEEP = deepOf(location.hash);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* autoplay respects reduced motion; a replay the reader asked for does not need to */
 if ((seen && !force) || (reduced && !force) || !capable) { done(); return; }
+/* the film opens a modal dialog at once: an incoming cross-document view transition is skipped, not aborted */
+addEventListener("pagereveal", e => { if (e.viewTransition) e.viewTransition.skipTransition(); }, { once: true });
 if (force) {
   html.classList.add("genesis-force");
   try { const u = new URL(location.href); u.searchParams.delete("genesis"); if (deepOf(u.hash) !== null) u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
@@ -81,9 +86,9 @@ const MONO = 1.0;   /* seconds the particles spend drawing the monogram before t
 /* ---------------- timeline (s) ---------------- */
 const T = {
   planck: 0, horizon: 2.2, einstein: 5.4, rt: 8.8, base: 11.8, drum: 14.8, chl: 18.1, minimal: 24.5, mobius: 26.3, torus: 28.1,
-  jac: 30.0, phase: 33.3, hes: 36.6, kde: 40.4, rip: 44.2, huff: 48.0, zipf: 51.8, lap: 55.6, div: 59.4, lisa: 63.2, cls: 67.0,
-  fractal: 71.6, m0: 73.8, m1: 74.8, formb: 75.3, r1: 76.7, c0: 77.0, fly: 78.3, flip0: 79.3, spk0: 79.65, spk1: 80.35,
-  sweep0: 80.55, sweep1: 81.35, end: 81.7
+  jac: 30.0, phase: 33.3, hes: 36.6, kde: 40.4, rip: 44.2, huff: 48.0, zipf: 51.8, cities: 55.6, lap: 59.4, div: 63.2, lisa: 67.0, cls: 70.8,
+  fractal: 75.4, m0: 77.6, m1: 78.6, formb: 79.1, r1: 80.5, c0: 80.8, fly: 82.1, flip0: 83.1, spk0: 83.45, spk1: 84.15,
+  sweep0: 84.35, sweep1: 85.15, end: 85.5
 };
 
 /* ---------------- easing & helpers ---------------- */
@@ -208,16 +213,16 @@ dlg.tabIndex = -1;
 dlg.showModal();
 dlg.focus();
 html.classList.add("genesis-on");
-$(".gx-honest").textContent = L3("equations verbatim from the formula sheet, the homepage chapters and standard definitions · synthetic fields labelled", "denklemler formül sayfasından, ana sayfa bölümlerinden ve standart tanımlardan aynen · sentetik alanlar belirtilmiştir", "Gleichungen wörtlich aus Formelblatt, Startseiten-Kapiteln und Standarddefinitionen · synthetische Felder gekennzeichnet") + (CITY ? L3(" · Ankara: real building footprints", " · Ankara: gerçek bina tabanları", " · Ankara: reale Gebäudegrundrisse") : "");
+$(".gx-honest").textContent = L3("equations verbatim from the formula sheet, the homepage chapters and standard definitions · synthetic fields labelled", "denklemler formül sayfasından, ana sayfa bölümlerinden ve standart tanımlardan aynen · sentetik alanlar belirtilmiştir", "Gleichungen wörtlich aus Formelblatt, Startseiten-Kapiteln und Standarddefinitionen · synthetische Felder gekennzeichnet") + (CITY ? (CITY2 ? L3(" · Ankara, İzmir: real building footprints", " · Ankara, İzmir: gerçek bina tabanları", " · Ankara, İzmir: reale Gebäudegrundrisse") : L3(" · Ankara: real building footprints", " · Ankara: gerçek bina tabanları", " · Ankara: reale Gebäudegrundrisse")) : "");
 { const h1 = document.querySelector(".hero h1"), nm = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
-  card.querySelector(".gx-s").textContent = L3("From the Planck length to a city · twenty-three equations, computed live", "Planck uzunluğundan bir kente · canlı hesaplanan yirmi üç denklem", "Von der Planck-Länge zur Stadt · dreiundzwanzig Gleichungen, live berechnet");
+  queueMicrotask(() => { const NSC = ORDER.length; card.querySelector(".gx-s").textContent = L3(`From the Planck length to the city · ${NSC} scenes, computed live`, `Planck uzunluğundan kente · canlı hesaplanan ${NSC} sahne`, `Von der Planck-Länge zur Stadt · ${NSC} Szenen, live berechnet`); });   /* ORDER is defined further down */
   card.querySelector(".gx-by").textContent = nm;
   const ln = (href, txt, sub) => `<a href="${href}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}><b>${txt}</b><small>${sub}</small></a>`;
   endCard.innerHTML = `<p>${L3("Sources", "Kaynaklar", "Quellen")}</p>` + ln("math.html", L3("Formula sheet", "Formül sayfası", "Formelblatt"), L3("every equation, verbatim", "her denklem, aynen", "jede Gleichung, wörtlich"))
     + ln("work.html", L3("Papers & projects", "Makaleler ve projeler", "Artikel & Projekte"), L3("urban manuscript · fractal papers", "kent makalesi · fraktal makaleler", "Stadtmanuskript · Fraktalartikel"))
     + ln("https://github.com/mustafaras/horizon-quantum-gravity-atlas", L3("Horizon atlas", "Ufuk atlası", "Horizont-Atlas"), "GitHub")
     + (CITY ? ln("https://github.com/microsoft/GlobalMLBuildingFootprints", L3("Building footprints", "Bina tabanları", "Gebäudegrundrisse"), "© Microsoft · ODbL 1.0") : ""); }
-if (CITY) $(".gx-credit").textContent = `Ankara · ${CITY.n.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("buildings", "bina", "Gebäude")} · © Microsoft · ${CITY.source} · ${CITY.licence}`;
+if (CITY) $(".gx-credit").textContent = `${[CITY, CITY2].filter(Boolean).map(c => `${c.name} · ${c.n.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}`).join(" · ")} ${L3("buildings", "bina", "Gebäude")} · © Microsoft · ${CITY.source} · ${CITY.licence}`;
 done();
 
 const VW = innerWidth, VH = innerHeight, ASPECT = VW / VH;
@@ -348,13 +353,15 @@ const MESH_VS = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec2 p; uniform sampler2D s, uT, aT, kT, lfT; uniform mat4 mvp; uniform float sa, ext, hgt, wS, wUh, wT, wB, wK, wC, rs, TX, TY;
 uniform float wD, DX, DY, Da, dtime, a1, a2, a3, a4, wJ, wL, jk, jt, JX, JY, HX, HY, wF, wCh, rJ, rF, rCh, chT, chS, CX, CY; uniform vec4 Aph, chA, chB;
-out vec2 uv; out vec3 wp; out float depth; out float vw; out float vin;
+uniform float mzP, MZX, MZY;
+out vec2 uv; out vec3 wp; out float depth; out float vw; out float vin; out vec3 mzv;
+float MZL = 0.;
 ${JHGLSL}
 ${J0GLSL}
 ${COMMON}
 ${CITY_GLSL}
 float funnel(float r){ return (2.*sqrt(rs*max(r-rs,0.)) - .62)*.85; }
-void main(){
+void body(vec2 p){
   uv = p;
   vec2 P = vec2((p.x*2.-1.)*ext*sa, (p.y*2.-1.)*ext);
   float h = funnel(length(P))*wS + texture(uT, p).x*.16*wUh + texture(aT, p).x*.34*wT - Bf(p, sa)*.13*wB
@@ -403,9 +410,25 @@ void main(){
       h += wCh*(w*.11 + (1. - smoothstep(.06, .2, abs(w)))*.035*chS + .015)*r;
     }
   }
+  h += MZL;
   wp = vec3(Pm.x, h, Pm.y);
   gl_Position = mvp*vec4(wp, 1.);
   depth = gl_Position.w;
+}
+/* the scene change as a 3D mosaic: a wave travels out from the centre; inside its crest every tile is read at its
+   own centre (so the relief, colour and all, becomes square blocks) and lifted like a key, then settles into the
+   new scene's surface */
+void main(){
+  vec2 q = p; mzv = vec3(0.);
+  if (mzP > 0. && mzP < 1.) {
+    vec2 cell = floor(p*vec2(MZX, MZY)), tc = (cell + .5)/vec2(MZX, MZY);
+    vec2 Pc = vec2((tc.x*2. - 1.)*ext*sa, (tc.y*2. - 1.)*ext);
+    float z = clamp((mzP*2.1 - length(Pc)*.6 - hash(cell)*.05)/.5, 0., 1.), crest = sin(3.14159265*z);
+    q = mix(p, tc, smoothstep(0., .18, crest));
+    MZL = crest*(.07 + .025*hash(cell + 3.7));
+    mzv = vec3(fract(p*vec2(MZX, MZY)), crest);
+  }
+  body(q);
 }`;
 
 const MESH_FS = `#version 300 es
@@ -414,7 +437,7 @@ uniform sampler2D s, uT, aT, kT, lfT, lcT; uniform float sa, tilt, grid, gridN, 
 uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da, wJ, wL, jk, jt, JX, JY, HX, HY, ext, wF, wCh, chT, chS, CX, CY;
 uniform vec4 Aph, chA, chB; uniform float sunA, shQ;
 uniform vec3 bg, ink, ca, cb, hot, cool;
-in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; out vec4 o;
+in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; in vec3 mzv; out vec4 o;
 ${COMMON}
 ${JHGLSL}
 ${CITY_GLSL}
@@ -584,6 +607,14 @@ void main(){
   vec2 gg = abs(fract(wp.xz*gridN - .5) - .5) / fwidth(wp.xz*gridN);
   float grl = (1. - min(min(gg.x, gg.y), 1.))*grid*(1. + 1.6*wS*exp(-r*r/.06));
   c = mix(c, mix(bg + ink*.55, ink, paper), grl);
+  /* the scene-change mosaic: calm blocks with a shaded groove between them and a thin lit bevel on top */
+  if (mzv.z > .001) {
+    vec2 f = mzv.xy; float ed = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y));
+    float groove = 1. - smoothstep(.015, .05, ed), rim = smoothstep(.04, .06, ed)*(1. - smoothstep(.06, .1, ed));
+    vec3 face = c*(1. + .08*mzv.z*(1. - paper));
+    face = mix(face, mix(face, ink, .35), rim*.35*mzv.z);
+    c = mix(c, mix(face, mix(bg, c, .35), groove), smoothstep(0., .3, mzv.z));
+  }
   float fog = smoothstep(3., 5.6, depth)*tilt;
   vec2 e = smoothstep(0., .07, uv)*smoothstep(1., .93, uv);
   o = vec4(mix(bg, c, e.x*e.y*(1. - fog*.92)), 1.);
@@ -715,27 +746,7 @@ void main(){
   o = vec4(c, 1.);
 }`;
 
-/* scene changes: the previous frame dissolves into the new one through a value-noise mask, edged in the signal */
-const DISS_FS = `#version 300 es
-precision highp float;
-uniform sampler2D s, pv; uniform float k, paper, seed, asp; uniform vec3 sig;
-in vec2 uv; out vec4 o;
-float h0(vec2 p){ return fract(sin(dot(p, vec2(41.37,289.13)) + seed)*15731.743); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h0(i), h0(i + vec2(1., 0.)), f.x), mix(h0(i + vec2(0., 1.)), h0(i + 1.), f.x), f.y); }
-void main(){
-  vec3 c = texture(s, uv).rgb;
-  if (k < 1.) {
-    vec2 q = uv*vec2(asp, 1.);
-    float n = .55*vn(q*4.) + .3*vn(q*9.) + .15*vn(q*23.);
-    n = mix(n, length(uv - .5)*1.2, .35);           /* a slight bias: the new scene opens from the centre */
-    float e = k*1.3 - .15, m = smoothstep(e - .05, e, n);
-    c = mix(c, texture(pv, uv).rgb, m);
-    float edge = 1. - smoothstep(0., .035, abs(n - e));
-    c += sig*edge*(1. - k)*mix(1.1, .55, paper);
-  }
-  o = vec4(c, 1.);
-}`;
-const PR = { diss: prog(QUAD_VS, DISS_FS), form: prog(QUAD_VS, FORM_FS), gs: prog(QUAD_VS, GS_FS), mesh: prog(MESH_VS, MESH_FS), surf: prog(SURF_VS, SURF_FS), tile: prog(TILE_VS, TILE_FS), down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
+const PR = { form: prog(QUAD_VS, FORM_FS), gs: prog(QUAD_VS, GS_FS), mesh: prog(MESH_VS, MESH_FS), surf: prog(SURF_VS, SURF_FS), tile: prog(TILE_VS, TILE_FS), down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
 
 const quad = gl.createVertexArray(); gl.bindVertexArray(quad);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -1131,12 +1142,81 @@ function zipfTile(t, k, o) {
   o[0] = .012 + (.02 + .42 * Math.pow(hq, 1.4)) * rise; o[1] = hq * 7; o[2] = .4; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = (.15 + .5 * hq) * rise;
 }
 
+/* two cities on one ground: Ankara and İzmir in boxes of the same size (19.2 × 11.9 km), side by side as the
+   camera sees them; each rises from its centre, then box grids from coarse to fine are laid over the tiles.
+   The plate's N(ε) is counted on the occupied 25 m cells (tools/fetch_city.py); the tile boxes illustrate it.
+   Without both cities the comparison is between two synthetic cities, counted on the tiles, and says so. */
+let CP = null;
+const olsSlope = (X, Y) => { const n = X.length, mx = X.reduce((a, v) => a + v, 0) / n, my = Y.reduce((a, v) => a + v, 0) / n; let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) ** 2; } const b = sxy / (sxx || 1); return [b, my - b * mx]; };
+function citiesInit() {
+  const g = .16, ratio = 1.6, ry = Math.min((2 * EXT - g) / 4, EXT * SA / ratio * .96), rx = ry * ratio, real = !!(CITY && CITY2);
+  const pct = (a, q) => { const b = Float32Array.from(a).sort(); return b[Math.min(b.length - 1, Math.floor(q * b.length))] || 1; };
+  const mk = (cover, nx, ny, name, n, box, zipf, side, unit) => {
+    /* occupancy of the tile boxes 8, 4, 2, 1 for the drawing */
+    const occ = [8, 4, 2, 1].map(b => { const m = new Uint8Array(Math.ceil(nx / b) * Math.ceil(ny / b)), w = Math.ceil(nx / b); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (cover[j * nx + i] > .05) m[((j / b) | 0) * w + ((i / b) | 0)] = 1; return { b, w, m }; });
+    const [d0] = olsSlope(box.map(e => Math.log(1 / e[0])), box.map(e => Math.log(e[1]))), [zs] = olsSlope(zipf.map((_, r) => Math.log(r + 1)), zipf.map(v => Math.log(v)));
+    return { cover, nx, ny, name, n, box, zipf, D0: d0, zeta: -zs, c: [0, side ? ry + g / 2 : -(ry + g / 2)], side, occ, unit };
+  };
+  let A, B;
+  if (real) {
+    const cv = C => { const p = pct(C.area, .99); return Float32Array.from(C.area, v => Math.min(1.3, v / p)); };
+    A = mk(cv(CITY), CITY.nx, CITY.ny, CITY.name, CITY.n, CITY.box, CITY.zipf, 0, "m");
+    B = mk(cv(CITY2), CITY2.nx, CITY2.ny, CITY2.name, CITY2.n, CITY2.box, CITY2.zipf, 1, "m");
+  } else {
+    /* two synthetic cities: the polycentric one, and the same centres turned and rescaled */
+    const nx = 72, ny = 45, syn = (rot, sc) => { const C = centresS(T.cities), o = new Float32Array(nx * ny);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = ((i + .5) / nx * 2 - 1) * 1.5, y = -((j + .5) / ny * 2 - 1) * .9, c = Math.cos(rot), s_ = Math.sin(rot), u = (x * c - y * s_) / sc, v = (x * s_ + y * c) / sc; o[j * nx + i] = clamp(densS(C, u, v) * 1.2, 0, 1.3); } return o; };
+    const stats = cover => { const box = [1, 2, 4, 8, 16].map(b => { const S = new Set(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (cover[j * nx + i] > .2) S.add(((j / b) | 0) * 1000 + ((i / b) | 0)); return [b, Math.max(1, S.size)]; });
+      const lab = new Int32Array(nx * ny).fill(-1), sz = []; for (let k0 = 0; k0 < nx * ny; k0++) { if (cover[k0] <= .2 || lab[k0] >= 0) continue; const st = [k0], id = sz.length; lab[k0] = id; let tot = 0;
+        while (st.length) { const k = st.pop(), i = k % nx, j = (k / nx) | 0; tot += cover[k]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj, kk = jj * nx + ii; if (ii >= 0 && ii < nx && jj >= 0 && jj < ny && cover[kk] > .2 && lab[kk] < 0) { lab[kk] = id; st.push(kk); } } } sz.push(tot); }
+      sz.sort((a, b) => b - a); return { box, zipf: sz.length > 1 ? sz : [1, .5] }; };
+    const ca = syn(0, 1), cb = syn(2.1, .8), sa = stats(ca), sb = stats(cb);
+    A = mk(ca, nx, ny, L3("synthetic A", "sentetik A", "synthetisch A"), 0, sa.box, sa.zipf, 0, "tile");
+    B = mk(cb, nx, ny, L3("synthetic B", "sentetik B", "synthetisch B"), 0, sb.box, sb.zipf, 1, "tile");
+  }
+  CP = { A, B, rx, ry, real };
+}
+const cityIdx = (C, x, y) => { const u = (x - C.c[0]) / (2 * CP.rx) + .5, v = .5 - (y - C.c[1]) / (2 * CP.ry); if (u < 0 || u >= 1 || v < 0 || v >= 1) return -1; return Math.floor(v * C.ny) * C.nx + Math.floor(u * C.nx); };
+/* the box level on the tiles: −1 before, then 8, 4, 2, 1 tiles, half a second each */
+const cityLevel = t => { const s = t - T.cities; return s < 1.45 ? -1 : Math.min(3, Math.floor((s - 1.45) / .5)); };
+function citiesTile(t, x, y, o) {
+  const d = LPAL.ink.map(c => c * .25), s = t - T.cities;
+  let C = null, k = -1; for (const Q of [CP.A, CP.B]) { k = cityIdx(Q, x, y); if (k >= 0) { C = Q; break; } }
+  if (!C) { o[0] = .006; o[1] = 0; o[2] = 0; o[3] = d[0]; o[4] = d[1]; o[5] = d[2]; o[6] = .02; return; }
+  const v = C.cover[k], hue = C.side ? LPAL.cool : LPAL.a, rise = popJ((s * 1.15 - .3 * C.side - Math.hypot(x - C.c[0], y - C.c[1]) * 1.25 + .2) / .6);
+  /* empty tiles (the gulf, parks, fields) stay dark and low */
+  let col = v > .02 ? mix3(d, hue, .22 + .62 * Math.sqrt(Math.min(v, 1))) : d.map(c => c * .45), lift = 0;
+  const lv = cityLevel(t);
+  if (lv >= 0) {
+    const L = C.occ[lv], i = k % C.nx, j = (k / C.nx) | 0, bi = (i / L.b) | 0, bj = (j / L.b) | 0, on = L.m[bj * L.w + bi], f = clamp((s - 1.45 - lv * .5) / .5);
+    col = on ? mix3(col, mix3(hue, LPAL.hot, .25), .35 * ((bi + bj) & 1 ? .6 : 1) * (1 - .5 * f)) : mix3(col, d, .5);
+    lift = on ? .025 * (1 - f) : 0;
+  }
+  const empty = v <= .02;
+  o[0] = (.012 + .3 * Math.pow(Math.min(v, 1.3), .85)) * rise + lift; o[1] = empty ? 0 : v * 8; o[2] = empty ? 0 : .6; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = empty ? .02 : (.12 + .5 * Math.min(v, 1)) * rise;
+}
+/* the names over the two boxes and a north arrow on each */
+function drawCities(t) {
+  const a = W.L * up(t, T.cities + .3, .5) * down(t, T.lap, .5); if (a <= .01 || !CP) return;
+  g.save(); g.font = "500 11px " + getComputedStyle(html).getPropertyValue("--font-mono"); g.textAlign = "center";
+  for (const C of [CP.A, CP.B]) {
+    /* the name over the box's far edge (the camera looks along +x here), kept clear of the HUD lines */
+    const q = project(MVP, C.c[0] + CP.rx + .08, .05, C.c[1]), p = [clamp(q[0], 120, VW - 120), clamp(q[1] - 10, 132, VH - 160)], col = C.side ? PAL.cool : PAL.a;
+    g.fillStyle = rgba(col, a); g.fillText(C.name.toLocaleUpperCase(["en", "tr", "de"][LANG]), p[0], p[1]);
+    if (C.n) { g.fillStyle = rgba(PAL.ink, .7 * a); g.fillText(`${C.n.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("buildings", "bina", "Gebäude")}`, p[0], p[1] + 14); }
+    const n0 = project(MVP, C.c[0] + CP.rx - .12, .03, C.c[1] - CP.ry + .2), n1 = project(MVP, C.c[0] + CP.rx - .12, .03, C.c[1] - CP.ry + .06);
+    line(g, [n0, n1], PAL.ink, .7 * a, 1.2); g.fillStyle = rgba(PAL.ink, .7 * a); g.fillText(L3("N", "K", "N"), n1[0] + (n1[0] - n0[0]) * .6, n1[1] + (n1[1] - n0[1]) * .6 + 4);
+  }
+  g.restore();
+}
+
 /* one frame of the land: the current reading, morphing from the previous one in a travelling wave of tiles */
-const LSC = ["hes", "kde", "rip", "huff", "zipf", "lap", "div", "lisa"];
+const LSC = ["hes", "kde", "rip", "huff", "zipf", "cities", "lap", "div", "lisa"];
 function landStep(t, dt) {
   if (t >= T.phase && !KD) kdeInit();
   if (t >= T.kde && !RP) ripInit();
   if (t >= T.rip && !ZP) zipfInit();
+  if (t >= T.zipf && !CP) citiesInit();
   if (KD) kdeISE();
   if (t >= T.lap && t < T.cls + 1) lapStep(t, dt);
 }
@@ -1146,11 +1226,12 @@ function landScene(id, t, pre) {
   if (id === "kde") { if (!KD) kdeInit(); mx = kdeField(t); }
   if (id === "rip") { if (!RP) ripInit(); RP.r = ripR(t); }
   if (id === "zipf" && !ZP) zipfInit();
+  if (id === "cities" && !CP) citiesInit();
   if (id === "huff") { pal = HUFFC(); beta = huffB(t); acc = [0, 0, 0, 0, 0]; }
   if (id === "lap") { if (!LAP.u) lapInit(); for (let j = 0; j < HYN; j++) for (let i = 0; i < HXN; i++) sc = Math.max(sc, Math.abs(lapOf(LAP.v, i, j))); LAP.sc = LAP.sc ? lerp(LAP.sc, sc, .12) : sc; sc = Math.max(LAP.sc * .6, 1e-4); }
   for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
     const x = tileX(i), y = tileY(j);
-    if (id === "hes") hesTile(t, x, y, C, o); else if (id === "kde") kdeTile(k, mx, o); else if (id === "huff") huffTile(C, beta, x, y, o, pal, acc); else if (id === "lap") lapTile(i, j, k, sc, o); else if (id === "lisa") lisaTile(t, k, o); else if (id === "rip") ripTile(t, x, y, o); else if (id === "zipf") zipfTile(t, k, o); else divTile(t, x, y, o);
+    if (id === "hes") hesTile(t, x, y, C, o); else if (id === "kde") kdeTile(k, mx, o); else if (id === "huff") huffTile(C, beta, x, y, o, pal, acc); else if (id === "lap") lapTile(i, j, k, sc, o); else if (id === "lisa") lisaTile(t, k, o); else if (id === "rip") ripTile(t, x, y, o); else if (id === "zipf") zipfTile(t, k, o); else if (id === "cities") citiesTile(t, x, y, o); else divTile(t, x, y, o);
     out.set(o, k * 7);
   }
   if (acc && !pre) { const S = acc.reduce((a, v) => a + v, 0) || 1; SHARES = acc.map(v => v / S); }
@@ -1205,21 +1286,21 @@ const flipProg = t => flipAt === null ? 0 : (t - flipAt) * flipRate;
 const FLIP_TOTAL = .85 + 1.15 * 1.02;
 const surfAlpha = t => Math.PI / 2 * (1 - inout(span(t, T.minimal + .4, T.mobius - .3)));
 /* the screen-sized targets; rebuilt when the resolution steps (dynamic DPR, see perfFrame) */
-let scene, finalT, outA, snapT, depthRB, bw, bh, cw, ch, bA, bB, cA, cB, curDPR = 0;
+let scene, finalT, depthRB, bw, bh, cw, ch, bA, bB, cA, cB, curDPR = 0;
 function buildTargets(dpr) {
-  for (const q of [scene, finalT, outA, snapT, bA, bB, cA, cB]) if (q) { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }
+  for (const q of [scene, finalT, bA, bB, cA, cB]) if (q) { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }
   if (depthRB) gl.deleteRenderbuffer(depthRB);
   curDPR = dpr; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
   const RT = (w, h) => target(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
-  scene = RT(cv.width, cv.height); finalT = RT(cv.width, cv.height); outA = RT(cv.width, cv.height); snapT = RT(cv.width, cv.height);
+  scene = RT(cv.width, cv.height); finalT = RT(cv.width, cv.height);
   depthRB = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, depthRB);
   gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, cv.width, cv.height);
   gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRB);
   bw = Math.max(2, cv.width >> 2); bh = Math.max(2, cv.height >> 2); cw = Math.max(2, cv.width >> 3); ch = Math.max(2, cv.height >> 3);
   bA = RT(bw, bh); bB = RT(bw, bh); cA = RT(cw, ch); cB = RT(cw, ch);
-  DISS.at = -1e9;   /* the kept frame is gone: no dissolve from it */
 }
-const DISS = { at: -1e9, si: -1, drawn: false, seed: 0 };
+/* scene changes outside the land's own morphs: the relief turns into a 3D mosaic that travels out from the centre */
+const MOS = { at: -1e9, si: -1 };
 const LANDI = () => [ORDER.indexOf("kde"), ORDER.indexOf("lisa")];
 buildTargets(DPR);
 
@@ -1404,7 +1485,7 @@ const KEYS = [   /* t, elevation°, azimuth, distance, look-at z */
   [T.jac + .2, 52, 3.05, 1.12, .03, 0, .15], [T.jac + 2.4, 38, 3.3, 1.04, .05, .03, .16],
   [T.phase + .4, 56, 3.5, 1.22, .03, 0, .15], [T.phase + 2.6, 46, 3.75, 1.16, .04, .02, .16],
   [T.hes + 1.6, 36, 4.05, 1.0, .05, .05, .16], [T.kde + 1.9, 48, 4.3, .98, .05, .04, .16], [T.rip + 1.9, 56, 4.45, 1.12, .05, .03, .16], [T.huff + 1.9, 52, 4.6, 1.26, .04, .03, .16],
-  [T.zipf + 1.9, 32, 4.75, 1.06, .06, .07, .16], [T.lap + 1.9, 40, 4.9, 1.1, .05, .05, .16], [T.div + 1.9, 50, 5.2, 1.06, .04, 0, .15], [T.lisa + 2.0, 60, 5.33, 1.22, .04, 0, .15],
+  [T.zipf + 1.9, 32, 4.75, 1.06, .06, .07, .16], [T.cities + 1.9, 58, 4.82, 1.14, .02, .03, .16], [T.lap + 1.9, 40, 4.9, 1.1, .05, .05, .16], [T.div + 1.9, 50, 5.2, 1.06, .04, 0, .15], [T.lisa + 2.0, 60, 5.33, 1.22, .04, 0, .15],
   [T.cls + 1.0, 36, 5.45, 1.02, .04, 0, .14], [T.cls + 2.5, 26, 5.85, .9, .1, .02, .14], [T.cls + 3.9, 50, 6.1, 1.08, .04, 0, .1],
   [T.fractal + .9, 89.9, 6.2832, 1, 0], [T.formb, 89.9, 6.2832, 1, 0], [T.r1, 54, 5.86, .9, .12], [T.end + 4, 51, 5.66, .92, .1]
 ];
@@ -1489,6 +1570,11 @@ function render(t) {
   { const A = phaseA(t); gl.uniform4f(u.Aph, A[0], A[1], A[2], A[3]); const c = chlPair(t);
     gl.uniform4f(u.chA, c.A[0], c.A[1], c.A[2], c.wA); gl.uniform4f(u.chB, c.B[0], c.B[1], c.B[2], c.wB); f1("chS", c.sand); }
   f1("JX", JXN); f1("JY", JYN); f1("HX", HXN); f1("HY", HYN);
+  /* the mosaic: started by a scene change that the land's own tile morph does not already carry */
+  { const si = sceneAt(t), [l0, l1] = LANDI();
+    if (si !== MOS.si) { const land = si >= l0 && si <= l1 && MOS.si >= l0 - 1 && MOS.si <= l1 && Math.abs(si - MOS.si) === 1;
+      if (MOS.si >= 0 && !land && flipAt === null) MOS.at = t; MOS.si = si; }
+    f1("mzP", clamp((t - MOS.at) / 1.35, 0, 1)); f1("MZX", 46); f1("MZY", Math.round(46 / SA)); }
   f1("wD", W.D); f1("DX", DXN); f1("DY", DYN); f1("Da", .8); f1("dtime", t - T.drum);
   f1("a1", 1); f1("a2", up(t, T.drum + .7, .7)); f1("a3", up(t, T.drum + 1.4, .7)); f1("a4", up(t, T.drum + 2.1, .7));
   f1("pr", .05 + .25 * sci(span(t, .2, T.horizon))); f1("rs", RS); f1("Rd", RD);
@@ -1510,13 +1596,7 @@ function render(t) {
     blurPass(bA, bB, 1, 0); blurPass(bB, bA, 0, 1); blurPass(bA, cA, 1, 0); blurPass(cA, cB, 0, 1); blurPass(cB, cA, 1.6, 0); blurPass(cA, cB, 0, 1.6);
   }
   const flipping = flipAt !== null;
-  /* a scene change (outside the land's own tile morphs) keeps the last frame for the dissolve */
-  { const si = sceneAt(t), [l0, l1] = LANDI();
-    if (si !== DISS.si) { const land = si >= l0 && si <= l1 && DISS.si >= l0 - 1 && DISS.si <= l1 && Math.abs(si - DISS.si) === 1;
-      if (DISS.drawn && DISS.si >= 0 && !land && !flipping) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, outA.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, snapT.fb);
-        gl.blitFramebuffer(0, 0, cv.width, cv.height, 0, 0, cv.width, cv.height, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); DISS.at = t; DISS.seed = (DISS.seed + 7.31) % 97; }
-      DISS.si = si; } }
-  gl.bindFramebuffer(gl.FRAMEBUFFER, outA.fb); gl.viewport(0, 0, cv.width, cv.height);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, flipping ? finalT.fb : null); gl.viewport(0, 0, cv.width, cv.height);
   const cu = PR.comp.u; gl.useProgram(PR.comp.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex); gl.uniform1i(cu.s, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bA.tex); gl.uniform1i(cu.b1, 1);
@@ -1525,11 +1605,6 @@ function render(t) {
   { const fp = project(MVP, 0, .05, 0); gl.uniform1f(cu.dof, QUAL > 1 && !flipping ? .65 * TILT * (1 - W.Mn) * (1 - W.P) : 0); gl.uniform1f(cu.focus, clamp(1 - fp[1] / VH, .2, .8)); gl.uniform2f(cu.px, 1 / cv.width, 1 / cv.height); }
   { const th = html.getAttribute("data-theme"); gl.uniform1f(cu.grade, th === "light" ? 1 : th === "forge" ? 2 : 0); gl.uniform1f(cu.tm, PAL.paper ? 0 : 1); gl.uniform1f(cu.gon, NOGRADE ? 0 : 1); }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  { const du = PR.diss.u; gl.useProgram(PR.diss.p); gl.bindFramebuffer(gl.FRAMEBUFFER, flipping ? finalT.fb : null); gl.viewport(0, 0, cv.width, cv.height);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, snapT.tex); gl.uniform1i(du.pv, 1);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, outA.tex); gl.uniform1i(du.s, 0);
-    gl.uniform1f(du.k, clamp((t - DISS.at) / .9, 0, 1)); gl.uniform1f(du.paper, PAL.paper); gl.uniform1f(du.seed, DISS.seed); gl.uniform1f(du.asp, ASPECT); gl.uniform3fv(du.sig, Cc.a);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); DISS.drawn = true; }
   gl.activeTexture(gl.TEXTURE0);
   if (flipping) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
@@ -1803,6 +1878,15 @@ const PLATES = {
       const kl = span(t, T.zipf + 2.2, T.zipf + 2.8); if (kl > 0) { g.strokeStyle = rgba(PAL.cool, .95); g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(1), Y(ZP.b0)); const re = Math.exp(Math.log(N) * kl); g.lineTo(X(re), Y(ZP.b0 - ZP.zeta * Math.log(re))); g.stroke(); } },
     read: t => { if (!ZP) return ["", ""]; const S1 = RC ? `${(ZP.S[0] / 1e6).toFixed(2)} km²` : ZP.S[0].toFixed(1);
       return [`ζ = ${ZP.zeta.toFixed(2)} · S₁ = ${S1}`, `${L3("OLS", "EKK", "KQ")} · r² = ${ZP.r2.toFixed(3)} · n = ${ZP.N}${RC ? ` ${L3("of", "/", "von")} ${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}` : ""}`]; } },
+  cities: { title: L3("box counting · log N against log 1/ε", "kutu sayma · log N ve log 1/ε", "Box-Counting · log N gegen log 1/ε"), ax: ["log 1/ε", "log N"],
+    draw: (t, B) => { if (!CP) return; const all = [...CP.A.box, ...CP.B.box], xs = all.map(e => Math.log(1 / e[0])), ys = all.map(e => Math.log(e[1]));
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), X = v => B.X(.04 + .92 * (v - x0) / (x1 - x0 || 1)), Y = v => B.Y(.06 + .88 * (v - y0) / (y1 - y0 || 1));
+      const s = t - T.cities, nShow = Math.floor(clamp((s - 1.2) / 2.0) * CP.A.box.length + .001), kl = span(t, T.cities + 3.0, T.cities + 3.5);
+      for (const C of [CP.A, CP.B]) { const col = C.side ? PAL.cool : PAL.a, bx = C.box.slice().reverse();   /* coarse first, as on the tiles */
+        g.fillStyle = rgba(col, .95); bx.slice(0, Math.max(nShow, 0)).forEach(([e, N]) => { g.beginPath(); g.arc(X(Math.log(1 / e)), Y(Math.log(N)), 2.6, 0, 6.283); g.fill(); });
+        if (kl > 0) { const [b, a0] = olsSlope(C.box.map(e => Math.log(1 / e[0])), C.box.map(e => Math.log(e[1]))); g.strokeStyle = rgba(col, .9 * kl); g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(x0), Y(a0 + b * x0)); g.lineTo(X(x1), Y(a0 + b * x1)); g.stroke(); } }
+      g.font = "500 10px " + getComputedStyle(html).getPropertyValue("--font-mono"); [CP.A, CP.B].forEach((C, i) => { g.fillStyle = rgba(C.side ? PAL.cool : PAL.a, 1); g.fillText(C.name, B.px0 + 8, B.py1 + 2 + i * 13); }); },
+    read: () => CP ? [`D₀ ${CP.A.name} ${CP.A.D0.toFixed(2)} · ${CP.B.name} ${CP.B.D0.toFixed(2)}`, `ζ ${CP.A.zeta.toFixed(2)} · ${CP.B.zeta.toFixed(2)} · ε ${CP.real ? "25 m → 3.2 km" : L3("1 → 16 tiles", "1 → 16 karo", "1 → 16 Kacheln")}`] : ["", ""] },
   lap: { title: L3("u along the middle row: now · t = 0", "orta satırda u: şimdi · t = 0", "u entlang der Mittelzeile: jetzt · t = 0"), ax: ["x", "u"],
     f: () => { const u = LAP.v, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
     g: () => { const u = LAP.u0, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
@@ -1823,7 +1907,7 @@ const PLATES = {
     f: t => { const k = span(t, WAVE.t0, WAVE.t1); return curve(x => x <= k ? meas(x) : meas(k)); },
     read: () => [`${SW}×${SH} · ${steps.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("steps", "adım", "Schritte")}`, "Gray–Scott · F 0.0545 → 0.0367 · k 0.0620 → 0.0649"] }
 };
-const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "rip", "huff", "zipf", "lap", "div", "lisa", "cls", "fractal"];
+const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "rip", "huff", "zipf", "cities", "lap", "div", "lisa", "cls", "fractal"];
 function drawPlate(t) {
   if (VW < 1000) return;
   const a = up(t, T.horizon + .3, .6) * (1 - span(t, T.formb, T.formb + .5));
@@ -1950,6 +2034,10 @@ const SCENES = [
   { id: "zipf", tex: ["zfA", "zfB"], title: L3("Rank–size (Zipf)", "Sıra–büyüklük (Zipf)", "Rang–Größe (Zipf)"), src: RC ? L3("rank–size rule · settlement clusters of Ankara's buildings", "sıra–büyüklük kuralı · Ankara binalarının yerleşim kümeleri", "Rang-Größe-Regel · Siedlungscluster der Gebäude Ankaras") : L3("rank–size rule · synthetic clusters", "sıra–büyüklük kuralı · sentetik kümeler", "Rang-Größe-Regel · synthetische Cluster"),
     note: RC ? L3("Buildings closer than 25 m join one settlement; ranked by built area, the settlements fall on a line in log–log, and a slope ζ near 1 is Zipf's law", "25 m'den yakın binalar tek yerleşime katılır; yapılı alana göre sıralanan yerleşimler log–log'da bir doğruya düşer ve ζ eğiminin 1'e yakın olması Zipf yasasıdır", "Gebäude näher als 25 m bilden eine Siedlung; nach bebauter Fläche geordnet liegen die Siedlungen im Log-Log-Plot auf einer Geraden, eine Steigung ζ nahe 1 ist das Zipfsche Gesetz")
       : L3("Connected tiles form settlements; ranked by size they fall on a line in log–log, and a slope ζ near 1 is Zipf's law", "Bitişik karolar yerleşim oluşturur; büyüklüğe göre sıralanınca log–log'da bir doğruya düşerler, ζ eğiminin 1'e yakın olması Zipf yasasıdır", "Verbundene Kacheln bilden Siedlungen; nach Größe geordnet liegen sie im Log-Log-Plot auf einer Geraden, eine Steigung ζ nahe 1 ist das Zipfsche Gesetz") },
+  { id: "cities", tex: ["box", "zfA"], title: CITY2 ? L3("Ankara and İzmir", "Ankara ve İzmir", "Ankara und İzmir") : L3("Two cities", "İki kent", "Zwei Städte"),
+    src: CITY2 ? L3("fractal analysis · Ankara & İzmir building footprints (Microsoft, ODbL)", "fraktal analiz · Ankara ve İzmir bina tabanları (Microsoft, ODbL)", "Fraktalanalyse · Gebäudegrundrisse Ankara & İzmir (Microsoft, ODbL)") : L3("fractal analysis · two synthetic cities", "fraktal analiz · iki sentetik kent", "Fraktalanalyse · zwei synthetische Städte"),
+    note: CITY2 ? L3("The same box, two cities: the inland capital and the city round its gulf. Boxes of shrinking size count where the buildings are; the slope is the box-counting dimension, and the settlements' rank–size slope sits beside it", "Aynı kutu, iki kent: iç bölgedeki başkent ve körfezini saran kent. Küçülen kutular binaların nerede olduğunu sayar; eğim kutu sayma boyutudur, yanında yerleşimlerin sıra–büyüklük eğimi durur", "Derselbe Kasten, zwei Städte: die Hauptstadt im Binnenland und die Stadt um ihren Golf. Immer kleinere Kästen zählen, wo Gebäude stehen; die Steigung ist die Box-Counting-Dimension, daneben die Rang-Größe-Steigung der Siedlungen")
+      : L3("Two synthetic cities at one scale: boxes of shrinking size count where they are built, and the slope is the box-counting dimension", "Aynı ölçekte iki sentetik kent: küçülen kutular yapılı yerleri sayar, eğim kutu sayma boyutudur", "Zwei synthetische Städte im selben Maßstab: immer kleinere Kästen zählen die bebauten Stellen, die Steigung ist die Box-Counting-Dimension") },
   { id: "lap", tex: ["lpA", "lpB"], title: L3("Laplacian", "Laplasyen", "Laplace-Operator"), src: "LUP-D-26-02193 · D∇²u" + (RC ? L3(" · Ankara built area", " · Ankara yapılı alanı", " · bebaute Fläche Ankara") : ""),
     note: RC ? L3("The diffusion term of the governing form on Ankara's built area per tile: peaks give (∇²u < 0), gaps take, the total stays; then synthetic new blocks land in a void", "Ana formun difüzyon terimi Ankara'nın karo başına yapılı alanında: tepeler verir (∇²u < 0), boşluklar alır, toplam korunur; sonra bir boşluğa sentetik yeni bloklar iner", "Der Diffusionsterm der Grundform auf Ankaras bebauter Fläche je Kachel: Gipfel geben (∇²u < 0), Lücken nehmen, die Summe bleibt; dann landen synthetische neue Blöcke in einer Leere") : L3("The diffusion term of the governing form on a blocky city: peaks give (∇²u < 0), gaps take, the total stays; then new blocks land", "Ana formun difüzyon terimi bloklu bir kentte: tepeler verir (∇²u < 0), boşluklar alır, toplam korunur; sonra yeni bloklar iner", "Der Diffusionsterm der Grundform auf einer blockigen Stadt: Gipfel geben (∇²u < 0), Lücken nehmen, die Summe bleibt; dann landen neue Blöcke") },
   { id: "div", tex: ["dvA", "dvB"], title: L3("Commuting flows", "İşe gidiş akışları", "Pendlerströme"), src: RC ? L3("standard definition · synthetic flows on Ankara's density peaks", "standart tanım · Ankara'nın yoğunluk tepelerinde sentetik akışlar", "Standarddefinition · synthetische Ströme auf Ankaras Dichtegipfeln") : L3("standard definition · divergence and curl · synthetic", "standart tanım · diverjans ve rotasyonel · sentetik", "Standarddefinition · Divergenz und Rotation · synthetisch"),
@@ -1978,7 +2066,7 @@ function showScene(i) {
   [...eqbox.children].forEach(c => c.classList.add("gx-swap", "gx-out"));
   setTimeout(fill, 330);
 }
-const ORDER = ["planck", "horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "rip", "huff", "zipf", "lap", "div", "lisa", "cls", "fractal", "formb"];
+const ORDER = ["planck", "horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "rip", "huff", "zipf", "cities", "lap", "div", "lisa", "cls", "fractal", "formb"];
 const sceneAt = t => { const ts = ORDER.map(k => T[k]); let i = 0; ts.forEach((v, k) => { if (t >= v) i = k; }); return i; };
 
 /* ---------------- the hand-off: read-only targets on the live page ---------------- */
@@ -2104,8 +2192,9 @@ NAMES.splice(6, 0, "Chladni"); NAMES.splice(11, 0, L3("Phase portrait", "Faz por
 NAMES.splice(13, 0, L3("Kernel density", "Çekirdek yoğunluk", "Kerndichte"), L3("Catchments", "Etki alanları", "Einzugsgebiete"), L3("Laplacian", "Laplasyen", "Laplace"), L3("Commuting", "İşe gidiş", "Pendeln"));
 NAMES.splice(17, 0, "LISA");
 NAMES.splice(14, 0, "Ripley K / L"); NAMES.splice(16, 0, L3("Rank–size", "Sıra–büyüklük", "Rang–Größe"));
+NAMES.splice(17, 0, CITY2 ? "Ankara · İzmir" : L3("Two cities", "İki kent", "Zwei Städte"));
 SCALE.splice(6, 0, "(m, n, ±)"); SCALE.splice(11, 0, "x′ = A x"); SCALE.splice(13, 0, "f̂_h", "P_ij", "∇²u", "v : R² → R²"); SCALE.splice(17, 0, "I_i");
-SCALE.splice(14, 0, RC ? `L(r) · r ${L3("in km", "km cinsinden", "in km")}` : "L(r)"); SCALE.splice(16, 0, "log S_r ∝ −ζ log r");
+SCALE.splice(14, 0, RC ? `L(r) · r ${L3("in km", "km cinsinden", "in km")}` : "L(r)"); SCALE.splice(16, 0, "log S_r ∝ −ζ log r"); SCALE.splice(17, 0, "D₀ · ζ");
 $(".gx-bl").innerHTML = NAMES.map(() => `<i class="gx-seg"><i></i></i>`).join("") + `<span class="gx-name"></span>`;
 const segs = [...dlg.querySelectorAll(".gx-seg > i")];
 const PARAMS = [`ħ = 1.0546 × 10⁻³⁴ · G = 6.6743 × 10⁻¹¹ · c = 2.9979 × 10⁸ (SI)`, "k = 1.3806 × 10⁻²³ J/K · M☉ = 1.9885 × 10³⁰ kg", L3("conceptual paths, not geodesics · embedding of the equatorial slice", "temsili yollar, jeodezik değil · ekvator kesitinin gömmesi", "schematische Wege, keine Geodäten · Einbettung des Äquatorschnitts"),
@@ -2123,7 +2212,11 @@ PARAMS.splice(17, 0, `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("
 { const csr = L3("99 CSR patterns, no edge correction on either side", "99 CSR deseni, iki tarafta da kenar düzeltmesi yok", "99 CSR-Muster, beidseitig ohne Randkorrektur");
   PARAMS.splice(14, 0, `n = 140 · r: 0.04 → 0.55 → r* · ${L3("height = (points within r − λπr²) / √(λπr²)", "yükseklik = (r içindeki nokta − λπr²) / √(λπr²)", "Höhe = (Punkte in r − λπr²) / √(λπr²)")} · ${csr}`);
   PARAMS.splice(16, 0, RC ? `${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("settlements", "yerleşim", "Siedlungen")} · ${L3("buildings < 25 m apart join (CCA, raster 25 m)", "25 m'den yakın binalar birleşir (CCA, 25 m raster)", "Gebäude < 25 m Abstand verbinden sich (CCA, Raster 25 m)")} · ${L3("height = log S_r · OLS on the 400 largest", "yükseklik = log S_r · en büyük 400 üzerinde EKK", "Höhe = log S_r · KQ über die 400 größten")}`
-    : L3("connected tiles with density > 0.2 (synthetic) · height = log S_r · OLS", "yoğunluğu > 0.2 olan bitişik karolar (sentetik) · yükseklik = log S_r · EKK", "verbundene Kacheln mit Dichte > 0,2 (synthetisch) · Höhe = log S_r · KQ")); }
+    : L3("connected tiles with density > 0.2 (synthetic) · height = log S_r · OLS", "yoğunluğu > 0.2 olan bitişik karolar (sentetik) · yükseklik = log S_r · EKK", "verbundene Kacheln mit Dichte > 0,2 (synthetisch) · Höhe = log S_r · KQ"));
+  PARAMS.splice(17, 0, CITY2 ? L3("two boxes of 19.2 × 11.9 km at one scale · height = built area · N(ε) on occupied 25 m cells, ε = 25 m → 3.2 km · tile boxes 8 → 1 for illustration · OLS",
+      "aynı ölçekte iki 19.2 × 11.9 km kutu · yükseklik = yapılı alan · N(ε) dolu 25 m hücrelerde, ε = 25 m → 3.2 km · karo kutuları 8 → 1 gösterim için · EKK",
+      "zwei Kästen von 19,2 × 11,9 km im selben Maßstab · Höhe = bebaute Fläche · N(ε) auf belegten 25-m-Zellen, ε = 25 m → 3,2 km · Kachelboxen 8 → 1 zur Veranschaulichung · KQ")
+    : L3("two synthetic cities · N(ε) on tiles with density > 0.2, ε = 1 → 16 tiles · OLS", "iki sentetik kent · N(ε) yoğunluğu > 0.2 olan karolarda, ε = 1 → 16 karo · EKK", "zwei synthetische Städte · N(ε) auf Kacheln mit Dichte > 0,2, ε = 1 → 16 Kacheln · KQ")); }
 let lastI = -1, CARD_A = 0;
 function hudFrame(t) {
   const i = sceneAt(t);
@@ -2250,56 +2343,85 @@ function perfFrame(real) {
   if (dbg) dbg.textContent = `${(1000 / ftE).toFixed(0)} fps · ${ftE.toFixed(1)} ms · q${QUAL} · dpr ${curDPR.toFixed(2)} · t ${t.toFixed(2)} · ${mode}${paused ? " · paused" : ""}${seekT !== null ? " → " + seekT.toFixed(2) : ""}`;
 }
 
-/* ---------------- sound: synthesised in the browser, off until asked for ---------------- */
+/* ---------------- sound: synthesised in the browser, off until asked for ----------------
+   A small score in D (dorian / minor, resolving to D major at the end): every scene has its chord, a soft
+   four-voice pad glides between them over a bass root, a scene change plucks the new chord as an arpeggio,
+   the land's tile waves run a harp glissando, the KDE points sound pentatonic notes by where they land,
+   the drum keeps its Bessel ratios over the chord's root and the Chladni modes are tuned to the scale. */
 const AUD = { on: false, ctx: null };
-const ROOTS = [55, 43.65, 65.41, 49, 36.71, 41.2, 55, 61.74, 43.65, 49, 65.41, 55, 41.2, 36.71, 61.74, 49, 41.2, 43.65, 55, 61.74, 65.41, 49, 55];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const CHORDS = { planck: [50, 57, 64, 69], horizon: [46, 53, 57, 62], einstein: [43, 50, 53, 58], rt: [45, 52, 57, 64],
+  base: [50, 57, 62, 65], drum: [41, 48, 53, 57], chl: [48, 55, 60, 64], minimal: [46, 53, 58, 62], mobius: [43, 50, 55, 58], torus: [45, 52, 57, 61],
+  jac: [50, 57, 62, 65], phase: [48, 55, 60, 64], hes: [41, 48, 53, 57], kde: [48, 55, 60, 64], rip: [50, 57, 62, 65], huff: [46, 53, 58, 62],
+  zipf: [41, 48, 53, 60], cities: [48, 55, 60, 67], lap: [43, 50, 55, 58], div: [46, 53, 58, 62], lisa: [45, 52, 57, 61], cls: [50, 57, 62, 65],
+  fractal: [46, 53, 58, 65], formb: [50, 57, 62, 66] };
+const chordAt = i => CHORDS[ORDER[i]] || CHORDS.base;
+const SCALE_D = [2, 4, 5, 7, 9, 11, 12];   /* D dorian, as pitch classes above C: D E F G A B C */
+const snapScale = f => { const m = 69 + 12 * Math.log2(f), o = Math.floor(m / 12) * 12; let best = m, bd = 1e9; for (const k of [-12, 0, 12]) for (const pc of SCALE_D) { const c = o + k + pc, d = Math.abs(c - m); if (d < bd) { bd = d; best = c; } } return mtof(best); };
+const PENTA = [62, 65, 67, 69, 72, 74, 77, 79, 81, 84];   /* D minor pentatonic over two octaves */
 function audBuild() {
   const C = new (window.AudioContext || window.webkitAudioContext)(), A = AUD; A.ctx = C;
   A.master = C.createGain(); A.master.gain.value = 0;
-  const comp = C.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; A.master.connect(comp); comp.connect(C.destination);
-  const ir = C.createBuffer(2, Math.floor(C.sampleRate * 2.6), C.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
-  A.verb = C.createConvolver(); A.verb.buffer = ir; A.wet = C.createGain(); A.wet.gain.value = .32; A.verb.connect(A.wet); A.wet.connect(A.master);
-  A.bus = C.createGain(); A.bus.connect(A.master); A.bus.connect(A.verb);
-  A.lp = C.createBiquadFilter(); A.lp.type = "lowpass"; A.lp.frequency.value = 500; A.lp.Q.value = .7;
+  const comp = C.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 2.5; A.master.connect(comp); comp.connect(C.destination);
+  /* a smooth hall: decaying noise, low-passed along its tail */
+  const len = Math.floor(C.sampleRate * 3.2), ir = C.createBuffer(2, len, C.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const k = i / len, a = .12 + .85 * (1 - k); lp += a * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - k, 2.4); } }
+  A.verb = C.createConvolver(); A.verb.buffer = ir; A.wet = C.createGain(); A.wet.gain.value = .42; A.verb.connect(A.wet); A.wet.connect(A.master);
+  A.bus = C.createGain(); A.bus.gain.value = .9; A.bus.connect(A.master); A.bus.connect(A.verb);
+  A.lp = C.createBiquadFilter(); A.lp.type = "lowpass"; A.lp.frequency.value = 700; A.lp.Q.value = .5;
   A.padG = C.createGain(); A.padG.gain.value = 0; A.lp.connect(A.padG); A.padG.connect(A.bus);
-  A.pad = [0, 1, 2].map(i => { const o = C.createOscillator(); o.type = i === 2 ? "triangle" : "sine"; o.frequency.value = 55; o.detune.value = (i - 1) * 6; o.connect(A.lp); o.start(); return o; });
+  /* a slow tremolo breathes the pad */
+  const lfo = C.createOscillator(), lfoG = C.createGain(); lfo.frequency.value = .17; lfoG.gain.value = .012; lfo.connect(lfoG); lfoG.connect(A.padG.gain); lfo.start();
+  const ch0 = chordAt(0);
+  A.pad = ch0.map((m, v) => { const pan = C.createStereoPanner ? C.createStereoPanner() : null, g_ = C.createGain(); g_.gain.value = v === 0 ? .32 : .24;
+    const os = [["sine", -4], ["triangle", 5]].map(([ty, dt]) => { const o = C.createOscillator(); o.type = ty; o.frequency.value = mtof(m); o.detune.value = dt; o.connect(g_); o.start(); return o; });
+    if (pan) { pan.pan.value = [-.35, .3, -.15, .4][v]; g_.connect(pan); pan.connect(A.lp); } else g_.connect(A.lp); return os; });
+  A.bass = C.createOscillator(); A.bass.type = "sine"; A.bass.frequency.value = mtof(ch0[0] - 12); A.bassG = C.createGain(); A.bassG.gain.value = 0; A.bass.connect(A.bassG); A.bassG.connect(A.bus); A.bass.start();
   A.part = [0, 1, 2, 3].map(() => { const o = C.createOscillator(), gg = C.createGain(); o.type = "sine"; gg.gain.value = 0; o.connect(gg); gg.connect(A.bus); o.start(); return { o, g: gg }; });
-  A.noise = C.createBuffer(1, C.sampleRate, C.sampleRate); const nd = A.noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   A.lastScene = -1; A.lastT = t; A.lastClick = 0; A.lastLand = -1; A.flipDone = false;
 }
-function bell(f, gain) {
-  const A = AUD, C = A.ctx, n = C.currentTime, car = C.createOscillator(), mod = C.createOscillator(), mg = C.createGain(), env = C.createGain();
-  car.frequency.value = f; mod.frequency.value = f * 1.41; mg.gain.setValueAtTime(f * 1.2, n); mg.gain.exponentialRampToValueAtTime(1, n + 1.6);
-  mod.connect(mg); mg.connect(car.frequency); car.connect(env); env.connect(A.bus);
-  env.gain.setValueAtTime(0, n); env.gain.linearRampToValueAtTime(gain, n + .006); env.gain.exponentialRampToValueAtTime(.0001, n + 1.9);
-  car.start(n); mod.start(n); car.stop(n + 2); mod.stop(n + 2);
+/* a plucked note: triangle + a soft octave partial, fast attack, exponential decay; at a time offset */
+function pluck(m, gain, at = 0, dur = 1.6, pan = 0) {
+  const A = AUD, C = A.ctx, n = C.currentTime + at, env = C.createGain(), f = mtof(m), lpf = C.createBiquadFilter();
+  lpf.type = "lowpass"; lpf.frequency.setValueAtTime(Math.min(9000, f * 8), n); lpf.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.5), n + dur);
+  const o1 = C.createOscillator(), o2 = C.createOscillator(), g2 = C.createGain(); o1.type = "triangle"; o2.type = "sine"; o1.frequency.value = f; o2.frequency.value = f * 2; g2.gain.value = .25;
+  o1.connect(lpf); o2.connect(g2); g2.connect(lpf); lpf.connect(env);
+  if (C.createStereoPanner) { const p_ = C.createStereoPanner(); p_.pan.value = pan; env.connect(p_); p_.connect(A.bus); } else env.connect(A.bus);
+  env.gain.setValueAtTime(0, n); env.gain.linearRampToValueAtTime(gain, n + .008); env.gain.exponentialRampToValueAtTime(.0001, n + dur);
+  o1.start(n); o2.start(n); o1.stop(n + dur + .05); o2.stop(n + dur + .05);
 }
-function noiseHit(f0, f1, d, gain, q = 4) {
-  const A = AUD, C = A.ctx, n = C.currentTime, src = C.createBufferSource(), bp = C.createBiquadFilter(), env = C.createGain();
-  src.buffer = A.noise; src.loop = true; bp.type = "bandpass"; bp.Q.value = q; bp.frequency.setValueAtTime(f0, n); bp.frequency.exponentialRampToValueAtTime(f1, n + d);
-  src.connect(bp); bp.connect(env); env.connect(A.bus);
-  env.gain.setValueAtTime(0, n); env.gain.linearRampToValueAtTime(gain, n + Math.min(.01, d * .3)); env.gain.exponentialRampToValueAtTime(.0001, n + d);
-  src.start(n); src.stop(n + d + .05);
+/* the chord of a scene as an arpeggio, one or two octaves up */
+function arpeggio(ch, gain, step = .09, octs = 1) {
+  const notes = []; for (let o = 0; o < octs; o++) for (const m of ch.slice(1)) notes.push(m + 12 * (o + 1));
+  notes.forEach((m, k) => pluck(m, gain * (1 - .35 * k / notes.length), k * step, 1.8, -.5 + k / Math.max(1, notes.length - 1)));
 }
 function audFrame(t, real) {
   const A = AUD; if (!A.on || !A.ctx || A.ctx.state !== "running") return;
-  const C = A.ctx, now = C.currentTime, i = sceneAt(t), live = !exiting && (seekT !== null || (mode === "auto" && !paused));
-  const root = ROOTS[i % ROOTS.length];
-  A.pad[0].frequency.setTargetAtTime(root, now, .6); A.pad[1].frequency.setTargetAtTime(root * 1.5, now, .6); A.pad[2].frequency.setTargetAtTime(root * 2.378, now, .6);
+  const C = A.ctx, now = C.currentTime, i = sceneAt(t), live = !exiting && (seekT !== null || (mode === "auto" && !paused)), ch = chordAt(i);
+  /* the pad and the bass glide to the scene's chord */
+  A.pad.forEach((os, v) => os.forEach(o => o.frequency.setTargetAtTime(mtof(ch[v]), now, .45)));
+  A.bass.frequency.setTargetAtTime(mtof(ch[0] - 12), now, .35);
   const energy = W.L * .7 + W.K + W.C * .8 + W.D + W.Ch + W.J + W.F + W.Mn * .7 + W.S * .6 + W.R * .6 + .2;
-  A.lp.frequency.setTargetAtTime(240 + 900 * clamp(energy / 2), now, .5);
-  A.padG.gain.setTargetAtTime(exiting || t > T.end ? 0 : .07, now, exiting ? .2 : .8);
-  /* the drum sounds its Bessel partials, the plate its two modes */
+  A.lp.frequency.setTargetAtTime(420 + 1400 * clamp(energy / 2), now, .6);
+  const end = exiting || t > T.end;
+  A.padG.gain.setTargetAtTime(end ? 0 : .055, now, exiting ? .25 : .9); A.bassG.gain.setTargetAtTime(end ? 0 : .05, now, exiting ? .25 : .9);
+  /* the drum sounds its Bessel partials over the chord's root, the plate its two modes tuned to the scale */
   const tg = [[0, 0], [0, 0], [0, 0], [0, 0]];
-  if (W.D > .01) { const tt = t - T.drum, a = [1, up(t, T.drum + .7, .7), up(t, T.drum + 1.4, .7), up(t, T.drum + 2.1, .7)]; for (let n = 0; n < 4; n++) tg[n] = [110 * JZ[n] / JZ[0], .016 * W.D * a[n] * Math.abs(Math.cos(JZ[n] * .9 * tt + 1.3 * n))]; }
-  else if (W.Ch > .01) { const c = chlPair(t), tt = t - T.chl, om = M => 1.6 + .55 * Math.hypot(M[0], M[1]); tg[0] = [165 * Math.hypot(c.A[0], c.A[1]) / Math.hypot(1, 2), .03 * W.Ch * c.wA * (.4 + .6 * Math.abs(Math.cos(om(c.A) * tt)))]; tg[1] = [165 * Math.hypot(c.B[0], c.B[1]) / Math.hypot(1, 2), .03 * W.Ch * c.wB * (.4 + .6 * Math.abs(Math.cos(om(c.B) * tt + 1)))]; }
-  A.part.forEach((v, n) => { if (tg[n][0]) v.o.frequency.setTargetAtTime(tg[n][0], now, .05); v.g.gain.setTargetAtTime(live ? tg[n][1] : 0, now, .06); });
-  if (i !== A.lastScene) { if (A.lastScene >= 0 && live && seekT === null) bell(root * 8, .045); A.lastScene = i; }
-  if (KD && live && t > T.kde && t < T.kde + 1.3) for (let q = 0; q < KD.n; q++) { const at = T.kde + KD.arr[q]; if (at > A.lastT && at <= t && now - A.lastClick > .014) { noiseHit(3400, 2600, .03, .05, 6); A.lastClick = now; } }
-  let li = -1; LSC.forEach((id, k) => { if (t >= T[id]) li = k; }); if (li !== A.lastLand) { if (li > 0 && live) noiseHit(220, 2800, 1.2, .05, 2); A.lastLand = li; }
-  if (t >= T.c0 && !A.monoDone) { A.monoDone = true; noiseHit(400, 3600, 1.0, .05, 3); }
-  if (t >= T.flip0 && !A.flipDone) { A.flipDone = true; noiseHit(2600, 300, 1.6, .06, 1.5); bell(root * 4, .06); }
+  if (W.D > .01) { const tt = t - T.drum, a = [1, up(t, T.drum + .7, .7), up(t, T.drum + 1.4, .7), up(t, T.drum + 2.1, .7)], f0 = mtof(ch[0] + 12); for (let n = 0; n < 4; n++) tg[n] = [f0 * JZ[n] / JZ[0], .012 * W.D * a[n] * (.35 + .65 * Math.abs(Math.cos(JZ[n] * .9 * tt + 1.3 * n)))]; }
+  else if (W.Ch > .01) { const c = chlPair(t), tt = t - T.chl, om = M => 1.6 + .55 * Math.hypot(M[0], M[1]), f0 = mtof(ch[0] + 12);
+    tg[0] = [snapScale(f0 * Math.hypot(c.A[0], c.A[1]) / Math.hypot(1, 2)), .022 * W.Ch * c.wA * (.4 + .6 * Math.abs(Math.cos(om(c.A) * tt)))]; tg[1] = [snapScale(f0 * Math.hypot(c.B[0], c.B[1]) / Math.hypot(1, 2)), .022 * W.Ch * c.wB * (.4 + .6 * Math.abs(Math.cos(om(c.B) * tt + 1)))]; }
+  A.part.forEach((v, n) => { if (tg[n][0]) v.o.frequency.setTargetAtTime(tg[n][0], now, .08); v.g.gain.setTargetAtTime(live ? tg[n][1] : 0, now, .12); });
+  /* a scene change plucks its chord; a land morph runs a glissando over two octaves as the wave travels */
+  let li = -1; LSC.forEach((id, k) => { if (t >= T[id]) li = k; });
+  const landMorph = li !== A.lastLand && li > 0;
+  if (i !== A.lastScene) { if (A.lastScene >= 0 && live && seekT === null) arpeggio(ch, .05, landMorph ? .07 : .11, landMorph ? 2 : 1); A.lastScene = i; }
+  A.lastLand = li;
+  /* the KDE points: one pentatonic note each, higher towards the north */
+  if (KD && live && t > T.kde && t < T.kde + 1.3) for (let q = 0; q < KD.n; q++) { const at = T.kde + KD.arr[q]; if (at > A.lastT && at <= t && now - A.lastClick > .045) {
+    const y = KD.pts[q][1], k = clamp(Math.round((1 - (y / 1.3 + 1) / 2) * (PENTA.length - 1)), 0, PENTA.length - 1); pluck(PENTA[k], .018, 0, .9, clamp(KD.pts[q][0] / 2, -.8, .8)); A.lastClick = now; } }
+  /* the mark: the chord climbs; the hand-off resolves on D major */
+  if (t >= T.c0 && !A.monoDone) { A.monoDone = true; arpeggio(CHORDS.formb, .045, .1, 2); }
+  if (t >= T.flip0 && !A.flipDone) { A.flipDone = true; CHORDS.formb.forEach((m, k) => pluck(m + 12, .045, k * .02, 3.2, -.4 + k * .27)); pluck(86, .03, .25, 3.5, .2); }
   A.lastT = t;
 }
 function markSnd() { const b = $(".gx-snd"); b.classList.toggle("cur", AUD.on); b.setAttribute("aria-pressed", String(AUD.on)); }
@@ -2511,7 +2633,7 @@ function frame(now) {
   render(t);
   g.clearRect(0, 0, VW, VH); gt.clearRect(0, 0, VW, VH);
   if (!exiting) {
-    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.zipf, .5), up(t, T.div, .6) * down(t, T.lisa, .6))); drawHuff(t); drawProbe(t); drawMeasure(t); drawPlate(t);
+    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.zipf, .5), up(t, T.div, .6) * down(t, T.lisa, .6))); drawHuff(t); drawCities(t); drawProbe(t); drawMeasure(t); drawPlate(t);
     if (t >= T.c0) { once("parts", buildParticles); drawParticles(t); }
     if (t >= T.fly) once("fly", flyEquation);
     hudFrame(t); expFrame(t); sparkFrame(t); audFrame(t, real);

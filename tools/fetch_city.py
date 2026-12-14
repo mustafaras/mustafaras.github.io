@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Ankara building footprints → tools/data/ankara.json (for the opening film).
+"""City building footprints → tools/data/<city>.json (for the opening film): Ankara and İzmir.
 
 Source: Microsoft Global ML Building Footprints (ODbL 1.0),
 https://github.com/microsoft/GlobalMLBuildingFootprints
 The dataset index (dataset-links.csv) is read, the level-9 quadkeys that
-cover the bounding box are downloaded once into a cache outside the
+cover the city's bounding box (19.2 × 11.9 km for both cities) are downloaded once into a cache outside the
 repository, and every footprint whose centroid lies in the box is reduced to
 its centroid and its area. Nothing raw is written into the repository: only
 the derived grids below.
 
-Output (tools/data/ankara.json), grids row-major, row 0 = south, col 0 = west:
+Output (tools/data/<city>.json), grids row-major, row 0 = south, col 0 = west:
   area   72×45 building footprint area per tile, in m² (integer)
   count  72×45 number of buildings per tile
   pts    140 buildings drawn uniformly at random (seeded), [u, v] in [0, 1]
@@ -17,16 +17,20 @@ Output (tools/data/ankara.json), grids row-major, row 0 = south, col 0 = west:
   zipf   settlement clusters (City Clustering Algorithm on centroids,
          raster 25 m, 8-connected): building area of the 400 largest, in m²
   crank  72×45 rank (1-based) of the largest cluster present in each tile, 0 = none or rank > 255
+  box    box counting on the occupied 25 m cells: [[ε in m, N(ε)], …] for ε = 25 m … 3.2 km
   n      number of buildings in the box;  bbox, km, source, licence, date
 
-Usage: python3 tools/fetch_city.py [--cache DIR]
+Usage: python3 tools/fetch_city.py [--city ankara|izmir|all] [--cache DIR]
 Re-runnable: downloads are cached; the output is deterministic.
 """
 import argparse, csv, gzip, io, json, math, os, random, sys, urllib.request
 from collections import deque
 
 LINKS = "https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv"
-LAT0, LAT1, LON0, LON1 = 39.866, 39.974, 32.742, 32.967
+CITIES = {   # name, lat0, lat1, lon0, lon1: boxes of the same size, aspect 1.6 like the tile field
+    "ankara": ("Ankara", 39.866, 39.974, 32.742, 32.967),
+    "izmir": ("İzmir", 38.380, 38.488, 27.030, 27.250),
+}
 NX, NY = 72, 45
 NPTS = 140
 CCA_CELL = 25.0          # m, raster of the clustering
@@ -34,7 +38,6 @@ ZIPF_TOP = 400
 SEED = 1955
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "data", "ankara.json")
 
 
 def quadkey(lat, lon, z=9):
@@ -72,12 +75,21 @@ def fetch(url, dest):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--city", default="all", choices=["all"] + list(CITIES))
     ap.add_argument("--cache", default=os.path.join(os.path.expanduser("~"), ".cache", "genesis-city"))
     a = ap.parse_args()
     os.makedirs(a.cache, exist_ok=True)
+    for key in (CITIES if a.city == "all" else [a.city]):
+        build(key, a.cache)
+
+
+def build(key, cache):
+    NAME, LAT0, LAT1, LON0, LON1 = CITIES[key]
+    OUT = os.path.join(HERE, "data", f"{key}.json")
 
     want = sorted({quadkey(la, lo) for la in (LAT0, LAT1) for lo in (LON0, LON1)})
-    links = fetch(LINKS, os.path.join(a.cache, "dataset-links.csv"))
+    links = fetch(LINKS, os.path.join(cache, "dataset-links.csv"))
+    print(f"{NAME}: quadkeys {want}", file=sys.stderr)
     urls = {}
     with open(links, newline="") as f:
         for row in csv.DictReader(f):
@@ -97,7 +109,7 @@ def main():
     count = [0] * (NX * NY)
     blds = []  # (x m, y m, area m²)
     for q in want:
-        path = fetch(urls[q], os.path.join(a.cache, f"turkey-{q}.gz"))
+        path = fetch(urls[q], os.path.join(cache, f"turkey-{q}.gz"))
         print(f"reading {q} …", file=sys.stderr)
         with gzip.open(path, "rt") as f:
             for line in f:
@@ -162,10 +174,16 @@ def main():
         if r <= 255 and (crank[j * NX + i] == 0 or r < crank[j * NX + i]):
             crank[j * NX + i] = r
     zipf = [round(clusters[c]) for c in order[:ZIPF_TOP]]
-    print(f"{len(clusters)} clusters · largest {zipf[:5]}", file=sys.stderr)
+
+    # box counting on the occupied 25 m cells: boxes of 1, 2, 4 … 128 cells
+    box = []
+    for k in range(8):
+        s = 1 << k
+        box.append([CCA_CELL * s, len({(kk % RX) // s + ((kk // RX) // s) * 100000 for kk in cell_area})])
+    print(f"{len(clusters)} clusters · largest {zipf[:5]} · box {box}", file=sys.stderr)
 
     out = {
-        "name": "Ankara",
+        "name": NAME,
         "source": "Microsoft Global ML Building Footprints",
         "licence": "ODbL 1.0",
         "url": "https://github.com/microsoft/GlobalMLBuildingFootprints",
@@ -180,6 +198,7 @@ def main():
         "pts": pts,
         "zipf": zipf,
         "crank": crank,
+        "box": box,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:
