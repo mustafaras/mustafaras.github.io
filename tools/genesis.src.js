@@ -12,10 +12,6 @@
 "use strict";
 const html = document.documentElement;
 const PROTO = __PROTO__;
-const TEX = __TEX__;
-const META = __META__;
-const CITY = __CITY__;   /* the real city (tools/data/ankara.json) or null */
-const CITY2 = __CITY2__; /* the second city for the comparison (tools/data/izmir.json) or null */
 const done = () => html.classList.add("genesis-done");
 
 const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
@@ -79,6 +75,26 @@ if (force) {
   try { const u = new URL(location.href); u.searchParams.delete("genesis"); if (deepOf(u.hash) !== null) u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
 }
 
+/* the film itself is a second file, fetched only now that it will play */
+window.__genesis = { DEEP, setDeep: f => { onDeep = f; } };
+{ const me = document.currentScript, sc = document.createElement("script");
+  sc.src = me && me.src ? me.src.replace(/genesis\.js(\?|$)/, "genesis-film.js$1") : "assets/js/genesis-film.js";
+  sc.onerror = done; document.head.appendChild(sc); }
+})();
+/*@@FILM@@*/
+(() => {
+"use strict";
+const html = document.documentElement;
+const PROTO = __PROTO__;
+const TEX = __TEX__;
+const META = __META__;
+const CITY = __CITY__;   /* the real city (tools/data/ankara.json) or null */
+const CITY2 = __CITY2__; /* the second city for the comparison (tools/data/izmir.json) or null */
+const done = () => html.classList.add("genesis-done");
+const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
+const L3 = (en, tr, de) => [en, tr, de][LANG];
+const G0 = window.__genesis || { DEEP: null, setDeep: () => {} }, DEEP = G0.DEEP;
+let onDeep = null; const setDeep = f => { onDeep = f; G0.setDeep(f); };
 const qs = new URLSearchParams(location.search);
 const AT = parseFloat(qs.get("gxat"));
 
@@ -1065,12 +1081,16 @@ function lisaTile(t, k, o) {
    min/max of the same estimator over 99 patterns of complete spatial randomness in the same box (no edge
    correction on either side, so the comparison is fair) */
 let RP = null;
+/* L̂(r) at r = (b+1)/NB · RMAX, b = 0 … NB−1, without edge correction (pure; tested in tools/test_genesis.mjs) */
+function ripleyL(P, A, NB, RMAX) {
+  const n = P.length, c = new Float64Array(NB);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (d < RMAX) c[Math.floor(d / RMAX * NB)] += 2; }
+  const L = new Float64Array(NB); let cum = 0; for (let b = 0; b < NB; b++) { cum += c[b]; L[b] = Math.sqrt(A * cum / (n * (n - 1)) / Math.PI); } return L;
+}
 function ripInit() {
   if (!KD) kdeInit();
   const BX = RC ? RC.RX : 1.5, BY = RC ? RC.RY : .9, A = 4 * BX * BY, n = KD.n, NB = 48, RMAX = .6;
-  const Lof = P => { const c = new Float64Array(NB);
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (d < RMAX) c[Math.floor(d / RMAX * NB)] += 2; }
-    const L = new Float64Array(NB); let cum = 0; for (let b = 0; b < NB; b++) { cum += c[b]; L[b] = Math.sqrt(A * cum / (n * (n - 1)) / Math.PI); } return L; };
+  const Lof = P => ripleyL(P, A, NB, RMAX);
   const L = Lof(KD.pts), lo = new Float64Array(NB).fill(1e9), hi = new Float64Array(NB).fill(-1e9), r = rng(3141);
   for (let s = 0; s < 99; s++) { const P = Array.from({ length: n }, () => [(r() * 2 - 1) * BX, (r() * 2 - 1) * BY]), Ls = Lof(P); for (let b = 0; b < NB; b++) { lo[b] = Math.min(lo[b], Ls[b]); hi[b] = Math.max(hi[b], Ls[b]); } }
   let bs = 0; for (let b = 0; b < NB; b++) if (L[b] - (b + 1) / NB * RMAX > L[bs] - (bs + 1) / NB * RMAX) bs = b;
@@ -2540,7 +2560,7 @@ document.addEventListener("visibilitychange", () => {
   else { if (hidPaused) { paused = false; hidPaused = false; markPlay(); } last = performance.now(); if (AUD.ctx && AUD.on) AUD.ctx.resume(); }
 });
 /* deep links: #genesis=<scene> */
-onDeep = id => { if (id && ORDER.includes(id)) { fastSeek = true; seekTo(T[id] + .02); } };
+setDeep(id => { if (id && ORDER.includes(id)) { fastSeek = true; seekTo(T[id] + .02); } });
 
 /* ---------------- interaction: drag to turn the camera, hover to move the probe ---------------- */
 let drag = null, dragRel = -1e9, UP = null;
@@ -2628,7 +2648,7 @@ function finish() {
   html.classList.remove("genesis-on");
   const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
   if (WK) { WK.terminate(); WK = null; }
-  onDeep = null;   /* a later #genesis=<scene> replays the film from the page */
+  setDeep(null);   /* a later #genesis=<scene> replays the film from the page */
   if (PROTO) {
     const b = document.createElement("button"); b.className = "genesis-replay"; b.type = "button"; b.textContent = "↺ " + L3("Replay intro · prototype", "Girişi tekrar oynat · prototip", "Intro wiederholen · Prototyp");
     b.addEventListener("click", () => location.reload()); document.body.appendChild(b);

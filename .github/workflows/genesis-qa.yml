@@ -1,0 +1,37 @@
+# Checks for the opening film on every pull request and on main:
+# the committed build matches its source, the statistics are right, the files keep their size budget,
+# and the film works in a real browser on every front page and theme.
+name: genesis-qa
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build-and-math:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build is in step with its source
+        run: node tools/build_genesis.js && git diff --exit-code -- assets/js/genesis.js assets/js/genesis-film.js
+      - name: Statistics (film's own functions against analytic results and the data files)
+        run: node tools/test_genesis.mjs
+      - name: Size budget
+        run: node tools/qa/budget.js
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Playwright and Chromium
+        run: npm i -g playwright@1 && npx playwright install --with-deps chromium
+      - name: Interaction checks on every front page × theme
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          NODE_PATH=$(npm root -g) node tools/qa/smoke.js

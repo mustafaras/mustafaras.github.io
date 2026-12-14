@@ -58,7 +58,9 @@ Object.assign(TEX, {
 const html = {};
 for (const [k, tex] of Object.entries(TEX)) html[k] = katex.renderToString(tex, { displayMode: true, output: "htmlAndMathml", throwOnError: true, trust: false, strict: "error" });
 const META = {};
-for (const e of F.EQUATIONS) META[e.id] = { title: F.LANGS.map(l => e.title[l]), src: `${F.REPOS[e.source.repo].label} · ${e.source.label}` };
+/* the manuscript's own equation labels, made readable: \eqFormB → "eq. Form B", eq:class → "eq. class" */
+const readable = l => "eq. " + (l.startsWith("\\eq") ? l.slice(3).replace(/([a-z])([A-Z])/g, "$1 $2") : l.replace(/^eq:/, "").replace(/-/g, " "));
+for (const e of F.EQUATIONS) META[e.id] = { title: F.LANGS.map(l => e.title[l]), src: `${F.REPOS[e.source.repo].label} · ${readable(e.source.label)}` };
 /* the real cities (tools/fetch_city.py → tools/data/ankara.json, izmir.json); without them the film keeps its
    synthetic city. Ankara is read by scenes 13–19; İzmir only by the two-city comparison (grids, clusters, boxes). */
 const readCity = (key, full) => {
@@ -70,7 +72,14 @@ const readCity = (key, full) => {
 };
 const CITY = readCity("ankara", true), CITY2 = CITY ? readCity("izmir", false) : null;
 const proto = process.argv.includes("--proto");
-const out = src.replace("__PROTO__", proto ? "true" : "false").replace("__TEX__", JSON.stringify(html)).replace("__META__", JSON.stringify(META)).replace("__CITY__", JSON.stringify(CITY)).replace("__CITY2__", JSON.stringify(CITY2));
-const dest = path.join(__dirname, "..", "assets", "js", "genesis.js");
-fs.writeFileSync(dest, out);
-console.log(path.relative(process.cwd(), dest), out.length, "bytes", proto ? "(prototype)" : "", CITY ? `· cities: ${[CITY, CITY2].filter(Boolean).map(c => `${c.name} ${c.n}`).join(", ")}` : "· synthetic city");
+const out = src.replaceAll("__PROTO__", proto ? "true" : "false").replace("__TEX__", JSON.stringify(html)).replace("__META__", JSON.stringify(META)).replace("__CITY__", JSON.stringify(CITY)).replace("__CITY2__", JSON.stringify(CITY2));
+/* two files: genesis.js (the boot: replay button, deep links, the decision) is on every front page;
+   genesis-film.js (everything else) is fetched only when the film will play */
+const [boot, film] = out.split("/*@@FILM@@*/\n");
+if (!film) throw new Error("split marker missing");
+for (const [name, body] of [["genesis.js", boot], ["genesis-film.js", film]]) {
+  const dest = path.join(__dirname, "..", "assets", "js", name);
+  fs.writeFileSync(dest, body);
+  console.log(path.relative(process.cwd(), dest), body.length, "bytes");
+}
+console.log(proto ? "(prototype)" : "", CITY ? `cities: ${[CITY, CITY2].filter(Boolean).map(c => `${c.name} ${c.n}`).join(", ")}` : "synthetic city");

@@ -40,7 +40,8 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/physics.mjs      # parametric surfaces and physical marker paths
 │   ├── js/hero-three.js    # optional pinned Three.js renderer
 │   ├── js/methods-prerender.js # generated — the five ledger rows + 20 sheets, as static KaTeX HTML
-│   ├── js/genesis.js       # generated — the opening film (see Opening film); built by tools/build_genesis.js
+│   ├── js/genesis.js       # generated — the film's boot: replay button, deep links, the decision (2.6 KB gzip)
+│   ├── js/genesis-film.js  # generated — the opening film itself, fetched only when it plays
 │   ├── css/genesis.css     # the film's own styles, scoped to #genesis and html.genesis-*
 │   ├── vendor/katex/       # KaTeX 0.16.9 CSS + the 7 WOFF2 faces the 20 equations reach
 │   ├── img/                # portrait, per-language OG cards, manifest icons
@@ -63,9 +64,12 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── qa/shoot.js         # frame-exact screenshots of the film (Playwright)
 │   ├── qa/smoke.js         # interaction checks on every front page × theme
 │   ├── qa/visual.js        # visual regression: every scene × theme against a baseline
+│   ├── qa/budget.js        # gzip size budget of the film's files
+│   ├── test_genesis.mjs    # the film's statistics checked on its own functions, and the city data
 │   ├── test_model.mjs      # numerical checks for the reference plates
 │   ├── formulas.js         # build-time only: the verbatim LaTeX, titles, notes, legends, caveats
 │   └── vendor/katex.min.js # build-time only: KaTeX 0.16.9 renderer (never shipped, never loaded)
+├── .github/workflows/genesis-qa.yml # build in step, statistics, size budget, browser smoke test on every PR
 ├── .gitignore              # keeps test artefacts (`.playwright-mcp/`, `qa-out/`) out of the repo
 ├── .nojekyll               # serve files as-is (skip Jekyll)
 └── README.md
@@ -703,9 +707,11 @@ installed; the scripts launch it with SwiftShader):
   mid-scene, compared pixel by pixel (the film is deterministic for a given second); changed frames get a red
   diff in `qa-out/diff/`.
 
-**Cost.** One deferred script and one stylesheet, no dependency, no network request beyond the
-two files. `genesis.js` is 517 KB raw, 119 KB by `gzip -9` (most of it the prerendered KaTeX
-markup, then the embedded city grids); `genesis.css` is 5.1 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
+**Cost.** One deferred script and one stylesheet on every front-page visit, no dependency. The script is only
+the boot (2.6 KB gzip): it mounts the replay button, reads deep links and decides whether the film plays; only
+then is `genesis-film.js` fetched (114 KB gzip), so a returning visitor in the same session, a reader with reduced
+motion or a browser without WebGL2 never downloads it. `node tools/qa/budget.js` holds both to their budgets. The film file is 502 KB raw (most of it the prerendered KaTeX markup, then the embedded city
+grids); `genesis.css` is 5.0 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
 Gray–Scott solver, both RGBA32F, plus two blur levels; nothing runs after the dialog closes.
 
 ## Restricted work
