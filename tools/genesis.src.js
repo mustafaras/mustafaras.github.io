@@ -133,6 +133,9 @@ dlg.innerHTML = `
   </div>
 </div>
 <div class="gx-eq" aria-live="off"></div>
+<i class="gx-lb t" aria-hidden="true"></i><i class="gx-lb b" aria-hidden="true"></i>
+<div class="gx-card" aria-hidden="true"><p class="gx-k">MRS · Instrument 01</p><h2>Genesis</h2><p class="gx-s"></p><p class="gx-by"></p></div>
+<nav class="gx-end" aria-label="${L3("Sources", "Kaynaklar", "Quellen")}"></nav>
 <canvas class="gx-top"></canvas>
 <div class="gx-spark"></div>
 <div class="gx-ctl">
@@ -145,6 +148,7 @@ dlg.innerHTML = `
   <button class="gx-skip" type="button">${L3("Skip intro", "Girişi geç", "Intro überspringen")}<kbd>esc</kbd></button>
 </div>`;
 const $ = s => dlg.querySelector(s);
+const card = $(".gx-card"), endCard = $(".gx-end"), lbs = [...dlg.querySelectorAll(".gx-lb")];
 const stage = $(".gx-stage"), cv = $(".gx-gl"), fx = $(".gx-fx"), top = $(".gx-top"), hud = $(".gx-hud"), eqbox = $(".gx-eq"), spark = $(".gx-spark"), skipBtn = $(".gx-skip");
 
 /* ---------------- palette, read live from the site's own tokens ---------------- */
@@ -195,6 +199,14 @@ dlg.showModal();
 dlg.focus();
 html.classList.add("genesis-on");
 $(".gx-honest").textContent = L3("equations verbatim from the formula sheet, the homepage chapters and standard definitions · synthetic fields labelled", "denklemler formül sayfasından, ana sayfa bölümlerinden ve standart tanımlardan aynen · sentetik alanlar belirtilmiştir", "Gleichungen wörtlich aus Formelblatt, Startseiten-Kapiteln und Standarddefinitionen · synthetische Felder gekennzeichnet") + (CITY ? L3(" · Ankara: real building footprints", " · Ankara: gerçek bina tabanları", " · Ankara: reale Gebäudegrundrisse") : "");
+{ const h1 = document.querySelector(".hero h1"), nm = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
+  card.querySelector(".gx-s").textContent = L3("From the Planck length to a city · twenty-three equations, computed live", "Planck uzunluğundan bir kente · canlı hesaplanan yirmi üç denklem", "Von der Planck-Länge zur Stadt · dreiundzwanzig Gleichungen, live berechnet");
+  card.querySelector(".gx-by").textContent = nm;
+  const ln = (href, txt, sub) => `<a href="${href}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}><b>${txt}</b><small>${sub}</small></a>`;
+  endCard.innerHTML = `<p>${L3("Sources", "Kaynaklar", "Quellen")}</p>` + ln("math.html", L3("Formula sheet", "Formül sayfası", "Formelblatt"), L3("every equation, verbatim", "her denklem, aynen", "jede Gleichung, wörtlich"))
+    + ln("work.html", L3("Papers & projects", "Makaleler ve projeler", "Artikel & Projekte"), L3("urban manuscript · fractal papers", "kent makalesi · fraktal makaleler", "Stadtmanuskript · Fraktalartikel"))
+    + ln("https://github.com/mustafaras/horizon-quantum-gravity-atlas", L3("Horizon atlas", "Ufuk atlası", "Horizont-Atlas"), "GitHub")
+    + (CITY ? ln("https://github.com/microsoft/GlobalMLBuildingFootprints", L3("Building footprints", "Bina tabanları", "Gebäudegrundrisse"), "© Microsoft · ODbL 1.0") : ""); }
 if (CITY) $(".gx-credit").textContent = `Ankara · ${CITY.n.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("buildings", "bina", "Gebäude")} · © Microsoft · ${CITY.source} · ${CITY.licence}`;
 done();
 
@@ -652,8 +664,24 @@ precision highp float; uniform sampler2D s; uniform vec2 dir; in vec2 uv; out ve
 void main(){ vec3 c = texture(s, uv).rgb*.227 + (texture(s, uv+dir*1.385).rgb + texture(s, uv-dir*1.385).rgb)*.316 + (texture(s, uv+dir*3.231).rgb + texture(s, uv-dir*3.231).rgb)*.07; o = vec4(c, 1.); }`;
 const COMP_FS = `#version 300 es
 precision highp float;
-uniform sampler2D s, b1, b2; uniform vec3 bg; uniform float glow, time, paper, dof, focus; uniform vec2 px;
+uniform sampler2D s, b1, b2; uniform vec3 bg; uniform float glow, time, paper, dof, focus, grade, tm, gon; uniform vec2 px;
 in vec2 uv; out vec4 o;
+/* ACES filmic curve (Narkowicz fit), normalised so that white stays white */
+vec3 aces(vec3 x){ return clamp((x*(2.51*x + .03))/(x*(2.43*x + .59) + .14), 0., 1.); }
+/* per-theme grade: the ACES shoulder rolls off what the bloom pushes past white (mid-tones are left as drawn),
+   then a light split tone, a gentle S-curve and saturation */
+vec3 gradeC(vec3 c){
+  /* hue-preserving: the curve acts on the largest channel, with white at 2 (bloom headroom), and only past ~0.85 */
+  const float E = 1.6;
+  float mc = max(max(c.r, c.g), max(c.b, 1e-4)), fm = aces(vec3(mc*E)).x/aces(vec3(2.*E)).x;
+  vec3 t = c*mix(1., fm/mc, tm*smoothstep(.85, 1.6, mc));
+  float l = dot(t, vec3(.2126, .7152, .0722));
+  vec3 sh = grade < .5 ? vec3(-.005, .001, .009) : grade < 1.5 ? vec3(.005, .002, -.004) : vec3(-.003, .006, .002);
+  vec3 hi = grade < .5 ? vec3(.012, .004, -.008) : grade < 1.5 ? vec3(.002, 0., -.005) : vec3(.014, .004, -.010);
+  t += sh*(1. - smoothstep(0., .45, l)) + hi*smoothstep(.5, 1., l);
+  vec3 s_ = clamp(t, 0., 1.); t = mix(t, s_*s_*(3. - 2.*s_), grade > .5 && grade < 1.5 ? .04 : .09);
+  return mix(vec3(dot(t, vec3(.2126, .7152, .0722))), t, grade > .5 && grade < 1.5 ? .97 : 1.04);
+}
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time)*43758.5453); }
 float h0(vec2 p){ return fract(sin(dot(p, vec2(41.37,289.13)))*15731.743); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h0(i), h0(i + vec2(1., 0.)), f.x), mix(h0(i + vec2(0., 1.)), h0(i + 1.), f.x), f.y); }
@@ -666,6 +694,8 @@ void main(){
     c = a/13.;
   }
   c += (texture(b1, uv).rgb*.9 + texture(b2, uv).rgb*1.1)*glow;
+  /* the grade moves every colour but the ground: the page's own --bg is kept exactly for the hand-off */
+  c = mix(c, gradeC(c) + (bg - gradeC(bg)), gon);
   vec2 q = uv - .5;
   c = mix(c, bg, smoothstep(.3, .95, length(q*vec2(1.,.8)))*(1. - paper)*.7);
   /* paper: a faint fibre and tooth on the light theme */
@@ -675,7 +705,27 @@ void main(){
   o = vec4(c, 1.);
 }`;
 
-const PR = { form: prog(QUAD_VS, FORM_FS), gs: prog(QUAD_VS, GS_FS), mesh: prog(MESH_VS, MESH_FS), surf: prog(SURF_VS, SURF_FS), tile: prog(TILE_VS, TILE_FS), down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
+/* scene changes: the previous frame dissolves into the new one through a value-noise mask, edged in the signal */
+const DISS_FS = `#version 300 es
+precision highp float;
+uniform sampler2D s, pv; uniform float k, paper, seed, asp; uniform vec3 sig;
+in vec2 uv; out vec4 o;
+float h0(vec2 p){ return fract(sin(dot(p, vec2(41.37,289.13)) + seed)*15731.743); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h0(i), h0(i + vec2(1., 0.)), f.x), mix(h0(i + vec2(0., 1.)), h0(i + 1.), f.x), f.y); }
+void main(){
+  vec3 c = texture(s, uv).rgb;
+  if (k < 1.) {
+    vec2 q = uv*vec2(asp, 1.);
+    float n = .55*vn(q*4.) + .3*vn(q*9.) + .15*vn(q*23.);
+    n = mix(n, length(uv - .5)*1.2, .35);           /* a slight bias: the new scene opens from the centre */
+    float e = k*1.3 - .15, m = smoothstep(e - .05, e, n);
+    c = mix(c, texture(pv, uv).rgb, m);
+    float edge = 1. - smoothstep(0., .035, abs(n - e));
+    c += sig*edge*(1. - k)*mix(1.1, .55, paper);
+  }
+  o = vec4(c, 1.);
+}`;
+const PR = { diss: prog(QUAD_VS, DISS_FS), form: prog(QUAD_VS, FORM_FS), gs: prog(QUAD_VS, GS_FS), mesh: prog(MESH_VS, MESH_FS), surf: prog(SURF_VS, SURF_FS), tile: prog(TILE_VS, TILE_FS), down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
 
 const quad = gl.createVertexArray(); gl.bindVertexArray(quad);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -1124,6 +1174,9 @@ const FLIP_TOTAL = .85 + 1.15 * 1.02;
 const surfAlpha = t => Math.PI / 2 * (1 - inout(span(t, T.minimal + .4, T.mobius - .3)));
 const scene = target(cv.width, cv.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
 const finalT = target(cv.width, cv.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+const outA = target(cv.width, cv.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), snapT = target(cv.width, cv.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+const DISS = { at: -1e9, si: -1, drawn: false, seed: 0 };
+const LANDI = () => [ORDER.indexOf("kde"), ORDER.indexOf("lisa")];
 const depthRB = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, depthRB);
 gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, cv.width, cv.height);
 gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRB);
@@ -1285,13 +1338,28 @@ const KEYS = [   /* t, elevation°, azimuth, distance, look-at z */
   [T.fractal + .9, 89.9, 6.2832, 1, 0], [T.formb, 89.9, 6.2832, 1, 0], [T.r1, 54, 5.86, .9, .12], [T.end + 4, 51, 5.66, .92, .1]
 ];
 let MVP, EYE, TILT = 0, HGT = 0, camAz = 0, camEl = 0;
+/* the camera rides a spline through the keys: cubic Hermite with Catmull–Rom tangents (non-uniform knots),
+   limited Fritsch–Carlson style so a held key or a turning point never overshoots; velocity is continuous */
+const KT = KEYS.map(k => k[0]), KV = KEYS.map(k => [k[1], k[2], k[3], k[4], k[5] || 0, k[6] || 0]);
+const KM = KV.map((v, i) => v.map((_, c) => {
+  if (i === 0 || i === KV.length - 1) return 0;
+  const d0 = (KV[i][c] - KV[i - 1][c]) / (KT[i] - KT[i - 1] || 1e-6), d1 = (KV[i + 1][c] - KV[i][c]) / (KT[i + 1] - KT[i] || 1e-6);
+  if (d0 * d1 <= 0) return 0;
+  const m = (KV[i + 1][c] - KV[i - 1][c]) / (KT[i + 1] - KT[i - 1]);
+  return Math.sign(m) * Math.min(Math.abs(m), 3 * Math.abs(d0), 3 * Math.abs(d1));
+}));
+function camAt(t) {
+  let i = 0; while (i < KT.length - 2 && t >= KT[i + 1]) i++;
+  const h = KT[i + 1] - KT[i] || 1e-6, u = clamp((t - KT[i]) / h), u2 = u * u, u3 = u2 * u;
+  const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+  return KV[i].map((a, c) => h00 * a + h10 * h * KM[i][c] + h01 * KV[i + 1][c] + h11 * h * KM[i + 1][c]);
+}
 function camera(t) {
-  let i = 0; while (i < KEYS.length - 2 && t >= KEYS[i + 1][0]) i++;
-  const A = KEYS[i], B = KEYS[i + 1], k = inout(span(t, A[0], B[0]));
-  const elD = clamp(lerp(A[1], B[1], k) + (A[1] < 89 || B[1] < 89 ? camEl : 0), 8, 89.9), el = elD * Math.PI / 180, az = lerp(A[2], B[2], k) + camAz, d = D0 * lerp(A[3], B[3], k), tz = lerp(A[4], B[4], k), ty = lerp(A[5] || 0, B[5] || 0, k);
+  const [e0, a0, d_, tz, ty, sx] = camAt(t), held = e0 < 89;
+  const elD = clamp(e0 + (held ? camEl : 0), 8, 89.9), el = elD * Math.PI / 180, az = a0 + camAz, d = D0 * d_;
   EYE = [d * Math.cos(el) * Math.sin(az), d * Math.sin(el) + ty, d * Math.cos(el) * Math.cos(az) + tz];
   MVP = mul(PROJ, lookAt(EYE, [0, ty, tz], [0, 1, 0]));
-  const sx = lerp(A[6] || 0, B[6] || 0, k); if (sx) for (let c = 0; c < 4; c++) MVP[c * 4] += sx * MVP[c * 4 + 3];   /* lens shift */
+  if (sx) for (let c = 0; c < 4; c++) MVP[c * 4] += sx * MVP[c * 4 + 3];   /* lens shift */
   TILT = clamp((89.9 - elD) / 35);
   HGT = .11 * inout(span(t, T.formb, T.r1));
 }
@@ -1371,14 +1439,27 @@ function render(t) {
     blurPass(bA, bB, 1, 0); blurPass(bB, bA, 0, 1); blurPass(bA, cA, 1, 0); blurPass(cA, cB, 0, 1); blurPass(cB, cA, 1.6, 0); blurPass(cA, cB, 0, 1.6);
   }
   const flipping = flipAt !== null;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, flipping ? finalT.fb : null); gl.viewport(0, 0, cv.width, cv.height);
+  /* a scene change (outside the land's own tile morphs) keeps the last frame for the dissolve */
+  { const si = sceneAt(t), [l0, l1] = LANDI();
+    if (si !== DISS.si) { const land = si >= l0 && si <= l1 && DISS.si >= l0 - 1 && DISS.si <= l1 && Math.abs(si - DISS.si) === 1;
+      if (DISS.drawn && DISS.si >= 0 && !land && !flipping) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, outA.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, snapT.fb);
+        gl.blitFramebuffer(0, 0, cv.width, cv.height, 0, 0, cv.width, cv.height, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); DISS.at = t; DISS.seed = (DISS.seed + 7.31) % 97; }
+      DISS.si = si; } }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, outA.fb); gl.viewport(0, 0, cv.width, cv.height);
   const cu = PR.comp.u; gl.useProgram(PR.comp.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex); gl.uniform1i(cu.s, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bA.tex); gl.uniform1i(cu.b1, 1);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, cB.tex); gl.uniform1i(cu.b2, 2);
   gl.uniform3fv(cu.bg, Cc.bg); gl.uniform1f(cu.glow, QUAL > 0 ? PAL.glow : 0); gl.uniform1f(cu.time, t % 7); gl.uniform1f(cu.paper, PAL.paper);
   { const fp = project(MVP, 0, .05, 0); gl.uniform1f(cu.dof, QUAL > 1 && !flipping ? .65 * TILT * (1 - W.Mn) * (1 - W.P) : 0); gl.uniform1f(cu.focus, clamp(1 - fp[1] / VH, .2, .8)); gl.uniform2f(cu.px, 1 / cv.width, 1 / cv.height); }
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
+  { const th = html.getAttribute("data-theme"); gl.uniform1f(cu.grade, th === "light" ? 1 : th === "forge" ? 2 : 0); gl.uniform1f(cu.tm, PAL.paper ? 0 : 1); gl.uniform1f(cu.gon, NOGRADE ? 0 : 1); }
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  { const du = PR.diss.u; gl.useProgram(PR.diss.p); gl.bindFramebuffer(gl.FRAMEBUFFER, flipping ? finalT.fb : null); gl.viewport(0, 0, cv.width, cv.height);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, snapT.tex); gl.uniform1i(du.pv, 1);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, outA.tex); gl.uniform1i(du.s, 0);
+    gl.uniform1f(du.k, clamp((t - DISS.at) / .9, 0, 1)); gl.uniform1f(du.paper, PAL.paper); gl.uniform1f(du.seed, DISS.seed); gl.uniform1f(du.asp, ASPECT); gl.uniform3fv(du.sig, Cc.a);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); DISS.drawn = true; }
+  gl.activeTexture(gl.TEXTURE0);
   if (flipping) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1972,7 +2053,7 @@ PARAMS.splice(17, 0, `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("
   PARAMS.splice(14, 0, `n = 140 · r: 0.04 → 0.55 → r* · ${L3("height = (points within r − λπr²) / √(λπr²)", "yükseklik = (r içindeki nokta − λπr²) / √(λπr²)", "Höhe = (Punkte in r − λπr²) / √(λπr²)")} · ${csr}`);
   PARAMS.splice(16, 0, RC ? `${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("settlements", "yerleşim", "Siedlungen")} · ${L3("buildings < 25 m apart join (CCA, raster 25 m)", "25 m'den yakın binalar birleşir (CCA, 25 m raster)", "Gebäude < 25 m Abstand verbinden sich (CCA, Raster 25 m)")} · ${L3("height = log S_r · OLS on the 400 largest", "yükseklik = log S_r · en büyük 400 üzerinde EKK", "Höhe = log S_r · KQ über die 400 größten")}`
     : L3("connected tiles with density > 0.2 (synthetic) · height = log S_r · OLS", "yoğunluğu > 0.2 olan bitişik karolar (sentetik) · yükseklik = log S_r · EKK", "verbundene Kacheln mit Dichte > 0,2 (synthetisch) · Höhe = log S_r · KQ")); }
-let lastI = -1;
+let lastI = -1, CARD_A = 0;
 function hudFrame(t) {
   const i = sceneAt(t);
   if (i !== lastI) { lastI = i; $(".gx-phase").textContent = NAMES[i]; $(".gx-name").textContent = `${String(i + 1).padStart(2, "0")} / ${NAMES.length} · ${NAMES[i]}`; $(".gx-params").textContent = PARAMS[i]; }
@@ -1989,6 +2070,14 @@ function hudFrame(t) {
   $(".gx-credit").classList.toggle("gx-off", !CITY || t < T.hes - .2 || t >= T.lisa);
     $(".gx-ctl").classList.toggle("gx-off", t > T.c0 + .1);
   if (t < T.fly) showScene(i);
+  /* the title card over letterbox bars, then the end card with the sources while Form B stands */
+  const cA = up(t, .15, .5) * down(t, 1.6, .5), lb = up(t, 0, .45) * down(t, 1.9, .7);
+  card.style.opacity = cA.toFixed(3); card.style.transform = `translate(-50%, calc(-50% + ${(8 * (1 - cA)).toFixed(1)}px))`; card.style.letterSpacing = "";
+  card.querySelector("h2").style.letterSpacing = `${(.18 + .1 * span(t, .15, 2.1)).toFixed(3)}em`;
+  lbs.forEach(b => b.style.transform = `scaleY(${lb.toFixed(3)})`);
+  CARD_A = cA; hud.style.opacity = (1 - .9 * cA).toFixed(3);
+  const eA = up(t, T.formb + .2, .5) * down(t, T.c0 - .3, .4);
+  endCard.style.opacity = eA.toFixed(3); endCard.classList.toggle("gx-live", eA > .5);
 }
 
 /* ---------------- the spark: Planck cell → brand dot ---------------- */
@@ -2033,7 +2122,7 @@ function flipFrame(t) {
   const d = r && r.width ? Math.hypot(r.left + r.width / 2 - flipOrigin[0], r.top + r.height / 2 - flipOrigin[1]) / Math.hypot(VW, VH) * 1.15 : .3;
   /* the equation steps back while the particles write the mark, then returns to fly into the page */
   const mk = t >= T.c0 && t < T.c0 + MONO ? 1 - .82 * Math.sin(Math.PI * (t - T.c0) / MONO) : 1;
-  eqbox.style.opacity = (mk * (1 - clamp((pr - d) / .35))).toFixed(3);
+  eqbox.style.opacity = (mk * (1 - CARD_A) * (1 - clamp((pr - d) / .35))).toFixed(3);
   return k;
 }
 
@@ -2068,7 +2157,7 @@ function drawProbe(t) {
 }
 
 /* ---------------- quality: steps down when frames run long; ?gxq= forces a level, ?gxdebug shows the meter ---------------- */
-const QFORCE = parseFloat(qs.get("gxq")), DBG = qs.has("gxdebug");
+const QFORCE = parseFloat(qs.get("gxq")), DBG = qs.has("gxdebug"), NOGRADE = qs.has("gxnograde");
 let QUAL = isNaN(QFORCE) ? 2 : clamp(QFORCE | 0, 0, 2), ftE = 16, slowFor = 0;
 const dbg = DBG ? Object.assign(document.createElement("div"), { className: "gx-dbg" }) : null; if (dbg) dlg.appendChild(dbg);
 function perfFrame(real) {
