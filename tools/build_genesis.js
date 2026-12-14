@@ -3,7 +3,9 @@
    Every equation is prerendered here with the same KaTeX 0.16.9 the formula
    sheet uses, from the same sources: tools/formulas.js (the formula sheet)
    and tools/build_hero.js (the homepage chapters). Nothing is retyped.
+   The real city is embedded from tools/data/ankara.json (tools/fetch_city.py) when present.
    Usage: node tools/build_genesis.js            → assets/js/genesis.js
+          node tools/build_genesis.js --synthetic → leaves the real city out (synthetic fallback)
           node tools/build_genesis.js --proto    → adds a replay pill, plays every visit */
 const katex = require("./vendor/katex.min.js");
 const fs = require("fs"), path = require("path");
@@ -45,6 +47,10 @@ Object.assign(TEX, {
   lpB: String.raw`\frac{\partial u}{\partial t}=D\,\nabla^2 u`,
   dvA: String.raw`\nabla\cdot v=\frac{\partial v_x}{\partial x}+\frac{\partial v_y}{\partial y}`,
   dvB: String.raw`\nabla\times v=\frac{\partial v_y}{\partial x}-\frac{\partial v_x}{\partial y}`,
+  rpA: String.raw`\hat K(r)=\frac{A}{n(n-1)}\sum_{i\neq j} I(d_{ij}\le r)`,
+  rpB: String.raw`\hat L(r)=\sqrt{\hat K(r)/\pi},\qquad L(r)=r\ \text{under CSR}`,
+  zfA: String.raw`S_r=S_1\,r^{-\zeta}`,
+  zfB: String.raw`\log S_r=\log S_1-\zeta\,\log r`,
   chlA: String.raw`w=\cos(m\pi x)\cos(n\pi y)\pm\cos(n\pi x)\cos(m\pi y)`,
   chlB: String.raw`w=0\;\Rightarrow\;\text{nodal lines}`,
   minA: mins[0], minB: `${mins[6]},\\qquad ${mins[7]}`, minC: `${mins[2]},\\qquad ${mins[8]}`
@@ -53,8 +59,15 @@ const html = {};
 for (const [k, tex] of Object.entries(TEX)) html[k] = katex.renderToString(tex, { displayMode: true, output: "htmlAndMathml", throwOnError: true, trust: false, strict: "error" });
 const META = {};
 for (const e of F.EQUATIONS) META[e.id] = { title: F.LANGS.map(l => e.title[l]), src: `${F.REPOS[e.source.repo].label} · ${e.source.label}` };
+/* the real city (tools/fetch_city.py → tools/data/ankara.json); without it the film keeps its synthetic city */
+const cityPath = path.join(__dirname, "data", "ankara.json");
+let CITY = null;
+if (fs.existsSync(cityPath) && !process.argv.includes("--synthetic")) {
+  const c = JSON.parse(fs.readFileSync(cityPath, "utf8"));
+  CITY = { name: c.name, source: c.source, licence: c.licence, release: c.release, km: c.km, nx: c.nx, ny: c.ny, n: c.n, cca_m: c.cca_m, clusters: c.clusters, area: c.area, count: c.count, pts: c.pts, zipf: c.zipf, crank: c.crank };
+}
 const proto = process.argv.includes("--proto");
-const out = src.replace("__PROTO__", proto ? "true" : "false").replace("__TEX__", JSON.stringify(html)).replace("__META__", JSON.stringify(META));
+const out = src.replace("__PROTO__", proto ? "true" : "false").replace("__TEX__", JSON.stringify(html)).replace("__META__", JSON.stringify(META)).replace("__CITY__", JSON.stringify(CITY));
 const dest = path.join(__dirname, "..", "assets", "js", "genesis.js");
 fs.writeFileSync(dest, out);
-console.log(path.relative(process.cwd(), dest), out.length, "bytes", proto ? "(prototype)" : "");
+console.log(path.relative(process.cwd(), dest), out.length, "bytes", proto ? "(prototype)" : "", CITY ? `· city: ${CITY.name}, ${CITY.n} buildings` : "· synthetic city");

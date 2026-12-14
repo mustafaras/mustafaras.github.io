@@ -14,6 +14,7 @@ const html = document.documentElement;
 const PROTO = __PROTO__;
 const TEX = __TEX__;
 const META = __META__;
+const CITY = __CITY__;   /* the real city (tools/data/ankara.json) or null */
 const done = () => html.classList.add("genesis-done");
 
 const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
@@ -76,9 +77,9 @@ const MONO = 1.0;   /* seconds the particles spend drawing the monogram before t
 /* ---------------- timeline (s) ---------------- */
 const T = {
   planck: 0, horizon: 2.2, einstein: 5.4, rt: 8.8, base: 11.8, drum: 14.8, chl: 18.1, minimal: 24.5, mobius: 26.3, torus: 28.1,
-  jac: 30.0, phase: 33.3, hes: 36.6, kde: 40.4, huff: 44.2, lap: 48.0, div: 51.8, lisa: 55.6, cls: 59.4,
-  fractal: 64.0, m0: 66.2, m1: 67.2, formb: 67.7, r1: 69.1, c0: 69.4, fly: 70.7, flip0: 71.7, spk0: 72.05, spk1: 72.75,
-  sweep0: 72.95, sweep1: 73.75, end: 74.1
+  jac: 30.0, phase: 33.3, hes: 36.6, kde: 40.4, rip: 44.2, huff: 48.0, zipf: 51.8, lap: 55.6, div: 59.4, lisa: 63.2, cls: 67.0,
+  fractal: 71.6, m0: 73.8, m1: 74.8, formb: 75.3, r1: 76.7, c0: 77.0, fly: 78.3, flip0: 79.3, spk0: 79.65, spk1: 80.35,
+  sweep0: 80.55, sweep1: 81.35, end: 81.7
 };
 
 /* ---------------- easing & helpers ---------------- */
@@ -125,7 +126,7 @@ dlg.innerHTML = `
     <i class="gx-mk a"></i><i class="gx-mk b"></i><i class="gx-mk c"></i><i class="gx-mk d"></i>
     <i class="gx-cross x"></i><i class="gx-cross y"></i>
     <div class="gx-tl"><b>MRS · Instrument 01</b><span class="gx-phase"></span></div>
-    <div class="gx-tr"><span class="gx-clock"></span><span class="gx-scale"></span><span class="gx-honest"></span></div>
+    <div class="gx-tr"><span class="gx-clock"></span><span class="gx-scale"></span><span class="gx-honest"></span><span class="gx-credit"></span></div>
     <div class="gx-params"></div>
     <div class="gx-bl"></div>
     <div class="gx-coord"><span class="gx-lat"></span> · <span class="gx-lon"></span><small class="gx-coord-note"></small></div>
@@ -193,7 +194,8 @@ dlg.tabIndex = -1;
 dlg.showModal();
 dlg.focus();
 html.classList.add("genesis-on");
-$(".gx-honest").textContent = L3("equations verbatim from the formula sheet, the homepage chapters and standard definitions · synthetic fields labelled", "denklemler formül sayfasından, ana sayfa bölümlerinden ve standart tanımlardan aynen · sentetik alanlar belirtilmiştir", "Gleichungen wörtlich aus Formelblatt, Startseiten-Kapiteln und Standarddefinitionen · synthetische Felder gekennzeichnet");
+$(".gx-honest").textContent = L3("equations verbatim from the formula sheet, the homepage chapters and standard definitions · synthetic fields labelled", "denklemler formül sayfasından, ana sayfa bölümlerinden ve standart tanımlardan aynen · sentetik alanlar belirtilmiştir", "Gleichungen wörtlich aus Formelblatt, Startseiten-Kapiteln und Standarddefinitionen · synthetische Felder gekennzeichnet") + (CITY ? L3(" · Ankara: real building footprints", " · Ankara: gerçek bina tabanları", " · Ankara: reale Gebäudegrundrisse") : "");
+if (CITY) $(".gx-credit").textContent = `Ankara · ${CITY.n.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("buildings", "bina", "Gebäude")} · © Microsoft · ${CITY.source} · ${CITY.licence}`;
 done();
 
 const VW = innerWidth, VH = innerHeight, ASPECT = VW / VH;
@@ -777,10 +779,67 @@ const phaseY = (t, x, y) => { const A = phaseA(t); return (.26 * Math.tanh(Math.
 const UC = [[.05, .02, .05, .78, 0, 1.7], [-.72, .32, .06, .5, 1.3, 1.4], [.78, -.38, .045, .55, 2.6, 2.1], [.62, .5, .07, .42, 4.0, 1.2], [-.55, -.5, .05, .45, 5.1, 1.9],
   [-.15, -.4, .05, -.38, .7, 1.1], [1.05, .1, .08, -.28, 3.3, 1.5]];
 /* the centres breathe and drift; the fourth emerges during the Hessian scene */
-const centres = t => UC.map(([x, y, s, A, ph, w], k) => { const tt = t - T.hes; return [x + .06 * Math.sin(.45 * tt + ph), y + .05 * Math.cos(.38 * tt + ph), s, A * (k === 3 ? up(tt, 1.4, 1.2) : 1) * (1 + .32 * Math.sin(w * tt + ph))]; });
-const densC = (C, x, y) => { let v = 0; for (const [cx, cy, s, A] of C) v += A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); return v; };
-const gradC = (C, x, y) => { let gx = 0, gy = 0; for (const [cx, cy, s, A] of C) { const e = A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); gx -= 2 * (x - cx) / s * e; gy -= 2 * (y - cy) / s * e; } return [gx, gy]; };
-const hessC = (C, x, y) => { const H = [0, 0, 0]; for (const [cx, cy, s, A] of C) { const dx = x - cx, dy = y - cy, e = A * Math.exp(-(dx * dx + dy * dy) / s); H[0] += e * (4 * dx * dx / (s * s) - 2 / s); H[1] += e * 4 * dx * dy / (s * s); H[2] += e * (4 * dy * dy / (s * s) - 2 / s); } return H; };
+const centresS = t => UC.map(([x, y, s, A, ph, w], k) => { const tt = t - T.hes; return [x + .06 * Math.sin(.45 * tt + ph), y + .05 * Math.cos(.38 * tt + ph), s, A * (k === 3 ? up(tt, 1.4, 1.2) : 1) * (1 + .32 * Math.sin(w * tt + ph))]; });
+const densS = (C, x, y) => { let v = 0; for (const [cx, cy, s, A] of C) v += A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); return v; };
+const gradS = (C, x, y) => { let gx = 0, gy = 0; for (const [cx, cy, s, A] of C) { const e = A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); gx -= 2 * (x - cx) / s * e; gy -= 2 * (y - cy) / s * e; } return [gx, gy]; };
+const hessS = (C, x, y) => { const H = [0, 0, 0]; for (const [cx, cy, s, A] of C) { const dx = x - cx, dy = y - cy, e = A * Math.exp(-(dx * dx + dy * dy) / s); H[0] += e * (4 * dx * dx / (s * s) - 2 / s); H[1] += e * 4 * dx * dy / (s * s); H[2] += e * (4 * dy * dy / (s * s) - 2 / s); } return H; };
+/* ---------------- the real city: Ankara building footprints (Microsoft Global ML Building Footprints, ODbL) ----------------
+   tools/fetch_city.py reduces the footprints in a 19.2 × 11.9 km box to 72×45 tiles (built area, building count),
+   140 buildings drawn at random and the settlement clusters; the film reads those grids. Without them it falls
+   back to the synthetic city above. North is away from the camera at azimuth 0 (−y). */
+const RC = (() => {
+  if (!CITY) return null;
+  const nx = CITY.nx, ny = CITY.ny, ratio = CITY.km[0] / CITY.km[1];
+  /* the data box fitted inside the tile field (contain): outside it there is no data, density 0 */
+  const RX = SA >= ratio ? EXT * ratio : EXT * SA, RY = RX / ratio, kmPer = CITY.km[0] / (2 * RX);
+  const pct = (a, q) => { const b = Float32Array.from(a).sort(); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; };
+  const a99 = pct(CITY.area, .99), c99 = pct(CITY.count, .99);
+  const cover = Float32Array.from(CITY.area, v => v / a99), cnt = Float32Array.from(CITY.count, v => v / c99);
+  /* Gaussian scale space of the built area (σ in tiles), each level normalised to its maximum */
+  const blur = (src, sg) => {
+    const R = Math.ceil(sg * 3), K = []; let S = 0; for (let d = -R; d <= R; d++) { const w = Math.exp(-d * d / (2 * sg * sg)); K.push(w); S += w; }
+    const tmp = new Float32Array(nx * ny), o = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let v = 0; for (let d = -R; d <= R; d++) { const ii = i + d; if (ii >= 0 && ii < nx) v += K[d + R] * src[j * nx + ii]; } tmp[j * nx + i] = v / S; }
+    let mx = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let v = 0; for (let d = -R; d <= R; d++) { const jj = j + d; if (jj >= 0 && jj < ny) v += K[d + R] * tmp[jj * nx + i]; } o[j * nx + i] = v / S; mx = Math.max(mx, v / S); }
+    for (let k = 0; k < o.length; k++) o[k] /= mx; return o;
+  };
+  const SIG = [4, 3, 2.2, 1.8], LV = SIG.map(sg => blur(cover, sg));
+  const uv = (x, y) => [(x / RX + 1) / 2, (1 - y / RY) / 2];
+  const world = (u, v) => [(2 * u - 1) * RX, (1 - 2 * v) * RY];
+  const samp = (L, x, y) => {
+    const [u, v] = uv(x, y); if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+    const fx = clamp(u * nx - .5, 0, nx - 1), fy = clamp(v * ny - .5, 0, ny - 1), i = Math.min(nx - 2, Math.floor(fx)), j = Math.min(ny - 2, Math.floor(fy)), a = fx - i, b = fy - j;
+    return (L[j * nx + i] * (1 - a) + L[j * nx + i + 1] * a) * (1 - b) + (L[(j + 1) * nx + i] * (1 - a) + L[(j + 1) * nx + i + 1] * a) * b;
+  };
+  const cell = (L, x, y) => { const [u, v] = uv(x, y); if (u < 0 || u >= 1 || v < 0 || v >= 1) return 0; return L[Math.floor(v * ny) * nx + Math.floor(u * nx)]; };
+  /* the level in use: a position on the σ ladder, set per frame by cityAt(t) */
+  let lev = 1;
+  const dens = (x, y) => { const i = Math.min(SIG.length - 2, Math.floor(lev)), f = lev - i; return lerp(samp(LV[i], x, y), samp(LV[i + 1], x, y), f); };
+  const h = 2 * RX / nx;   /* finite-difference step: one data tile */
+  const grad = (x, y) => [(dens(x + h, y) - dens(x - h, y)) / (2 * h), (dens(x, y + h) - dens(x, y - h)) / (2 * h)];
+  const hess = (x, y) => { const f0 = dens(x, y);
+    return [(dens(x + h, y) - 2 * f0 + dens(x - h, y)) / (h * h), (dens(x + h, y + h) - dens(x + h, y - h) - dens(x - h, y + h) + dens(x - h, y - h)) / (4 * h * h), (dens(x, y + h) - 2 * f0 + dens(x, y - h)) / (h * h)]; };
+  /* density peaks on a σ = 2.4 level: 3×3 maxima, strongest first, at least 0.42 apart */
+  const L1 = blur(cover, 2.4), cand = [];
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v = L1[j * nx + i]; let m = true; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if ((di || dj) && L1[(j + dj) * nx + i + di] > v) m = false; if (m && v > .2) cand.push([v, ...world((i + .5) / nx, (j + .5) / ny)]); }
+  cand.sort((p, q) => q[0] - p[0]);
+  const peaks = []; for (const c of cand) if (peaks.every(p => Math.hypot(p[1] - c[1], p[2] - c[2]) > .42)) peaks.push(c);
+  const C = peaks.slice(0, 7).map(([v, x, y]) => [x, y, .05, v]);
+  /* Hessian scale: |λ| at the 90th percentile on the middle level */
+  lev = 1.5; const lam = []; for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) { const [x, y] = world((i + .5) / nx, (j + .5) / ny), [a, b, c] = hess(x, y), tr = a + c, d = Math.sqrt(Math.max(tr * tr / 4 - (a * c - b * b), 0)); lam.push(Math.max(Math.abs(tr / 2 - d), Math.abs(tr / 2 + d))); }
+  const hsc = Math.sqrt(pct(lam, .9)) * 1.1; lev = 1;
+  /* the probe's path: from the lowest point within reach of the main peak, straight up to it */
+  const P0 = C[0]; let lo = [1e9, P0[0], P0[1]];
+  lev = 3; for (let k = 0; k < 400; k++) { const an = k * 2.39996, r = .25 + .55 * (k / 400); const x = P0[0] + r * Math.cos(an), y = P0[1] + r * Math.sin(an), [u, v] = uv(x, y); if (u > .05 && u < .95 && v > .05 && v < .95) { const f = dens(x, y); if (f < lo[0]) lo = [f, x, y]; } } lev = 1;
+  const path = [[lo[1], lo[2]], [lerp(lo[1], P0[0], .45), lerp(lo[2], P0[1], .45)], [lerp(lo[1], P0[0], .8), lerp(lo[2], P0[1], .8)], [P0[0], P0[1]]];
+  return { nx, ny, RX, RY, kmPer, uv, world, samp, cell, cover, cnt, dens, grad, hess, C, hsc, path, setLev: v => { lev = clamp(v, 0, SIG.length - 1); }, SIG, n: CITY.n };
+})();
+/* the Hessian scene walks the σ ladder from coarse to fine: a few broad caps split into the real centres */
+const cityAt = t => { if (RC) RC.setLev(t < T.kde ? 3 * inout(span(t, T.hes + .6, T.hes + 3.0)) : 3); };
+const centres = RC ? () => RC.C : centresS;
+const densC = RC ? (C, x, y) => RC.dens(x, y) : densS, gradC = RC ? (C, x, y) => RC.grad(x, y) : gradS, hessC = RC ? (C, x, y) => RC.hess(x, y) : hessS;
+const HSC = RC ? RC.hsc : 5.5;
+const kmOf = w => RC ? w * RC.kmPer : null;
 const LN = HXN * HYN, LF = new Float32Array(LN * 4), LC = new Float32Array(LN * 4), LTMP = new Float32Array(LN), KTMP = new Float32Array(LN), LBUF = [new Float32Array(LN * 7), new Float32Array(LN * 7)];
 const tileX = i => ((i + .5) / HXN * 2 - 1) * EXT * SA, tileY = j => ((j + .5) / HYN * 2 - 1) * EXT;
 const tileOf = (x, y) => [clamp(Math.floor((x / (EXT * SA) + 1) / 2 * HXN), 0, HXN - 1), clamp(Math.floor((y / EXT + 1) / 2 * HYN), 0, HYN - 1)];
@@ -795,21 +854,25 @@ let LPAL = null;   /* palette, 0–1, refreshed per frame */
 /* 13 · Hessian of the density: caps are centres, saddles the corridors between them, bowls the voids */
 function hesTile(t, x, y, C, o) {
   const f = densC(C, x, y), [a, b, c] = hessC(C, x, y), tr = a + c, dt = a * c - b * b, d = Math.sqrt(Math.max(tr * tr / 4 - dt, 0));
-  const mag = clamp(Math.sqrt(Math.max(Math.abs(tr / 2 - d), Math.abs(tr / 2 + d))) / 5.5);
+  const mag = clamp(Math.sqrt(Math.max(Math.abs(tr / 2 - d), Math.abs(tr / 2 + d))) / HSC);
   const col = dt < 0 ? mix3(LPAL.ink.map(v => v * .3), LPAL.hot, .35 + .65 * mag) : tr > 0 ? mix3(LPAL.ink.map(v => v * .25), LPAL.cool, .3 + .7 * mag) : mix3(LPAL.ink.map(v => v * .25), LPAL.a, .3 + .7 * mag);
   o[0] = f * .46 + .015; o[1] = f * 16; o[2] = smooth(.01, .08, Math.abs(f)); o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = mag;
 }
 /* 14 · kernel density: points drawn from that city, smoothed back with bandwidth h */
 let KD = null;
 function kdeInit() {
-  const C = centres(T.kde).filter(c => c[3] > 0), r = rng(77), pts = [];
-  let fm = 0; for (let k = 0; k < 400; k++) fm = Math.max(fm, densC(C, (r() * 2 - 1) * 1.5, (r() * 2 - 1) * .9)); fm *= 1.2;
-  while (pts.length < 140) { const x = (r() * 2 - 1) * 1.5, y = (r() * 2 - 1) * .9; if (r() * fm < densC(C, x, y)) pts.push([x, y]); }
+  const C = centresS(T.kde).filter(c => c[3] > 0), r = rng(77), pts = [];
+  if (RC) for (const [u, v] of CITY.pts) pts.push(RC.world(u, v));   /* 140 real buildings */
+  else {
+    let fm = 0; for (let k = 0; k < 400; k++) fm = Math.max(fm, densS(C, (r() * 2 - 1) * 1.5, (r() * 2 - 1) * .9)); fm *= 1.2;
+    while (pts.length < 140) { const x = (r() * 2 - 1) * 1.5, y = (r() * 2 - 1) * .9; if (r() * fm < densS(C, x, y)) pts.push([x, y]); }
+  }
   const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n;
   const sg = Math.sqrt((pts.reduce((a, p) => a + (p[0] - mx) ** 2 + (p[1] - my) ** 2, 0) / n) / 2), hs = sg * Math.pow(n, -1 / 6);
   /* integrated squared error against the true density on a coarse grid: one bandwidth per frame (kdeISE) */
-  const G = [], gx = 48, gy = 30, dA = (3 / gx) * (1.8 / gy); let Z = 0;
-  for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const x = ((i + .5) / gx * 2 - 1) * 1.5, y = ((j + .5) / gy * 2 - 1) * .9, p = Math.max(densC(C, x, y), 0); G.push([x, y, p]); Z += p * dA; }
+  /* the truth: the synthetic density, or the count of all buildings per tile in the real city */
+  const BX = RC ? RC.RX : 1.5, BY = RC ? RC.RY : .9, G = [], gx = 48, gy = 30, dA = (2 * BX / gx) * (2 * BY / gy); let Z = 0;
+  for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const x = ((i + .5) / gx * 2 - 1) * BX, y = ((j + .5) / gy * 2 - 1) * BY, p = RC ? RC.cell(RC.cnt, x, y) : Math.max(densS(C, x, y), 0); G.push([x, y, p]); Z += p * dA; }
   KD = { pts, n, sg, hs, G, Z, dA, ise: [], hopt: hs, arr: pts.map((_, i) => .1 + .9 * i / n) };
 }
 function kdeISE() {
@@ -853,19 +916,22 @@ const LAP = { u: null, p: null, v: null, u0: null, steps: 0, acc: 0, added: 0, m
 const blockU = (C, i, j, seed) => { const bi = Math.floor(i / 2), bj = Math.floor(j / 2), hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7 + seed) * 43758.5453; return v - Math.floor(v); };
   const x = tileX(i), y = tileY(j); let d = 0; for (const [cx, cy, s, A] of C) if (A > 0) d += A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (s * 3.2));
   return hh(bi, bj) < .22 ? 0 : clamp(d * 1.3) * (.3 + .95 * hh(bi + 7, bj + 3)); };
+/* real city: new blocks are hashed lots (synthetic development, labelled) */
+const blockR = (i, j, seed) => { const v = Math.sin(Math.floor(i / 2) * 127.1 + Math.floor(j / 2) * 311.7 + seed) * 43758.5453, h = v - Math.floor(v); return h < .22 ? 0 : .45 + .6 * h; };
 function lapInit() {
   const C = centres(T.lap), u = new Float32Array(LN);
-  for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) u[k] = blockU(C, i, j, 1.7);
+  /* the built area of each tile (real) or a blocky synthetic density */
+  for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) u[k] = RC ? Math.min(RC.cell(RC.cover, tileX(i), tileY(j)), 1.3) : blockU(C, i, j, 1.7);
   LAP.u = u; LAP.p = u.slice(); LAP.v = u.slice(); LAP.u0 = u.slice(); LAP.mass0 = u.reduce((a, v) => a + v, 0);
 }
-const LAPNEW = { t: 2.3, c: [.95, .45], r: .36 };
+const LAPNEW = { t: 2.3, c: RC ? RC.path[0] : [.95, .45], r: .36 };
 function lapStep(t, dt) {
   if (!LAP.u) lapInit();
   const s = t - T.lap, u = LAP.u;
   /* new development: blocks drop onto one district at s = 1.9 and rise over 0.35 s */
   const want = popJ((s - LAPNEW.t) / .35);
   if (want > LAP.added) { const dk = want - LAP.added; LAP.added = want; const C = centres(T.lap);
-    for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) { const d = Math.hypot(tileX(i) - LAPNEW.c[0], tileY(j) - LAPNEW.c[1]); if (d < LAPNEW.r) { const add = dk * blockU(C, i, j, 9.3) * 1.4 * (1 - d / LAPNEW.r) ** .5; u[k] += add; LAP.p[k] += add; } } }
+    for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) { const d = Math.hypot(tileX(i) - LAPNEW.c[0], tileY(j) - LAPNEW.c[1]); if (d < LAPNEW.r) { const add = dk * (RC ? blockR(i, j, 9.3) : blockU(C, i, j, 9.3) * 1.4) * (1 - d / LAPNEW.r) ** .5; u[k] += add; LAP.p[k] += add; } } }
   /* a smooth onset, and every step is shown as a blend from the previous state: no jumps between steps */
   LAP.acc += 13 * smooth(1.0, 1.7, s) * dt; let n = Math.min(8, Math.floor(LAP.acc)); LAP.acc -= n;
   while (n-- > 0) {
@@ -884,8 +950,11 @@ function lapTile(i, j, k, sc, o) {
   o[0] = Math.min(v, 1.3) * .42 + .012; o[1] = v * 12; o[2] = smooth(.02, .08, v); o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = Math.max(Math.sqrt(m), .25 * clamp(v));
 }
 /* 17 · commuting flows: v = k(t)∇φ + rot ψ; homes are sources in the morning, sinks in the evening */
-const HOMES = [[-.95, .45, .09, -.55], [-.6, -.55, .08, -.5], [.4, .62, .09, -.45], [.95, .05, .08, -.4]], JOBS = [[.05, .02, .06, .85], [.78, -.38, .05, .55]];
-const RING = [[.05, .02, .32, .22], [-.7, .1, .08, -.18]];
+let HOMES = [[-.95, .45, .09, -.55], [-.6, -.55, .08, -.5], [.4, .62, .09, -.45], [.95, .05, .08, -.4]], JOBS = [[.05, .02, .06, .85], [.78, -.38, .05, .55]];
+let RING = [[.05, .02, .32, .22], [-.7, .1, .08, -.18]];
+/* real city: jobs on the two strongest density peaks, homes on the next four, the ring road round the first */
+if (RC && RC.C.length >= 6) { const P = RC.C; JOBS = [[P[0][0], P[0][1], .06, .85], [P[1][0], P[1][1], .05, .55]];
+  HOMES = [2, 3, 4, 5].map((q, k) => [P[q][0], P[q][1], .08 + .01 * (k & 1), -.55 + .05 * k]); RING = [[P[0][0], P[0][1], .32, .22], [P[2][0], P[2][1], .08, -.18]]; }
 const commK = t => Math.cos(Math.PI * inout(span(t - T.div, 1.4, 2.9)));
 const gG = (x, y, [cx, cy, s, A]) => { const e = A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s); return [-2 * (x - cx) / s * e, -2 * (y - cy) / s * e]; };
 const lG = (x, y, [cx, cy, s, A]) => { const r2 = (x - cx) ** 2 + (y - cy) ** 2; return A * Math.exp(-r2 / s) * (4 * r2 / (s * s) - 4 / s); };
@@ -897,7 +966,7 @@ function divTile(t, x, y, o) {
   const col = mix3(mix3(LPAL.ink.map(c => c * .25), dv > 0 ? LPAL.a : LPAL.cool, .3 + .7 * dm), LPAL.hot, .7 * cm);
   o[0] = clamp(dv * .0048, -.28, .28) + .014; o[1] = dv * .25; o[2] = smooth(1, 6, Math.abs(dv)) * .7; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = Math.max(cm, dm);
 }
-const divProbe = t => { if (probeOn()) return UP.w; const a = (t - T.div) * .9; return [-.05 + .55 * Math.cos(a), .05 + .38 * Math.sin(a)]; };
+const divProbe = t => { if (probeOn()) return UP.w; const a = (t - T.div) * .9, c = RC ? RC.C[0] : [-.05, .05]; return [c[0] + .55 * Math.cos(a), c[1] + .38 * Math.sin(a)]; };
 
 /* 18 · LISA: z of Δu as tiles, then the tiles shuffle through the permutation null, then only significant clusters stand */
 function lisaTile(t, k, o) {
@@ -914,10 +983,78 @@ function lisaTile(t, k, o) {
   o[6] = lerp(.25 + .35 * clamp(Math.abs(zz) / 2.5), sig ? .5 + .5 * rise : .05, ck);
 }
 
+/* Ripley's K and L on the 140 points of scene 14: K̂(r) = A/(n(n−1)) Σ I(d ≤ r), L̂ = √(K̂/π); the envelope is the
+   min/max of the same estimator over 99 patterns of complete spatial randomness in the same box (no edge
+   correction on either side, so the comparison is fair) */
+let RP = null;
+function ripInit() {
+  if (!KD) kdeInit();
+  const BX = RC ? RC.RX : 1.5, BY = RC ? RC.RY : .9, A = 4 * BX * BY, n = KD.n, NB = 48, RMAX = .6;
+  const Lof = P => { const c = new Float64Array(NB);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (d < RMAX) c[Math.floor(d / RMAX * NB)] += 2; }
+    const L = new Float64Array(NB); let cum = 0; for (let b = 0; b < NB; b++) { cum += c[b]; L[b] = Math.sqrt(A * cum / (n * (n - 1)) / Math.PI); } return L; };
+  const L = Lof(KD.pts), lo = new Float64Array(NB).fill(1e9), hi = new Float64Array(NB).fill(-1e9), r = rng(3141);
+  for (let s = 0; s < 99; s++) { const P = Array.from({ length: n }, () => [(r() * 2 - 1) * BX, (r() * 2 - 1) * BY]), Ls = Lof(P); for (let b = 0; b < NB; b++) { lo[b] = Math.min(lo[b], Ls[b]); hi[b] = Math.max(hi[b], Ls[b]); } }
+  let bs = 0; for (let b = 0; b < NB; b++) if (L[b] - (b + 1) / NB * RMAX > L[bs] - (bs + 1) / NB * RMAX) bs = b;
+  const out = []; for (let b = 0; b < NB; b++) if (L[b] > hi[b]) out.push(b);
+  RP = { A, n, NB, RMAX, L, lo, hi, rStar: (bs + 1) / NB * RMAX, lam: n / A, BX, BY, above: out.length, r: .04 };
+}
+const ripR = t => RP ? keyAt([[0, .04], [.9, .04], [2.5, .55], [3.3, RP.rStar]], t - T.rip) : .04;
+const ripAt = (L, r) => { const q = clamp(r / RP.RMAX * RP.NB - 1, 0, RP.NB - 1), i = Math.min(RP.NB - 2, Math.floor(q)); return lerp(L[i], L[i + 1], q - i); };
+/* each tile: the points within r of it against the CSR expectation λπr², as a Poisson z */
+function ripTile(t, x, y, o) {
+  const d = LPAL.ink.map(c => c * .25), r = RP.r, r2 = r * r, e = RP.lam * Math.PI * r2;
+  if (Math.abs(x) > RP.BX || Math.abs(y) > RP.BY) { o[0] = .008; o[1] = 0; o[2] = 0; o[3] = d[0]; o[4] = d[1]; o[5] = d[2]; o[6] = .02; return; }
+  let c = 0; for (const p of KD.pts) if ((p[0] - x) ** 2 + (p[1] - y) ** 2 <= r2) c++;
+  const z = (c - e) / Math.sqrt(Math.max(e, .35)), q = clamp(Math.abs(z) / 5), col = mix3(d, z >= 0 ? (z > 4 ? mix3(LPAL.a, LPAL.hot, clamp((z - 4) / 4)) : LPAL.a) : LPAL.cool, .25 + .6 * q);
+  o[0] = clamp(z, -1.5, 7) * .045 + .02; o[1] = z * 1.5; o[2] = .6; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = .15 + .7 * q;
+}
+/* the rings of radius r round a few points */
+function drawRip(t) {
+  const a = W.L * up(t, T.rip, .5) * down(t, T.huff, .6); if (a <= .01 || !RP) return;
+  const r = RP.r;
+  for (let i = 0; i < KD.n; i += 9) { const [x, y] = KD.pts[i], gy = landY(t, x, y) + .015, ring = [];
+    for (let k = 0; k <= 36; k++) { const an = k / 36 * 6.283; ring.push(project(MVP, x + r * Math.cos(an), gy, y + r * Math.sin(an))); }
+    line(g, ring, PAL.cool, .55 * a, 1); }
+}
+/* rank–size: settlement clusters (buildings < 25 m apart join, City Clustering Algorithm) of the real city; without it,
+   connected tiles of the synthetic density above 0.2 */
+let ZP = null;
+function zipfInit() {
+  let S, RK = new Int32Array(LN);
+  if (RC) { S = CITY.zipf; for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) RK[k] = RC.cell(CITY.crank, tileX(i), tileY(j)) | 0; }
+  else {
+    const C = centresS(T.zipf), D = new Float32Array(LN), lab = new Int32Array(LN).fill(-1), sz = [];
+    for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) D[k] = densS(C, tileX(i), tileY(j));
+    for (let k0 = 0; k0 < LN; k0++) { if (D[k0] <= .2 || lab[k0] >= 0) continue; const id = sz.length, st = [k0]; lab[k0] = id; let tot = 0;
+      while (st.length) { const k = st.pop(), i = k % HXN, j = (k / HXN) | 0; tot += D[k]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj, kk = jj * HXN + ii; if (ii >= 0 && ii < HXN && jj >= 0 && jj < HYN && D[kk] > .2 && lab[kk] < 0) { lab[kk] = id; st.push(kk); } } }
+      sz.push(tot); }
+    const ord = sz.map((v, i) => i).sort((a, b) => sz[b] - sz[a]), rk = new Int32Array(sz.length); ord.forEach((c, r) => { rk[c] = r + 1; });
+    S = ord.map(c => sz[c]); for (let k = 0; k < LN; k++) RK[k] = lab[k] >= 0 ? rk[lab[k]] : 0;
+  }
+  const N = S.length, X = S.map((_, r) => Math.log(r + 1)), Y = S.map(v => Math.log(v)), mx = X.reduce((a, v) => a + v, 0) / N, my = Y.reduce((a, v) => a + v, 0) / N;
+  let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < N; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) ** 2; syy += (Y[i] - my) ** 2; }
+  const zeta = -sxy / (sxx || 1), b0 = my + zeta * mx, r2 = sxy * sxy / ((sxx * syy) || 1);
+  let rmax = 1; for (let k = 0; k < LN; k++) rmax = Math.max(rmax, RK[k]);
+  ZP = { S, N, RK, zeta, b0, r2, lmax: Y[0], lmin: Y[N - 1], rmax, Y };
+}
+/* settlements rise in rank order, each a plateau at log S_r; then the residual from the fitted line colours them */
+const zipfRev = t => ZP ? Math.exp(Math.log(ZP.N) * clamp((t - T.zipf - .5) / 1.8)) : 1;
+function zipfTile(t, k, o) {
+  const d = LPAL.ink.map(c => c * .25), r = ZP.RK[k], s = t - T.zipf;
+  if (!r) { o[0] = .008; o[1] = 0; o[2] = 0; o[3] = d[0]; o[4] = d[1]; o[5] = d[2]; o[6] = .02; return; }
+  const ls = ZP.Y[r - 1], hq = (ls - ZP.lmin) / (ZP.lmax - ZP.lmin || 1), rise = popJ((s - .5 - 1.8 * Math.log(r) / Math.log(ZP.N)) / .4);
+  const res = ls - (ZP.b0 - ZP.zeta * Math.log(r)), kr = smooth(2.3, 2.8, s);
+  const c0 = r === 1 ? mix3(LPAL.a, LPAL.hot, .35) : mix3(d, r <= 10 ? LPAL.a : LPAL.ink, .3 + .5 * hq), c1 = mix3(d, res >= 0 ? LPAL.a : LPAL.cool, .3 + .6 * clamp(Math.abs(res) / .8)), col = mix3(c0, c1, kr);
+  o[0] = .012 + (.02 + .42 * Math.pow(hq, 1.4)) * rise; o[1] = hq * 7; o[2] = .4; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = (.15 + .5 * hq) * rise;
+}
+
 /* one frame of the land: the current reading, morphing from the previous one in a travelling wave of tiles */
-const LSC = ["hes", "kde", "huff", "lap", "div", "lisa"];
+const LSC = ["hes", "kde", "rip", "huff", "zipf", "lap", "div", "lisa"];
 function landStep(t, dt) {
   if (t >= T.phase && !KD) kdeInit();
+  if (t >= T.kde && !RP) ripInit();
+  if (t >= T.rip && !ZP) zipfInit();
   if (KD) kdeISE();
   if (t >= T.lap && t < T.cls + 1) lapStep(t, dt);
 }
@@ -925,11 +1062,13 @@ function landScene(id, t, pre) {
   const C = centres(t), o = [0, 0, 0, 0, 0, 0, 0], out = LBUF[pre ? 1 : 0];
   let mx = 0, sc = 0, pal = null, beta = 0, acc = null;
   if (id === "kde") { if (!KD) kdeInit(); mx = kdeField(t); }
+  if (id === "rip") { if (!RP) ripInit(); RP.r = ripR(t); }
+  if (id === "zipf" && !ZP) zipfInit();
   if (id === "huff") { pal = HUFFC(); beta = huffB(t); acc = [0, 0, 0, 0, 0]; }
   if (id === "lap") { if (!LAP.u) lapInit(); for (let j = 0; j < HYN; j++) for (let i = 0; i < HXN; i++) sc = Math.max(sc, Math.abs(lapOf(LAP.v, i, j))); LAP.sc = LAP.sc ? lerp(LAP.sc, sc, .12) : sc; sc = Math.max(LAP.sc * .6, 1e-4); }
   for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
     const x = tileX(i), y = tileY(j);
-    if (id === "hes") hesTile(t, x, y, C, o); else if (id === "kde") kdeTile(k, mx, o); else if (id === "huff") huffTile(C, beta, x, y, o, pal, acc); else if (id === "lap") lapTile(i, j, k, sc, o); else if (id === "lisa") lisaTile(t, k, o); else divTile(t, x, y, o);
+    if (id === "hes") hesTile(t, x, y, C, o); else if (id === "kde") kdeTile(k, mx, o); else if (id === "huff") huffTile(C, beta, x, y, o, pal, acc); else if (id === "lap") lapTile(i, j, k, sc, o); else if (id === "lisa") lisaTile(t, k, o); else if (id === "rip") ripTile(t, x, y, o); else if (id === "zipf") zipfTile(t, k, o); else divTile(t, x, y, o);
     out.set(o, k * 7);
   }
   if (acc && !pre) { const S = acc.reduce((a, v) => a + v, 0) || 1; SHARES = acc.map(v => v / S); }
@@ -964,9 +1103,9 @@ const landRise = (t, x, y) => clamp((t - T.hes) * 1.15 - Math.hypot(x, y) * 1.1)
 /* the Hessian probe walks from a void over a corridor saddle up to the main centre */
 const HPATH = [[-.2, -.5], [-.36, -.22], [-.15, -.02], [.06, .04]];
 function hesProbe(t) {
-  const C = centres(t), q = inout(span(t, T.hes + 1.1, T.kde - .2)) * (HPATH.length - 1), i = Math.min(HPATH.length - 2, Math.floor(q)), f = q - i;
-  const [x, y] = probeOn() ? UP.w : [lerp(HPATH[i][0], HPATH[i + 1][0], f), lerp(HPATH[i][1], HPATH[i + 1][1], f)];
-  const H = hessC(C, x, y), h = 1e-4, gxp = gradC(C, x + h, y), gxm = gradC(C, x - h, y), gyp = gradC(C, x, y + h), gym = gradC(C, x, y - h);
+  const HP = RC ? RC.path : HPATH, C = centres(t), q = inout(span(t, T.hes + 1.1, T.kde - .2)) * (HP.length - 1), i = Math.min(HP.length - 2, Math.floor(q)), f = q - i;
+  const [x, y] = probeOn() ? UP.w : [lerp(HP[i][0], HP[i + 1][0], f), lerp(HP[i][1], HP[i + 1][1], f)];
+  const H = hessC(C, x, y), h = RC ? 2 * RC.RX / RC.nx : 1e-4, gxp = gradC(C, x + h, y), gxm = gradC(C, x - h, y), gyp = gradC(C, x, y + h), gym = gradC(C, x, y - h);
   const JG = [(gxp[0] - gxm[0]) / (2 * h), (gyp[0] - gym[0]) / (2 * h), (gxp[1] - gxm[1]) / (2 * h), (gyp[1] - gym[1]) / (2 * h)];
   const diff = Math.max(Math.abs(H[0] - JG[0]), Math.abs(H[1] - JG[1]), Math.abs(H[1] - JG[2]), Math.abs(H[2] - JG[3]));
   return { x, y, H, JG, diff, e: eig2(H), C };
@@ -1140,8 +1279,8 @@ const KEYS = [   /* t, elevation°, azimuth, distance, look-at z */
   [T.minimal - .3, 50, 1.35, 1.04, .03, 0, .18], [T.minimal + 1.0, 16, 1.6, 1.12, 0, .34, .2], [T.mobius + .9, 34, 2.3, 1.12, 0, .3, .2], [T.torus + .9, 42, 2.85, 1.3, 0, .28, .2],
   [T.jac + .2, 52, 3.05, 1.12, .03, 0, .15], [T.jac + 2.4, 38, 3.3, 1.04, .05, .03, .16],
   [T.phase + .4, 56, 3.5, 1.22, .03, 0, .15], [T.phase + 2.6, 46, 3.75, 1.16, .04, .02, .16],
-  [T.hes + 1.6, 36, 4.05, 1.0, .05, .05, .16], [T.kde + 1.9, 48, 4.3, .98, .05, .04, .16], [T.huff + 1.9, 52, 4.6, 1.26, .04, .03, .16],
-  [T.lap + 1.9, 40, 4.9, 1.1, .05, .05, .16], [T.div + 1.9, 50, 5.2, 1.06, .04, 0, .15], [T.lisa + 2.0, 60, 5.33, 1.22, .04, 0, .15],
+  [T.hes + 1.6, 36, 4.05, 1.0, .05, .05, .16], [T.kde + 1.9, 48, 4.3, .98, .05, .04, .16], [T.rip + 1.9, 56, 4.45, 1.12, .05, .03, .16], [T.huff + 1.9, 52, 4.6, 1.26, .04, .03, .16],
+  [T.zipf + 1.9, 32, 4.75, 1.06, .06, .07, .16], [T.lap + 1.9, 40, 4.9, 1.1, .05, .05, .16], [T.div + 1.9, 50, 5.2, 1.06, .04, 0, .15], [T.lisa + 2.0, 60, 5.33, 1.22, .04, 0, .15],
   [T.cls + 1.0, 36, 5.45, 1.02, .04, 0, .14], [T.cls + 2.5, 26, 5.85, .9, .1, .02, .14], [T.cls + 3.9, 50, 6.1, 1.08, .04, 0, .1],
   [T.fractal + .9, 89.9, 6.2832, 1, 0], [T.formb, 89.9, 6.2832, 1, 0], [T.r1, 54, 5.86, .9, .12], [T.end + 4, 51, 5.66, .92, .1]
 ];
@@ -1194,6 +1333,7 @@ function render(t) {
   gl.clearColor(Cc.bg[0], Cc.bg[1], Cc.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
   const u = PR.mesh.u; gl.useProgram(PR.mesh.p);
   const bind = (unit, t_, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t_); gl.uniform1i(u[name], unit); };
+  cityAt(t);
   if (W.L > .002) { LPAL = { a: n3(PAL.a), ink: n3(PAL.ink), hot: n3(PAL.hot), cool: n3(PAL.cool) }; landFrame(t); }
   bind(0, gs[0].tex, "s"); bind(1, us[0].tex, "uT"); bind(2, aTex, "aT"); bind(3, kTex, "kT"); bind(4, lfTex, "lfT"); bind(5, lcTex, "lcT");
   gl.uniformMatrix4fv(u.mvp, false, MVP);
@@ -1361,6 +1501,7 @@ function drawFlow(t, hy, a) {
 /* KDE: the sample points rain onto the city, each a small hot dot */
 function drawKde(t) {
   const a = W.L * up(t, T.kde, .4) * down(t, T.huff, .6); if (a <= .01 || !KD) return;
+  const aRing = a * down(t, T.rip, .4);
   g.save(); g.globalCompositeOperation = ADD();
   for (let i = 0; i < KD.n; i++) {
     const s = (t - T.kde) - KD.arr[i]; if (s < -.35) continue;
@@ -1369,13 +1510,14 @@ function drawKde(t) {
     g.fillStyle = rgba(s < .3 ? hot() : PAL.ink, a * (s < 0 ? 1 - fall : .85)); g.beginPath(); g.arc(p[0], p[1], s < .3 ? 2.6 : 1.7, 0, 6.283); g.fill();
   }
   /* the current bandwidth, drawn as a ring on the ground at the main centre */
-  const h = kdeH(t), C0 = [.05, .02], ring = []; for (let k = 0; k <= 48; k++) { const an = k / 48 * 6.283; ring.push(project(MVP, C0[0] + h * Math.cos(an), .01, C0[1] + h * Math.sin(an))); }
-  line(g, ring, PAL.cool, .8 * a, 1.2);
+  const h = kdeH(t), C0 = centres(t)[0], ring = []; for (let k = 0; k <= 48; k++) { const an = k / 48 * 6.283; ring.push(project(MVP, C0[0] + h * Math.cos(an), .01, C0[1] + h * Math.sin(an))); }
+  if (aRing > .01) line(g, ring, PAL.cool, .8 * aRing, 1.2);
+  drawRip(t);
   g.restore();
 }
 /* Huff: centre rings sized by S, shoppers flowing to the winning centre */
 function drawHuff(t) {
-  const a = W.L * up(t, T.huff, .5) * down(t, T.lap, .6); if (a <= .01) return;
+  const a = W.L * up(t, T.huff, .5) * down(t, T.zipf, .6); if (a <= .01) return;
   const C = centres(t), pal = [PAL.a, PAL.cool, PAL.hot, PAL.cool, PAL.a];
   g.save(); g.globalCompositeOperation = ADD();
   for (let j = 0; j < 5; j++) { const [x, y, , S] = C[j], R = .03 + .07 * clamp(S), gy = landY(t, x, y) + .02, ring = [];
@@ -1488,15 +1630,32 @@ const PLATES = {
     f: () => { const E = KD ? KD.ise : []; if (E.length < 2) return curve(() => .5); const l = E.map(e => Math.log(e[1])), lo = Math.min(...l), hi = Math.max(...l);
       return curve(x => { const q = Math.min(x * 27, E.length - 1), i = Math.min(Math.floor(q), E.length - 2), f = q - i; return .08 + .84 * (lerp(l[i], l[i + 1], f) - lo) / (hi - lo || 1); }); },
     mark: t => { const E = KD ? KD.ise : [], x = clamp(Math.log(kdeH(t) / .02) / Math.log(20)); if (E.length < 28) return [x, .5]; const l = E.map(e => Math.log(e[1])), lo = Math.min(...l), hi = Math.max(...l), q = x * 27, i = Math.min(Math.floor(q), 26); return [x, .08 + .84 * (lerp(l[i], l[i + 1], q - i) - lo) / (hi - lo || 1)]; },
-    read: t => KD ? [`h = ${kdeH(t).toFixed(3)} · h_ISE = ${KD.hopt.toFixed(3)}`, `n = ${KD.n} · Silverman h* = ${KD.hs.toFixed(3)} ${L3("(too wide)", "(geniş)", "(zu breit)")}`] : ["", ""] },
+    read: t => KD ? [`h = ${kdeH(t).toFixed(3)}${RC ? ` ≈ ${Math.round(kmOf(kdeH(t)) * 1000)} m` : ""} · h_ISE = ${KD.hopt.toFixed(3)}`, `n = ${KD.n} · Silverman h* = ${KD.hs.toFixed(3)} ${L3("(too wide)", "(geniş)", "(zu breit)")}`] : ["", ""] },
   huff: { rows: () => { const pal = [PAL.a, PAL.cool, PAL.hot, PAL.cool, PAL.a], mx = Math.max(...SHARES, 1e-6); return SHARES.map((v, j) => [`S${"₁₂₃₄₅"[j]} · ${(v * 100).toFixed(1)}%`, v / mx, pal[j]]); },
     title: L3("share of demand E_j / ΣD", "talep payı E_j / ΣD", "Nachfrageanteil E_j / ΣD"),
-    read: t => [`β = ${huffB(t).toFixed(2)} · α = 1`, L3("D = density of scene 13 · S = peak height", "D = 13. sahnenin yoğunluğu · S = tepe yüksekliği", "D = Dichte aus Szene 13 · S = Gipfelhöhe")] },
+    read: t => [`β = ${huffB(t).toFixed(2)} · α = 1`, RC ? L3("D = Ankara built area · S = peak height", "D = Ankara yapılı alanı · S = tepe yüksekliği", "D = bebaute Fläche Ankara · S = Gipfelhöhe") : L3("D = density of scene 13 · S = peak height", "D = 13. sahnenin yoğunluğu · S = tepe yüksekliği", "D = Dichte aus Szene 13 · S = Gipfelhöhe")] },
+  rip: { title: L3("L(r) − r · envelope of 99 CSR", "L(r) − r · 99 CSR zarfı", "L(r) − r · Hülle aus 99 CSR"), ax: [RC ? `r · 0–${(.6 * RC.kmPer).toFixed(1)} km` : "r", "L − r"],
+    draw: (t, B) => { if (!RP) return; const { NB, RMAX, L, lo, hi } = RP, rr = b => (b + 1) / NB * RMAX;
+      let y0 = 0, y1 = 0; for (let b = 0; b < NB; b++) { y0 = Math.min(y0, lo[b] - rr(b)); y1 = Math.max(y1, L[b] - rr(b), hi[b] - rr(b)); }
+      const X = r => B.X(r / RMAX), Y = v => B.Y(.06 + .88 * (v - y0) / (y1 - y0 || 1)), cut = RP.r;
+      g.fillStyle = rgba(PAL.cool, .22); g.beginPath(); for (let b = 0; b < NB; b++) g.lineTo(X(rr(b)), Y(hi[b] - rr(b))); for (let b = NB - 1; b >= 0; b--) g.lineTo(X(rr(b)), Y(lo[b] - rr(b))); g.closePath(); g.fill();
+      g.strokeStyle = PAL.css.rule; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(RMAX), Y(0)); g.stroke();
+      g.strokeStyle = PAL.css.sig; g.lineWidth = 1.5; g.beginPath(); for (let b = 0; b < NB && rr(b) <= cut + RMAX / NB; b++) g.lineTo(X(rr(b)), Y(L[b] - rr(b))); g.stroke();
+      const v = ripAt(L, cut) - cut; g.fillStyle = PAL.css.sig; g.beginPath(); g.arc(X(cut), Y(v), 3.2, 0, 6.283); g.fill();
+    },
+    read: t => { if (!RP) return ["", ""]; const r = RP.r, v = ripAt(RP.L, r) - r, hi = ripAt(RP.hi, r) - r, km = w => RC ? `${(w * RC.kmPer).toFixed(2)} km` : w.toFixed(3);
+      return [`r = ${km(r)} · L − r = ${km(v)}`, `${v > hi ? L3("above the envelope: clustered", "zarfın üstünde: kümelenmiş", "über der Hülle: geclustert") : L3("inside the envelope", "zarfın içinde", "innerhalb der Hülle")} · r* = ${km(RP.rStar)}`]; } },
+  zipf: { title: L3("rank–size · log S_r against log r", "sıra–büyüklük · log S_r ve log r", "Rang–Größe · log S_r gegen log r"), ax: ["log r", "log S"],
+    draw: (t, B) => { if (!ZP) return; const { N, Y: Ys, lmin, lmax } = ZP, X = r => B.X(Math.log(r) / Math.log(N)), Y = v => B.Y(.06 + .88 * (v - lmin) / (lmax - lmin || 1)), R = zipfRev(t);
+      g.fillStyle = PAL.css.sig; for (let r = 1; r <= N && r <= R; r++) { const p = X(r), q = Y(Ys[r - 1]); g.fillRect(p - 1.2, q - 1.2, 2.4, 2.4); }
+      const kl = span(t, T.zipf + 2.2, T.zipf + 2.8); if (kl > 0) { g.strokeStyle = rgba(PAL.cool, .95); g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(1), Y(ZP.b0)); const re = Math.exp(Math.log(N) * kl); g.lineTo(X(re), Y(ZP.b0 - ZP.zeta * Math.log(re))); g.stroke(); } },
+    read: t => { if (!ZP) return ["", ""]; const S1 = RC ? `${(ZP.S[0] / 1e6).toFixed(2)} km²` : ZP.S[0].toFixed(1);
+      return [`ζ = ${ZP.zeta.toFixed(2)} · S₁ = ${S1}`, `${L3("OLS", "EKK", "KQ")} · r² = ${ZP.r2.toFixed(3)} · n = ${ZP.N}${RC ? ` ${L3("of", "/", "von")} ${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}` : ""}`]; } },
   lap: { title: L3("u along the middle row: now · t = 0", "orta satırda u: şimdi · t = 0", "u entlang der Mittelzeile: jetzt · t = 0"), ax: ["x", "u"],
     f: () => { const u = LAP.v, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
     g: () => { const u = LAP.u0, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
     read: () => { const dA = (2 * EXT * SA / HXN) * (2 * EXT / HYN), m = LAP.u ? LAP.u.reduce((a, v) => a + v, 0) * dA : 0;
-      return [`∫u dA = ${m.toFixed(3)} · ${L3("kept by diffusion", "difüzyonla korunur", "durch Diffusion erhalten")}`, `${LAP.steps} ${L3("steps", "adım", "Schritte")} · D Δt/Δx² = 0.2${LAP.added > .5 ? " · " + L3("+ new blocks", "+ yeni bloklar", "+ neue Blöcke") : ""}`]; } },
+      return [`∫u dA = ${m.toFixed(3)} · ${L3("kept by diffusion", "difüzyonla korunur", "durch Diffusion erhalten")}`, `${LAP.steps} ${L3("steps", "adım", "Schritte")} · D Δt/Δx² = 0.2${LAP.added > .5 ? " · " + (RC ? L3("+ synthetic new blocks", "+ sentetik yeni bloklar", "+ synthetische neue Blöcke") : L3("+ new blocks", "+ yeni bloklar", "+ neue Blöcke")) : ""}`]; } },
   div: { sbars: t => { const q = divProbe(t); return [["∇·v", divJ(t, ...q), 0, 30], ["∇×v", curlJ(...q), 0, 10]]; },
     title: L3("divergence and curl at the probe", "sondada diverjans ve rotasyonel", "Divergenz und Rotation an der Sonde"),
     read: t => { const q = divProbe(t), f = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(1), k = commK(t);
@@ -1512,7 +1671,7 @@ const PLATES = {
     f: t => { const k = span(t, WAVE.t0, WAVE.t1); return curve(x => x <= k ? meas(x) : meas(k)); },
     read: () => [`${SW}×${SH} · ${steps.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("steps", "adım", "Schritte")}`, "Gray–Scott · F 0.0545 → 0.0367 · k 0.0620 → 0.0649"] }
 };
-const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "huff", "lap", "div", "lisa", "cls", "fractal"];
+const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "rip", "huff", "zipf", "lap", "div", "lisa", "cls", "fractal"];
 function drawPlate(t) {
   if (VW < 1000) return;
   const a = up(t, T.horizon + .3, .6) * (1 - span(t, T.formb, T.formb + .5));
@@ -1577,6 +1736,9 @@ function drawPlate(t) {
         g.fillStyle = rgba(col, .9); g.fillRect(px0, y + 14, (px1 - px0) * v * sci(k), 6);
       });
     }
+  } else if (P.draw) {
+    g.globalAlpha = a * (prevP ? k : 1); g.lineWidth = 1;
+    P.draw(t, { X, Y, px0, px1, py0, py1 });
   } else if (!measuring) {
     const cur = P.f(t), prev = prevP && prevP.f && k < 1 ? prevP.f(t) : null;
     g.strokeStyle = PAL.css.sig; g.lineWidth = 1.4; g.beginPath();
@@ -1625,15 +1787,20 @@ const SCENES = [
     note: L3("One measures stretching: a small cell lands as a parallelogram, and det J is how much its area scales", "Biri gerilmeyi ölçer: küçük bir hücre paralelkenara dönüşür, det J alanının ne kadar ölçeklendiğidir", "Eine misst Dehnung: eine kleine Zelle wird zum Parallelogramm, det J ist ihr Flächenmaßstab") },
   { id: "phase", tex: ["phA", "phB"], title: L3("Phase portrait", "Faz portresi", "Phasenporträt"), src: L3("standard definition · linear systems", "standart tanım · doğrusal sistemler", "Standarddefinition · lineare Systeme"),
     note: L3("The eigenvalues of A decide the flow: node, saddle, spiral, centre; height is speed |A x|", "A'nın özdeğerleri akışı belirler: düğüm, semer, sarmal, merkez; yükseklik hız |A x|", "Die Eigenwerte von A bestimmen den Fluss: Knoten, Sattel, Spirale, Zentrum; Höhe ist |A x|") },
-  { id: "hes", tex: ["hesA", "hesB"], title: L3("Hessian of a city", "Bir kentin Hessian'ı", "Hesse-Matrix einer Stadt"), src: L3("standard definition · synthetic polycentric density", "standart tanım · sentetik çok merkezli yoğunluk", "Standarddefinition · synthetische polyzentrische Dichte"),
-    note: L3("Curvature reads urban form: caps are centres, saddles the corridors between them, bowls the voids; the centres breathe and a new one emerges", "Eğrilik kent formunu okur: tepeler merkezler, semerler aralarındaki koridorlar, çanaklar boşluklar; merkezler nefes alır, yenisi doğar", "Krümmung liest Stadtform: Kuppen sind Zentren, Sättel die Korridore dazwischen, Schalen die Leerräume; die Zentren atmen, ein neues entsteht") },
-  { id: "kde", tex: ["kdA", "kdB"], title: L3("Kernel density", "Çekirdek yoğunluk kestirimi", "Kerndichteschätzung"), src: L3("spatial statistics · kernel density estimation", "mekânsal istatistik · çekirdek yoğunluk kestirimi", "Raumstatistik · Kerndichteschätzung"),
-    note: L3("Points drawn from that city, smoothed back: a narrow kernel gives needles, a wide one erases the centres; a Gaussian kernel is the heat kernel at Dt = h²/2", "O kentten çekilen noktalar geri yumuşatılır: dar çekirdek iğneler verir, geniş çekirdek merkezleri siler; Gauss çekirdeği Dt = h²/2 anındaki ısı çekirdeğidir", "Punkte aus dieser Stadt, zurückgeglättet: ein schmaler Kern gibt Nadeln, ein breiter löscht die Zentren; ein Gaußkern ist der Wärmekern bei Dt = h²/2") },
-  { id: "huff", tex: ["hfA", "hfB"], title: L3("Catchments", "Etki alanları", "Einzugsgebiete"), src: L3("spatial interaction · Huff model (1963)", "mekânsal etkileşim · Huff modeli (1963)", "räumliche Interaktion · Huff-Modell (1963)"),
+  { id: "hes", tex: ["hesA", "hesB"], title: RC ? L3("Hessian of Ankara", "Ankara'nın Hessian'ı", "Hesse-Matrix von Ankara") : L3("Hessian of a city", "Bir kentin Hessian'ı", "Hesse-Matrix einer Stadt"), src: RC ? L3("standard definition · Ankara building footprints (Microsoft, ODbL)", "standart tanım · Ankara bina tabanları (Microsoft, ODbL)", "Standarddefinition · Gebäudegrundrisse Ankara (Microsoft, ODbL)") : L3("standard definition · synthetic polycentric density", "standart tanım · sentetik çok merkezli yoğunluk", "Standarddefinition · synthetische polyzentrische Dichte"),
+    note: RC ? L3("Curvature reads urban form: caps are centres, saddles the corridors between them, bowls the voids. The built area is smoothed from coarse to fine and the broad caps split into Ankara's centres", "Eğrilik kent formunu okur: tepeler merkezler, semerler aralarındaki koridorlar, çanaklar boşluklar. Yapılı alan kabadan inceye yumuşatılır, geniş tepeler Ankara'nın merkezlerine bölünür", "Krümmung liest Stadtform: Kuppen sind Zentren, Sättel die Korridore dazwischen, Schalen die Leerräume. Die bebaute Fläche wird von grob nach fein geglättet, die breiten Kuppen zerfallen in Ankaras Zentren") : L3("Curvature reads urban form: caps are centres, saddles the corridors between them, bowls the voids; the centres breathe and a new one emerges", "Eğrilik kent formunu okur: tepeler merkezler, semerler aralarındaki koridorlar, çanaklar boşluklar; merkezler nefes alır, yenisi doğar", "Krümmung liest Stadtform: Kuppen sind Zentren, Sättel die Korridore dazwischen, Schalen die Leerräume; die Zentren atmen, ein neues entsteht") },
+  { id: "kde", tex: ["kdA", "kdB"], title: L3("Kernel density", "Çekirdek yoğunluk kestirimi", "Kerndichteschätzung"), src: L3("spatial statistics · kernel density estimation", "mekânsal istatistik · çekirdek yoğunluk kestirimi", "Raumstatistik · Kerndichteschätzung") + (RC ? " · Ankara" : ""),
+    note: RC ? L3("140 real buildings drawn at random, smoothed back: a narrow kernel gives needles, a wide one erases the centres; the error is measured against all buildings", "Rastgele seçilen 140 gerçek bina geri yumuşatılır: dar çekirdek iğneler verir, geniş çekirdek merkezleri siler; hata tüm binalara göre ölçülür", "140 zufällig gezogene reale Gebäude, zurückgeglättet: ein schmaler Kern gibt Nadeln, ein breiter löscht die Zentren; der Fehler wird an allen Gebäuden gemessen") : L3("Points drawn from that city, smoothed back: a narrow kernel gives needles, a wide one erases the centres; a Gaussian kernel is the heat kernel at Dt = h²/2", "O kentten çekilen noktalar geri yumuşatılır: dar çekirdek iğneler verir, geniş çekirdek merkezleri siler; Gauss çekirdeği Dt = h²/2 anındaki ısı çekirdeğidir", "Punkte aus dieser Stadt, zurückgeglättet: ein schmaler Kern gibt Nadeln, ein breiter löscht die Zentren; ein Gaußkern ist der Wärmekern bei Dt = h²/2") },
+  { id: "rip", tex: ["rpA", "rpB"], title: L3("Ripley's K and L", "Ripley K ve L fonksiyonları", "Ripleys K- und L-Funktion"), src: L3("spatial statistics · point patterns · Ripley (1977)", "mekânsal istatistik · nokta desenleri · Ripley (1977)", "Raumstatistik · Punktmuster · Ripley (1977)") + (RC ? " · Ankara" : ""),
+    note: L3("Count the neighbours within r of every point and compare with complete spatial randomness: where L(r) − r leaves the envelope of 99 random patterns, the buildings cluster at that scale", "Her noktanın r içindeki komşularını say ve tam mekânsal rastlantısallıkla karşılaştır: L(r) − r, 99 rastgele desenin zarfının dışına çıktığı yerde binalar o ölçekte kümelenir", "Zähle die Nachbarn jedes Punkts im Abstand r und vergleiche mit vollständiger räumlicher Zufälligkeit: wo L(r) − r die Hülle von 99 Zufallsmustern verlässt, bündeln sich die Gebäude auf dieser Skala") },
+  { id: "huff", tex: ["hfA", "hfB"], title: L3("Catchments", "Etki alanları", "Einzugsgebiete"), src: L3("spatial interaction · Huff model (1963)", "mekânsal etkileşim · Huff modeli (1963)", "räumliche Interaktion · Huff-Modell (1963)") + (RC ? L3(" · centres = Ankara's density peaks", " · merkezler = Ankara'nın yoğunluk tepeleri", " · Zentren = Ankaras Dichtegipfel") : ""),
     note: L3("Every tile splits its demand over the centres, more to the larger and nearer; as distance decay β grows the catchments harden into terraces", "Her karo talebini merkezlere böler, büyük ve yakın olana daha çok; uzaklık sönümü β büyüdükçe etki alanları teraslara dönüşür", "Jede Kachel verteilt ihre Nachfrage auf die Zentren, mehr auf größere und nähere; mit wachsendem Distanzabfall β verhärten sich die Einzugsgebiete zu Terrassen") },
-  { id: "lap", tex: ["lpA", "lpB"], title: L3("Laplacian", "Laplasyen", "Laplace-Operator"), src: "LUP-D-26-02193 · D∇²u",
-    note: L3("The diffusion term of the governing form on a blocky city: peaks give (∇²u < 0), gaps take, the total stays; then new blocks land", "Ana formun difüzyon terimi bloklu bir kentte: tepeler verir (∇²u < 0), boşluklar alır, toplam korunur; sonra yeni bloklar iner", "Der Diffusionsterm der Grundform auf einer blockigen Stadt: Gipfel geben (∇²u < 0), Lücken nehmen, die Summe bleibt; dann landen neue Blöcke") },
-  { id: "div", tex: ["dvA", "dvB"], title: L3("Commuting flows", "İşe gidiş akışları", "Pendlerströme"), src: L3("standard definition · divergence and curl · synthetic", "standart tanım · diverjans ve rotasyonel · sentetik", "Standarddefinition · Divergenz und Rotation · synthetisch"),
+  { id: "zipf", tex: ["zfA", "zfB"], title: L3("Rank–size (Zipf)", "Sıra–büyüklük (Zipf)", "Rang–Größe (Zipf)"), src: RC ? L3("rank–size rule · settlement clusters of Ankara's buildings", "sıra–büyüklük kuralı · Ankara binalarının yerleşim kümeleri", "Rang-Größe-Regel · Siedlungscluster der Gebäude Ankaras") : L3("rank–size rule · synthetic clusters", "sıra–büyüklük kuralı · sentetik kümeler", "Rang-Größe-Regel · synthetische Cluster"),
+    note: RC ? L3("Buildings closer than 25 m join one settlement; ranked by built area, the settlements fall on a line in log–log, and a slope ζ near 1 is Zipf's law", "25 m'den yakın binalar tek yerleşime katılır; yapılı alana göre sıralanan yerleşimler log–log'da bir doğruya düşer ve ζ eğiminin 1'e yakın olması Zipf yasasıdır", "Gebäude näher als 25 m bilden eine Siedlung; nach bebauter Fläche geordnet liegen die Siedlungen im Log-Log-Plot auf einer Geraden, eine Steigung ζ nahe 1 ist das Zipfsche Gesetz")
+      : L3("Connected tiles form settlements; ranked by size they fall on a line in log–log, and a slope ζ near 1 is Zipf's law", "Bitişik karolar yerleşim oluşturur; büyüklüğe göre sıralanınca log–log'da bir doğruya düşerler, ζ eğiminin 1'e yakın olması Zipf yasasıdır", "Verbundene Kacheln bilden Siedlungen; nach Größe geordnet liegen sie im Log-Log-Plot auf einer Geraden, eine Steigung ζ nahe 1 ist das Zipfsche Gesetz") },
+  { id: "lap", tex: ["lpA", "lpB"], title: L3("Laplacian", "Laplasyen", "Laplace-Operator"), src: "LUP-D-26-02193 · D∇²u" + (RC ? L3(" · Ankara built area", " · Ankara yapılı alanı", " · bebaute Fläche Ankara") : ""),
+    note: RC ? L3("The diffusion term of the governing form on Ankara's built area per tile: peaks give (∇²u < 0), gaps take, the total stays; then synthetic new blocks land in a void", "Ana formun difüzyon terimi Ankara'nın karo başına yapılı alanında: tepeler verir (∇²u < 0), boşluklar alır, toplam korunur; sonra bir boşluğa sentetik yeni bloklar iner", "Der Diffusionsterm der Grundform auf Ankaras bebauter Fläche je Kachel: Gipfel geben (∇²u < 0), Lücken nehmen, die Summe bleibt; dann landen synthetische neue Blöcke in einer Leere") : L3("The diffusion term of the governing form on a blocky city: peaks give (∇²u < 0), gaps take, the total stays; then new blocks land", "Ana formun difüzyon terimi bloklu bir kentte: tepeler verir (∇²u < 0), boşluklar alır, toplam korunur; sonra yeni bloklar iner", "Der Diffusionsterm der Grundform auf einer blockigen Stadt: Gipfel geben (∇²u < 0), Lücken nehmen, die Summe bleibt; dann landen neue Blöcke") },
+  { id: "div", tex: ["dvA", "dvB"], title: L3("Commuting flows", "İşe gidiş akışları", "Pendlerströme"), src: RC ? L3("standard definition · synthetic flows on Ankara's density peaks", "standart tanım · Ankara'nın yoğunluk tepelerinde sentetik akışlar", "Standarddefinition · synthetische Ströme auf Ankaras Dichtegipfeln") : L3("standard definition · divergence and curl · synthetic", "standart tanım · diverjans ve rotasyonel · sentetik", "Standarddefinition · Divergenz und Rotation · synthetisch"),
     note: L3("Morning: homes are sources, jobs are sinks; in the evening the signs swap and the towers invert. Ring roads add curl", "Sabah konutlar kaynak, işyerleri kuyudur; akşam işaretler yer değiştirir ve kuleler ters döner. Çevre yolları rotasyonel ekler", "Morgens sind Wohnungen Quellen und Arbeitsplätze Senken; abends tauschen die Vorzeichen und die Türme kehren sich um. Ringstraßen bringen Rotation") },
   { id: "lisa", tex: ["lsA", "lsB"], title: L3("Local Moran (LISA)", "Yerel Moran (LISA)", "Lokales Moran (LISA)"), src: L3("Anselin (1995) · on Δu of this run", "Anselin (1995) · bu koşunun Δu'su üzerinde", "Anselin (1995) · auf Δu dieses Laufs"),
     note: L3("Where change clusters: every tile against its neighbours; the tiles shuffle through 99 permutations and only what chance cannot explain stays up — HH growth cores, LL decline pockets, HL and LH outliers", "Değişim nerede kümeleniyor: her karo komşularıyla karşılaştırılır; karolar 99 permütasyonda karışır ve yalnızca rastlantının açıklayamadığı ayakta kalır — HH büyüme çekirdekleri, LL azalma cepleri, HL ve LH aykırılar", "Wo sich Wandel bündelt: jede Kachel gegen ihre Nachbarn; die Kacheln mischen sich durch 99 Permutationen, nur was der Zufall nicht erklärt, bleibt stehen — HH-Wachstumskerne, LL-Rückgangsinseln, HL- und LH-Ausreißer") },
@@ -1659,7 +1826,7 @@ function showScene(i) {
   [...eqbox.children].forEach(c => c.classList.add("gx-swap", "gx-out"));
   setTimeout(fill, 330);
 }
-const ORDER = ["planck", "horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "huff", "lap", "div", "lisa", "cls", "fractal", "formb"];
+const ORDER = ["planck", "horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "rip", "huff", "zipf", "lap", "div", "lisa", "cls", "fractal", "formb"];
 const sceneAt = t => { const ts = ORDER.map(k => T[k]); let i = 0; ts.forEach((v, k) => { if (t >= v) i = k; }); return i; };
 
 /* ---------------- the hand-off: read-only targets on the live page ---------------- */
@@ -1784,21 +1951,27 @@ const SCALE = ["10⁻³⁵ m", "10⁴ m", "10⁴ m", "AdS₃", "10⁴ m · Ankar
 NAMES.splice(6, 0, "Chladni"); NAMES.splice(11, 0, L3("Phase portrait", "Faz portresi", "Phasenporträt"));
 NAMES.splice(13, 0, L3("Kernel density", "Çekirdek yoğunluk", "Kerndichte"), L3("Catchments", "Etki alanları", "Einzugsgebiete"), L3("Laplacian", "Laplasyen", "Laplace"), L3("Commuting", "İşe gidiş", "Pendeln"));
 NAMES.splice(17, 0, "LISA");
+NAMES.splice(14, 0, "Ripley K / L"); NAMES.splice(16, 0, L3("Rank–size", "Sıra–büyüklük", "Rang–Größe"));
 SCALE.splice(6, 0, "(m, n, ±)"); SCALE.splice(11, 0, "x′ = A x"); SCALE.splice(13, 0, "f̂_h", "P_ij", "∇²u", "v : R² → R²"); SCALE.splice(17, 0, "I_i");
+SCALE.splice(14, 0, RC ? `L(r) · r ${L3("in km", "km cinsinden", "in km")}` : "L(r)"); SCALE.splice(16, 0, "log S_r ∝ −ζ log r");
 $(".gx-bl").innerHTML = NAMES.map(() => `<i class="gx-seg"><i></i></i>`).join("") + `<span class="gx-name"></span>`;
 const segs = [...dlg.querySelectorAll(".gx-seg > i")];
 const PARAMS = [`ħ = 1.0546 × 10⁻³⁴ · G = 6.6743 × 10⁻¹¹ · c = 2.9979 × 10⁸ (SI)`, "k = 1.3806 × 10⁻²³ J/K · M☉ = 1.9885 × 10³⁰ kg", L3("conceptual paths, not geodesics · embedding of the equatorial slice", "temsili yollar, jeodezik değil · ekvator kesitinin gömmesi", "schematische Wege, keine Geodäten · Einbettung des Äquatorschnitts"),
   L3("Poincaré disk · rings of equal hyperbolic distance", "Poincaré diski · eşit hiperbolik uzaklık halkaları", "Poincaré-Scheibe · Ringe gleicher hyperbolischer Distanz"), `D = 0.08 · r = 0.025 · ${UW}×${UH} · Euler · floor 0.002 · ${L3("synthetic seeds", "sentetik tohumlar", "synthetische Keime")}`, `c = 0.9 · n = 1…4 · ${DXN}×${DYN} ${L3("columns", "sütun", "Säulen")} · J₀ ${L3("by quadrature", "sayısal integralle", "per Quadratur")}`, `${L3("64 × 24 tiles", "64 × 24 karo", "64 × 24 Kacheln")} · v ∈ [−1.45, 1.45] · ${L3("colour = K", "renk = K", "Farbe = K")}`,
   `u ∈ [0, 2π] · v ∈ [−0.45, 0.45] · ${L3("one boundary, χ = 0", "tek sınır, χ = 0", "ein Rand, χ = 0")}`, `K ∈ [${(-1 / (.42 * .58)).toFixed(3)}, ${(1 / (.42 * 1.42)).toFixed(3)}] · ${L3("colour = sign of K", "renk = K’nin işareti", "Farbe = Vorzeichen von K")}`, `${JXN}×${JYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("height = log det J · white line: det J = 1 · arrows = F(P) − P", "yükseklik = log det J · beyaz çizgi: det J = 1 · oklar = F(P) − P", "Höhe = log det J · weiße Linie: det J = 1 · Pfeile = F(P) − P")}`,
-  `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("cap = centre · saddle = corridor · bowl = void · arrows = ∇f", "tepe = merkez · semer = koridor · çanak = boşluk · oklar = ∇f", "Kuppe = Zentrum · Sattel = Korridor · Schale = Leere · Pfeile = ∇f")}`,
+  `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("cap = centre · saddle = corridor · bowl = void · arrows = ∇f", "tepe = merkez · semer = koridor · çanak = boşluk · oklar = ∇f", "Kuppe = Zentrum · Sattel = Korridor · Schale = Leere · Pfeile = ∇f")}${RC ? ` · f = ${L3("built area", "yapılı alan", "bebaute Fläche")} ⊛ G_σ, σ: ${RC.SIG[0]} → ${RC.SIG[RC.SIG.length - 1]} ${L3("tiles", "karo", "Kacheln")} · H ${L3("by finite differences", "sonlu farklarla", "per finiten Differenzen")}` : ""}`,
   `δ = 0.1 · W: ${L3("rook", "kenar komşuluğu", "Rook")} · ${L3("tower height = u(t₁) with seeded variation (schematic)", "kule yüksekliği = u(t₁), tohumlu çeşitleme (şematik)", "Turmhöhe = u(t₁) mit Saat-Variation (schematisch)")}`, `${SW}×${SH} · ${L3("box sizes 64 → 4", "kutu boyları 64 → 4", "Boxgrößen 64 → 4")}`, ""];
 PARAMS.splice(6, 0, `(m, n, ±): (1,2,−) (2,3,−) (1,4,+) (3,5,−) (2,5,+) (4,5,−) · ${L3("free-plate approximation", "serbest plaka yaklaşımı", "Näherung freie Platte")}`);
 PARAMS.splice(11, 0, L3("A: node → saddle → spiral → centre · height = |A x| · streaks follow x′", "A: düğüm → semer → sarmal → merkez · yükseklik = |A x| · izler x′'yi izler", "A: Knoten → Sattel → Spirale → Zentrum · Höhe = |A x| · Spuren folgen x′"));
-PARAMS.splice(13, 0, L3("n = 140 points drawn from the density · h: 0.10 → 0.03 → 0.40 → h_ISE", "yoğunluktan çekilen n = 140 nokta · h: 0.10 → 0.03 → 0.40 → h_ISE", "n = 140 Punkte aus der Dichte · h: 0.10 → 0.03 → 0.40 → h_ISE"),
+PARAMS.splice(13, 0, RC ? L3(`n = 140 of ${RC.n.toLocaleString("en-US")} buildings · h: 0.10 → 0.03 → 0.40 → h_ISE · ISE against all buildings`, `${RC.n.toLocaleString("tr-TR")} binadan n = 140 · h: 0.10 → 0.03 → 0.40 → h_ISE · ISE tüm binalara göre`, `n = 140 von ${RC.n.toLocaleString("de-DE")} Gebäuden · h: 0.10 → 0.03 → 0.40 → h_ISE · ISE gegen alle Gebäude`) : L3("n = 140 points drawn from the density · h: 0.10 → 0.03 → 0.40 → h_ISE", "yoğunluktan çekilen n = 140 nokta · h: 0.10 → 0.03 → 0.40 → h_ISE", "n = 140 Punkte aus der Dichte · h: 0.10 → 0.03 → 0.40 → h_ISE"),
   L3("α = 1 · β: 1.1 → 3.2 → 2.6 · centres = density peaks · colour = winning centre", "α = 1 · β: 1.1 → 3.2 → 2.6 · merkezler = yoğunluk tepeleri · renk = kazanan merkez", "α = 1 · β: 1.1 → 3.2 → 2.6 · Zentren = Dichtegipfel · Farbe = gewinnendes Zentrum"),
-  L3("blocky density · explicit Euler, D Δt/Δx² = 0.2 · Neumann edges · colour = sign of ∇²u", "bloklu yoğunluk · açık Euler, D Δt/Δx² = 0.2 · Neumann kenarlar · renk = ∇²u işareti", "blockige Dichte · explizites Euler, D Δt/Δx² = 0.2 · Neumann-Ränder · Farbe = Vorzeichen von ∇²u"),
+  (RC ? L3("u₀ = built area per tile (real) · ", "u₀ = karo başına yapılı alan (gerçek) · ", "u₀ = bebaute Fläche je Kachel (real) · ") : "") + L3("blocky density · explicit Euler, D Δt/Δx² = 0.2 · Neumann edges · colour = sign of ∇²u", "bloklu yoğunluk · açık Euler, D Δt/Δx² = 0.2 · Neumann kenarlar · renk = ∇²u işareti", "blockige Dichte · explizites Euler, D Δt/Δx² = 0.2 · Neumann-Ränder · Farbe = Vorzeichen von ∇²u"),
   L3("v = k(t)∇φ + rot ψ · k: +1 morning → −1 evening · height = ∇·v · sources ember, sinks cyan, curl white", "v = k(t)∇φ + rot ψ · k: sabah +1 → akşam −1 · yükseklik = ∇·v · kaynak turuncu, kuyu camgöbeği, rotasyonel beyaz", "v = k(t)∇φ + rot ψ · k: morgens +1 → abends −1 · Höhe = ∇·v · Quellen orange, Senken cyan, Rotation weiß"));
 PARAMS.splice(17, 0, `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("Δu = u(t) − u(t₀) of this run · rook W, row-standardised · 99 conditional permutations · p ≤ 0.05", "Δu = u(t) − u(t₀), bu koşu · kenar komşuluğu W, satır-standart · 99 koşullu permütasyon · p ≤ 0.05", "Δu = u(t) − u(t₀) dieses Laufs · Rook-W, zeilenstandardisiert · 99 bedingte Permutationen · p ≤ 0.05")}`);
+{ const csr = L3("99 CSR patterns, no edge correction on either side", "99 CSR deseni, iki tarafta da kenar düzeltmesi yok", "99 CSR-Muster, beidseitig ohne Randkorrektur");
+  PARAMS.splice(14, 0, `n = 140 · r: 0.04 → 0.55 → r* · ${L3("height = (points within r − λπr²) / √(λπr²)", "yükseklik = (r içindeki nokta − λπr²) / √(λπr²)", "Höhe = (Punkte in r − λπr²) / √(λπr²)")} · ${csr}`);
+  PARAMS.splice(16, 0, RC ? `${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])} ${L3("settlements", "yerleşim", "Siedlungen")} · ${L3("buildings < 25 m apart join (CCA, raster 25 m)", "25 m'den yakın binalar birleşir (CCA, 25 m raster)", "Gebäude < 25 m Abstand verbinden sich (CCA, Raster 25 m)")} · ${L3("height = log S_r · OLS on the 400 largest", "yükseklik = log S_r · en büyük 400 üzerinde EKK", "Höhe = log S_r · KQ über die 400 größten")}`
+    : L3("connected tiles with density > 0.2 (synthetic) · height = log S_r · OLS", "yoğunluğu > 0.2 olan bitişik karolar (sentetik) · yükseklik = log S_r · EKK", "verbundene Kacheln mit Dichte > 0,2 (synthetisch) · Höhe = log S_r · KQ")); }
 let lastI = -1;
 function hudFrame(t) {
   const i = sceneAt(t);
@@ -1813,6 +1986,7 @@ function hudFrame(t) {
   $(".gx-coord").classList.toggle("gx-off", !showC);
   dlg.querySelectorAll(".gx-cross").forEach(c => c.classList.toggle("gx-off", t > 1.4 && !showC));
   hud.classList.toggle("gx-off", t > T.c0 + .1);
+  $(".gx-credit").classList.toggle("gx-off", !CITY || t < T.hes - .2 || t >= T.lisa);
     $(".gx-ctl").classList.toggle("gx-off", t > T.c0 + .1);
   if (t < T.fly) showScene(i);
 }
@@ -1905,7 +2079,7 @@ function perfFrame(real) {
 
 /* ---------------- sound: synthesised in the browser, off until asked for ---------------- */
 const AUD = { on: false, ctx: null };
-const ROOTS = [55, 43.65, 65.41, 49, 36.71, 41.2, 55, 61.74, 43.65, 49, 65.41, 55, 41.2, 36.71, 49, 43.65, 55, 61.74, 65.41, 49, 55];
+const ROOTS = [55, 43.65, 65.41, 49, 36.71, 41.2, 55, 61.74, 43.65, 49, 65.41, 55, 41.2, 36.71, 61.74, 49, 41.2, 43.65, 55, 61.74, 65.41, 49, 55];
 function audBuild() {
   const C = new (window.AudioContext || window.webkitAudioContext)(), A = AUD; A.ctx = C;
   A.master = C.createGain(); A.master.gain.value = 0;
@@ -2066,7 +2240,7 @@ addEventListener("pointerup", () => { if (drag) { drag = null; dragRel = perform
 
 function flows(dt) {
   if (W.F > .01) flowStep((x, y) => { const A = phaseA(t); return [(A[0] * x + A[1] * y) * .5, (A[2] * x + A[3] * y) * .5]; }, dt);
-  else if (W.L > .01 && t >= T.huff && t < T.lap) { const C = centres(t), b = huffB(t); flowStep((x, y) => { const j = huffAt(C, b, x, y)[1], dx = C[j][0] - x, dy = C[j][1] - y, d = Math.hypot(dx, dy); return d < .05 ? [0, 0] : [dx / d * .32, dy / d * .32]; }, dt); }
+  else if (W.L > .01 && t >= T.huff && t < T.zipf) { const C = centres(t), b = huffB(t); flowStep((x, y) => { const j = huffAt(C, b, x, y)[1], dx = C[j][0] - x, dy = C[j][1] - y, d = Math.hypot(dx, dy); return d < .05 ? [0, 0] : [dx / d * .32, dy / d * .32]; }, dt); }
   else if (W.L > .01 && t >= T.div && t < T.lisa + .6) flowStep((x, y) => { const v = velDv(t, x, y); return [v[0] * .06, v[1] * .06]; }, dt);
 }
 function advance(h) {
@@ -2094,7 +2268,7 @@ function frame(now) {
   render(t);
   g.clearRect(0, 0, VW, VH); gt.clearRect(0, 0, VW, VH);
   if (!exiting) {
-    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.lap, .5), up(t, T.div, .6) * down(t, T.lisa, .6))); drawHuff(t); drawProbe(t); drawMeasure(t); drawPlate(t);
+    drawHorizon(t); drawPaths(t); drawRT(t); drawJac(t); drawFlow(t, phaseY, W.F); drawHes(t); drawKde(t); drawFlow(t, landY, W.L * Math.max(.55 * up(t, T.huff + .8, .6) * down(t, T.zipf, .5), up(t, T.div, .6) * down(t, T.lisa, .6))); drawHuff(t); drawProbe(t); drawMeasure(t); drawPlate(t);
     if (t >= T.c0) { once("parts", buildParticles); drawParticles(t); }
     if (t >= T.fly) once("fly", flyEquation);
     hudFrame(t); sparkFrame(t); audFrame(t, real);
@@ -2124,6 +2298,7 @@ function finish() {
 
 const start = () => {
   if (!isNaN(AT)) {
+    dlg.classList.add("gx-still");   /* review mode: no CSS fades, the frozen frame shows the final state */
     const dt = 1 / 60;
     const run = () => { if (t < AT && !closed) { frame(last + dt * 1000); cancelAnimationFrame(raf); last += dt * 1000; setTimeout(run, 0); } else { window.__gxReady = true; } };
     last = performance.now(); run(); return;
