@@ -820,14 +820,14 @@ function huffTile(C, beta, x, y, o, pal, acc) {
   o[0] = .02 + .32 * Math.pow(q, 1.3); o[1] = pm * 8; o[2] = .8; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = .5 * q;
 }
 /* 16 · diffusion of a blocky density (the D∇²u of the governing form), explicit Euler, Neumann edges */
-const LAP = { u: null, u0: null, steps: 0, acc: 0, added: 0, mass0: 0 };
+const LAP = { u: null, p: null, v: null, u0: null, steps: 0, acc: 0, added: 0, mass0: 0, sc: 0 };
 const blockU = (C, i, j, seed) => { const bi = Math.floor(i / 2), bj = Math.floor(j / 2), hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7 + seed) * 43758.5453; return v - Math.floor(v); };
   const x = tileX(i), y = tileY(j); let d = 0; for (const [cx, cy, s, A] of C) if (A > 0) d += A * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (s * 3.2));
   return hh(bi, bj) < .22 ? 0 : clamp(d * 1.3) * (.3 + .95 * hh(bi + 7, bj + 3)); };
 function lapInit() {
   const C = centres(T.lap), u = new Float32Array(LN);
   for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) u[k] = blockU(C, i, j, 1.7);
-  LAP.u = u; LAP.u0 = u.slice(); LAP.mass0 = u.reduce((a, v) => a + v, 0);
+  LAP.u = u; LAP.p = u.slice(); LAP.v = u.slice(); LAP.u0 = u.slice(); LAP.mass0 = u.reduce((a, v) => a + v, 0);
 }
 const LAPNEW = { t: 2.3, c: [.95, .45], r: .36 };
 function lapStep(t, dt) {
@@ -836,19 +836,22 @@ function lapStep(t, dt) {
   /* new development: blocks drop onto one district at s = 1.9 and rise over 0.35 s */
   const want = popJ((s - LAPNEW.t) / .35);
   if (want > LAP.added) { const dk = want - LAP.added; LAP.added = want; const C = centres(T.lap);
-    for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) { const d = Math.hypot(tileX(i) - LAPNEW.c[0], tileY(j) - LAPNEW.c[1]); if (d < LAPNEW.r) u[k] += dk * blockU(C, i, j, 9.3) * 1.4 * (1 - d / LAPNEW.r) ** .5; } }
-  LAP.acc += (s < 1.0 ? 0 : 13) * dt; let n = Math.min(8, Math.floor(LAP.acc)); LAP.acc -= n;
+    for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) { const d = Math.hypot(tileX(i) - LAPNEW.c[0], tileY(j) - LAPNEW.c[1]); if (d < LAPNEW.r) { const add = dk * blockU(C, i, j, 9.3) * 1.4 * (1 - d / LAPNEW.r) ** .5; u[k] += add; LAP.p[k] += add; } } }
+  /* a smooth onset, and every step is shown as a blend from the previous state: no jumps between steps */
+  LAP.acc += 13 * smooth(1.0, 1.7, s) * dt; let n = Math.min(8, Math.floor(LAP.acc)); LAP.acc -= n;
   while (n-- > 0) {
+    LAP.p.set(u);
     for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
       const c = u[k], e = i < HXN - 1 ? u[k + 1] : c, w = i ? u[k - 1] : c, nn = j < HYN - 1 ? u[k + HXN] : c, ss = j ? u[k - HXN] : c;
       LTMP[k] = c + .2 * (e + w + nn + ss - 4 * c);
     }
     u.set(LTMP); LAP.steps++;
   }
+  const fr = LAP.acc; for (let k = 0; k < LN; k++) LAP.v[k] = LAP.p[k] + (u[k] - LAP.p[k]) * fr;
 }
 const lapOf = (u, i, j) => { const k = j * HXN + i, c = u[k]; return (i < HXN - 1 ? u[k + 1] : c) + (i ? u[k - 1] : c) + (j < HYN - 1 ? u[k + HXN] : c) + (j ? u[k - HXN] : c) - 4 * c; };
 function lapTile(i, j, k, sc, o) {
-  const v = LAP.u[k], L = lapOf(LAP.u, i, j), m = clamp(Math.abs(L) / sc), col = L < 0 ? mix3(LPAL.ink.map(c => c * .25), LPAL.a, .3 + .7 * m) : mix3(LPAL.ink.map(c => c * .25), LPAL.cool, .3 + .7 * m);
+  const v = LAP.v[k], L = lapOf(LAP.v, i, j), m = clamp(Math.abs(L) / sc), col = L < 0 ? mix3(LPAL.ink.map(c => c * .25), LPAL.a, .3 + .7 * m) : mix3(LPAL.ink.map(c => c * .25), LPAL.cool, .3 + .7 * m);
   o[0] = Math.min(v, 1.3) * .42 + .012; o[1] = v * 12; o[2] = smooth(.02, .08, v); o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = Math.max(Math.sqrt(m), .25 * clamp(v));
 }
 /* 17 · commuting flows: v = k(t)∇φ + rot ψ; homes are sources in the morning, sinks in the evening */
@@ -879,7 +882,7 @@ function landScene(id, t, pre) {
   let mx = 0, sc = 0, pal = null, beta = 0, acc = null;
   if (id === "kde") { if (!KD) kdeInit(); mx = kdeField(t); }
   if (id === "huff") { pal = HUFFC(); beta = huffB(t); acc = [0, 0, 0, 0, 0]; }
-  if (id === "lap") { if (!LAP.u) lapInit(); for (let j = 0; j < HYN; j++) for (let i = 0; i < HXN; i++) sc = Math.max(sc, Math.abs(lapOf(LAP.u, i, j))); sc = Math.max(sc * .6, 1e-4); }
+  if (id === "lap") { if (!LAP.u) lapInit(); for (let j = 0; j < HYN; j++) for (let i = 0; i < HXN; i++) sc = Math.max(sc, Math.abs(lapOf(LAP.v, i, j))); LAP.sc = LAP.sc ? lerp(LAP.sc, sc, .12) : sc; sc = Math.max(LAP.sc * .6, 1e-4); }
   for (let j = 0, k = 0; j < HYN; j++) for (let i = 0; i < HXN; i++, k++) {
     const x = tileX(i), y = tileY(j);
     if (id === "hes") hesTile(t, x, y, C, o); else if (id === "kde") kdeTile(k, mx, o); else if (id === "huff") huffTile(C, beta, x, y, o, pal, acc); else if (id === "lap") lapTile(i, j, k, sc, o); else divTile(t, x, y, o);
@@ -1408,7 +1411,7 @@ const PLATES = {
     title: L3("share of demand E_j / ΣD", "talep payı E_j / ΣD", "Nachfrageanteil E_j / ΣD"),
     read: t => [`β = ${huffB(t).toFixed(2)} · α = 1`, L3("D = density of scene 13 · S = peak height", "D = 13. sahnenin yoğunluğu · S = tepe yüksekliği", "D = Dichte aus Szene 13 · S = Gipfelhöhe")] },
   lap: { title: L3("u along the middle row: now · t = 0", "orta satırda u: şimdi · t = 0", "u entlang der Mittelzeile: jetzt · t = 0"), ax: ["x", "u"],
-    f: () => { const u = LAP.u, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
+    f: () => { const u = LAP.v, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
     g: () => { const u = LAP.u0, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
     read: () => { const dA = (2 * EXT * SA / HXN) * (2 * EXT / HYN), m = LAP.u ? LAP.u.reduce((a, v) => a + v, 0) * dA : 0;
       return [`∫u dA = ${m.toFixed(3)} · ${L3("kept by diffusion", "difüzyonla korunur", "durch Diffusion erhalten")}`, `${LAP.steps} ${L3("steps", "adım", "Schritte")} · D Δt/Δx² = 0.2${LAP.added > .5 ? " · " + L3("+ new blocks", "+ yeni bloklar", "+ neue Blöcke") : ""}`]; } },
