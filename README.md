@@ -659,7 +659,11 @@ and every scene still works. To refresh the data: `python3 tools/fetch_city.py`,
 The two-city scene adds İzmir from the same source in a box of the same size round the gulf (38.380–38.488° N,
 27.030–27.250° E, quadkey `122100310`; 111,157 buildings, 7,101 clusters, `tools/data/izmir.json`, 35 KB).
 `fetch_city.py` also counts boxes on the occupied 25 m cells of each city (ε = 25 m → 3.2 km); the film fits
-D₀ and the rank–size ζ by least squares: Ankara D₀ = 1.69, ζ = 1.05; İzmir D₀ = 1.72, ζ = 1.03. Without both
+D₀ and the rank–size ζ by least squares, each with a 95 % interval — D₀ from the slope's standard error over
+the eight box sizes (Student t), ζ from the Gabaix–Ibragimov standard error ζ√(2/n), since ranked sizes are not
+independent: Ankara D₀ = 1.69 ± 0.16, ζ = 1.05 ± 0.15; İzmir D₀ = 1.72 ± 0.11, ζ = 1.03 ± 0.14. The two
+cities' dimensions are within each other's intervals: the film shows them side by side, it does not claim they
+differ. Without both
 files the scene compares two synthetic cities, counted on the tiles, and says so.
 
 **The twenty-four scenes (≈ 86 s).** Every equation is prerendered at build time with the same KaTeX

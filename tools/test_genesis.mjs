@@ -15,8 +15,8 @@ const grab = re => { const m = src.match(re); if (!m) throw new Error("not found
 const fn = name => grab(new RegExp(`^function ${name}\\([^]*?\\n}\\n`, "m"));
 const ctx = { Math, Float32Array, Float64Array, Uint8Array, Int32Array, NaN, isNaN, Array };
 vm.createContext(ctx);
-vm.runInContext(`var LN, HXN, HYN, UW, UH;\n${grab(/^function rng\(s\).*$/m)}\n${fn("kdeCore")}\n${fn("iseCore")}\n${fn("ripleyL")}\n${fn("lisaFrom")}\n${grab(/^const olsSlope = .*$/m).replace(/^const /, "var ")}`, ctx);
-const { rng, kdeCore, iseCore, ripleyL, lisaFrom, olsSlope } = ctx;
+vm.runInContext(`var LN, HXN, HYN, UW, UH;\n${grab(/^function rng\(s\).*$/m)}\n${fn("kdeCore")}\n${fn("iseCore")}\n${fn("ripleyL")}\n${fn("lisaFrom")}\n${grab(/^const olsSlope = .*$/m).replace(/^const /, "var ")}\n${grab(/^const tq975 = .*$/m).replace(/^const /, "var ")}\n${fn("olsFit")}`, ctx);
+const { rng, kdeCore, iseCore, ripleyL, lisaFrom, olsSlope, olsFit, tq975 } = ctx;
 
 let fails = 0, n = 0;
 const ok = (cond, what, detail = "") => { n++; if (!cond) { fails++; console.log(`FAIL ${what} ${detail}`); } else console.log(`ok   ${what}${detail ? " · " + detail : ""}`); };
@@ -24,6 +24,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
 /* OLS: an exact line comes back exactly */
 { const X = [0, 1, 2, 3, 4], [b, a] = olsSlope(X, X.map(x => 2.5 - 1.25 * x)); ok(near(b, -1.25, 1e-12) && near(a, 2.5, 1e-12), "olsSlope recovers an exact line", `b = ${b}, a = ${a}`); }
+
+/* the t quantile and the slope's standard error (textbook values) */
+{ ok(near(tq975(6), 2.4469, .03) && near(tq975(398), 1.9659, .001), "tq975: t(.975) for 6 and 398 df", `${tq975(6).toFixed(3)} · ${tq975(398).toFixed(4)}`);
+  const X = [1, 2, 3, 4, 5], Y = [2.1, 3.9, 6.2, 7.8, 10.1], f = olsFit(X, Y);
+  ok(near(f.b, 1.99, 1e-9) && near(f.se, 0.0597216, 1e-6), "olsFit: slope 1.99, SE 0.0597 (as numpy.polyfit)", `b = ${f.b.toFixed(4)}, SE = ${f.se.toFixed(5)}`); }
 
 /* KDE: one point, full weight, is the unnormalised Gaussian exp(−d²/2h²); the maximum is 1 at the point */
 { const h = .1, XS = Float32Array.from([0, .1, .2]), YS = Float32Array.from([0]), r = kdeCore([[0, 0]], Float32Array.from([1]), h, XS, YS);

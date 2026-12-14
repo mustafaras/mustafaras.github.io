@@ -166,6 +166,8 @@ const fullFilm = e => { if (e) { e.preventDefault(); e.stopPropagation(); } trai
 $(".gx-full").addEventListener("click", fullFilm);
 $(".gx-tl b").dataset.tr = L3("Trailer", "Fragman", "Trailer");
 if (TRAILER) dlg.classList.add("gx-trailer");
+/* ?gxposter: the frame alone, without HUD, equations, plate or controls (the film page's poster frames) */
+const POSTER = qs.has("gxposter"); if (POSTER) dlg.classList.add("gx-poster");
 dlg.tabIndex = -1;
 dlg.showModal();
 dlg.focus();
@@ -1091,7 +1093,7 @@ function zipfInit() {
   let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < N; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) ** 2; syy += (Y[i] - my) ** 2; }
   const zeta = -sxy / (sxx || 1), b0 = my + zeta * mx, r2 = sxy * sxy / ((sxx * syy) || 1);
   let rmax = 1; for (let k = 0; k < LN; k++) rmax = Math.max(rmax, RK[k]);
-  ZP = { S, N, RK, zeta, b0, r2, lmax: Y[0], lmin: Y[N - 1], rmax, Y };
+  ZP = { S, N, RK, zeta, b0, r2, lmax: Y[0], lmin: Y[N - 1], rmax, Y, zci: 1.96 * zeta * Math.sqrt(2 / N) };
 }
 /* settlements rise in rank order, each a plateau at log S_r; then the residual from the fitted line colours them */
 const zipfRev = t => ZP ? Math.exp(Math.log(ZP.N) * clamp((t - T.zipf - .5) / 1.8)) : 1;
@@ -1109,6 +1111,14 @@ function zipfTile(t, k, o) {
    The plate's N(ε) is counted on the occupied 25 m cells (tools/fetch_city.py); the tile boxes illustrate it.
    Without both cities the comparison is between two synthetic cities, counted on the tiles, and says so. */
 let CP = null;
+/* least squares with the slope's standard error and a 95 % interval (Student t, Cornish–Fisher for the quantile) */
+const tq975 = df => { const z = 1.959964, z3 = z ** 3, z5 = z ** 5; return z + (z3 + z) / (4 * df) + (5 * z5 + 16 * z3 + 3 * z) / (96 * df * df); };
+function olsFit(X, Y) {
+  const n = X.length, mx = X.reduce((a, v) => a + v, 0) / n, my = Y.reduce((a, v) => a + v, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) ** 2; syy += (Y[i] - my) ** 2; }
+  const b = sxy / (sxx || 1), a = my - b * mx, ssr = Math.max(0, syy - b * sxy), se = n > 2 ? Math.sqrt(ssr / (n - 2) / (sxx || 1)) : NaN;
+  return { b, a, se, ci: n > 2 ? tq975(n - 2) * se : NaN, r2: sxx && syy ? sxy * sxy / (sxx * syy) : 1, n };
+}
 const olsSlope = (X, Y) => { const n = X.length, mx = X.reduce((a, v) => a + v, 0) / n, my = Y.reduce((a, v) => a + v, 0) / n; let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) ** 2; } const b = sxy / (sxx || 1); return [b, my - b * mx]; };
 function citiesInit() {
   const g = .16, ratio = 1.6, ry = Math.min((2 * EXT - g) / 4, EXT * SA / ratio * .96), rx = ry * ratio, real = !!(CITY && CITY2);
@@ -1116,8 +1126,9 @@ function citiesInit() {
   const mk = (cover, nx, ny, name, n, box, zipf, side, unit) => {
     /* occupancy of the tile boxes 8, 4, 2, 1 for the drawing */
     const occ = [8, 4, 2, 1].map(b => { const m = new Uint8Array(Math.ceil(nx / b) * Math.ceil(ny / b)), w = Math.ceil(nx / b); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (cover[j * nx + i] > .05) m[((j / b) | 0) * w + ((i / b) | 0)] = 1; return { b, w, m }; });
-    const [d0] = olsSlope(box.map(e => Math.log(1 / e[0])), box.map(e => Math.log(e[1]))), [zs] = olsSlope(zipf.map((_, r) => Math.log(r + 1)), zipf.map(v => Math.log(v)));
-    return { cover, nx, ny, name, n, box, zipf, D0: d0, zeta: -zs, c: [0, side ? ry + g / 2 : -(ry + g / 2)], side, occ, unit };
+    const fd = olsFit(box.map(e => Math.log(1 / e[0])), box.map(e => Math.log(e[1]))), [zs] = olsSlope(zipf.map((_, r) => Math.log(r + 1)), zipf.map(v => Math.log(v)));
+    /* D₀: OLS slope ± t·SE over the box sizes; ζ: ± 1.96·ζ√(2/n), the Gabaix–Ibragimov standard error (rank data are not independent) */
+    return { cover, nx, ny, name, n, box, zipf, D0: fd.b, D0ci: fd.ci, zeta: -zs, zci: 1.96 * -zs * Math.sqrt(2 / zipf.length), c: [0, side ? ry + g / 2 : -(ry + g / 2)], side, occ, unit };
   };
   let A, B;
   if (real) {
@@ -1839,7 +1850,7 @@ const PLATES = {
       g.fillStyle = PAL.css.sig; for (let r = 1; r <= N && r <= R; r++) { const p = X(r), q = Y(Ys[r - 1]); g.fillRect(p - 1.2, q - 1.2, 2.4, 2.4); }
       const kl = span(t, T.zipf + 2.2, T.zipf + 2.8); if (kl > 0) { g.strokeStyle = rgba(PAL.cool, .95); g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(1), Y(ZP.b0)); const re = Math.exp(Math.log(N) * kl); g.lineTo(X(re), Y(ZP.b0 - ZP.zeta * Math.log(re))); g.stroke(); } },
     read: t => { if (!ZP) return ["", ""]; const S1 = RC ? `${(ZP.S[0] / 1e6).toFixed(2)} km²` : ZP.S[0].toFixed(1);
-      return [`ζ = ${ZP.zeta.toFixed(2)} · S₁ = ${S1}`, `${L3("OLS", "EKK", "KQ")} · r² = ${ZP.r2.toFixed(3)} · n = ${ZP.N}${RC ? ` ${L3("of", "/", "von")} ${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}` : ""}`]; } },
+      return [`ζ = ${ZP.zeta.toFixed(2)} ± ${ZP.zci.toFixed(2)} · S₁ = ${S1}`, `${L3("OLS", "EKK", "KQ")} · r² = ${ZP.r2.toFixed(3)} · n = ${ZP.N}${RC ? ` ${L3("of", "/", "von")} ${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}` : ""}`]; } },
   cities: { title: L3("box counting · log N against log 1/ε", "kutu sayma · log N ve log 1/ε", "Box-Counting · log N gegen log 1/ε"), ax: ["log 1/ε", "log N"],
     draw: (t, B) => { if (!CP) return; const all = [...CP.A.box, ...CP.B.box], xs = all.map(e => Math.log(1 / e[0])), ys = all.map(e => Math.log(e[1]));
       const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), X = v => B.X(.04 + .92 * (v - x0) / (x1 - x0 || 1)), Y = v => B.Y(.06 + .88 * (v - y0) / (y1 - y0 || 1));
@@ -1848,7 +1859,7 @@ const PLATES = {
         g.fillStyle = rgba(col, .95); bx.slice(0, Math.max(nShow, 0)).forEach(([e, N]) => { g.beginPath(); g.arc(X(Math.log(1 / e)), Y(Math.log(N)), 2.6, 0, 6.283); g.fill(); });
         if (kl > 0) { const [b, a0] = olsSlope(C.box.map(e => Math.log(1 / e[0])), C.box.map(e => Math.log(e[1]))); g.strokeStyle = rgba(col, .9 * kl); g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(x0), Y(a0 + b * x0)); g.lineTo(X(x1), Y(a0 + b * x1)); g.stroke(); } }
       g.font = "500 10px " + getComputedStyle(html).getPropertyValue("--font-mono"); [CP.A, CP.B].forEach((C, i) => { g.fillStyle = rgba(C.side ? PAL.cool : PAL.a, 1); g.fillText(C.name, B.px0 + 8, B.py1 + 2 + i * 13); }); },
-    read: () => CP ? [`D₀ ${CP.A.name} ${CP.A.D0.toFixed(2)} · ${CP.B.name} ${CP.B.D0.toFixed(2)}`, `ζ ${CP.A.zeta.toFixed(2)} · ${CP.B.zeta.toFixed(2)} · ε ${CP.real ? "25 m → 3.2 km" : L3("1 → 16 tiles", "1 → 16 karo", "1 → 16 Kacheln")}`] : ["", ""] },
+    read: () => CP ? [`D₀ ${CP.A.name} ${CP.A.D0.toFixed(2)} ± ${CP.A.D0ci.toFixed(2)} · ${CP.B.name} ${CP.B.D0.toFixed(2)} ± ${CP.B.D0ci.toFixed(2)}`, `ζ ${CP.A.zeta.toFixed(2)} ± ${CP.A.zci.toFixed(2)} · ${CP.B.zeta.toFixed(2)} ± ${CP.B.zci.toFixed(2)} · 95 % · ε ${CP.real ? "25 m → 3.2 km" : L3("1 → 16 tiles", "1 → 16 karo", "1 → 16 Kacheln")}`] : ["", ""] },
   lap: { title: L3("u along the middle row: now · t = 0", "orta satırda u: şimdi · t = 0", "u entlang der Mittelzeile: jetzt · t = 0"), ax: ["x", "u"],
     f: () => { const u = LAP.v, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
     g: () => { const u = LAP.u0, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
@@ -1871,7 +1882,7 @@ const PLATES = {
 };
 const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "rip", "huff", "zipf", "cities", "lap", "div", "lisa", "cls", "fractal"];
 function drawPlate(t) {
-  if (VW < 1000) return;
+  if (VW < 1000 || POSTER) return;
   const a = up(t, T.horizon + .3, .6) * (1 - span(t, T.formb, T.formb + .5));
   if (a <= 0) return;
   let si = 0; PLATE_ORDER.forEach((id, i) => { if (t >= T[id]) si = i; });

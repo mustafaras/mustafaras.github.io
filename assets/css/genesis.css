@@ -295,3 +295,4 @@ html.genesis-on { overflow: hidden; }
   #genesis .gx-act { top: 150px; }
 }
 @media (max-width: 1000px) { #genesis .gx-exp { top: 150px; bottom: auto; left: 16px; right: 16px; width: auto; } }
+#genesis.gx-poster .gx-hud, #genesis.gx-poster .gx-eq, #genesis.gx-poster .gx-ctl, #genesis.gx-poster .gx-card, #genesis.gx-poster .gx-act, #genesis.gx-poster .gx-lb, #genesis.gx-poster .gx-end, #genesis.gx-poster .gx-exp, #genesis.gx-poster .gx-spark { display: none !important; }
