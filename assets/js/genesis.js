@@ -2109,7 +2109,8 @@ function drawSignature(t) {
   /* the lock-up: from the centre of the frame to the logo in the header */
   const k = flight(span(t, T.spk0, T.spk1)), sc = S.mTo ? lerp(1, S.mTo.h * .82 / (S.fs * .52), k) : 1;
   const mx = lerp(S.x0 + S.w / 2, S.mTo ? S.mTo.x : S.x0 + S.w / 2, k), my = lerp(S.base - S.fs * .26, S.mTo ? S.mTo.y : S.base, k);
-  const fade = 1 - span(t, T.spk1 - .12, T.spk1 + .12);
+  /* once locked on, the mark stays on the logo until the page is there to take over */
+  const fade = 1 - span(t, T.end - .35, T.end);
   if (fade > 0) {
     gt.save(); gt.translate(mx, my); gt.scale(sc, sc); gt.translate(-(S.x0 + S.w / 2), -(S.base - S.fs * .26));
     gt.font = `400 ${S.fs}px ${S.fam}`; gt.textBaseline = "alphabetic"; gt.lineJoin = "round"; gt.lineCap = "round";
@@ -2127,15 +2128,17 @@ function drawSignature(t) {
   const dk = flight(span(t, T.spk0 + .08, T.spk1)), d0x = S.x0 + S.w + S.r * 1.7, d0y = S.base - S.r;
   const cx0 = mx + (d0x - (S.x0 + S.w / 2)) * sc, cy0 = my + (d0y - (S.base - S.fs * .26)) * sc;
   const dx = S.dTo ? lerp(cx0, S.dTo.x, dk) : cx0, dy = S.dTo ? lerp(cy0, S.dTo.y, dk) - Math.sin(Math.PI * dk) * 40 : cy0;
-  const pop = popJ(span(tc, 1.0, 1.35)), dr = S.r * sc * lerp(1, .35, dk) * pop, da = 1 - span(t, T.spk1 - .05, T.spk1 + .2);
+  const pop = popJ(span(tc, 1.0, 1.35)), dr = S.r * sc * lerp(1, .35, dk) * pop, da = 1 - span(t, T.end - .35, T.end);
   if (pop > 0 && da > 0) {
     gt.save(); if (!PAL.paper) { gt.shadowColor = rgba(PAL.a, .9 * da); gt.shadowBlur = 18 + 20 * (1 - dk); }
     gt.fillStyle = rgba(PAL.a, da); gt.beginPath(); gt.arc(dx, dy, Math.max(1.5, dr), 0, 6.283); gt.fill(); gt.restore();
   }
   /* the name: word by word at the page's own glyph positions, rising out of a blur */
-  if (t > T.spk0 + .2) {
+  /* (after the m has cleared the heading on its way to the logo) */
+  const w0 = T.spk1 - .3;
+  if (t > w0) {
     S.words.forEach((W_, i) => {
-      const q = span(t, T.spk0 + .25 + i * .11, T.spk0 + .25 + i * .11 + .7), e = sci(q); if (e <= 0) return;
+      const q = span(t, w0 + i * .12, w0 + i * .12 + .75), e = sci(q); if (e <= 0) return;
       gt.save(); gt.font = W_.font; if ("letterSpacing" in gt) gt.letterSpacing = W_.ls; gt.textBaseline = "alphabetic";
       if ("filter" in gt && e < .98) gt.filter = `blur(${((1 - e) * 6).toFixed(2)}px)`;
       gt.globalAlpha = e; gt.fillStyle = W_.col; gt.fillText(W_.txt, W_.x, W_.y + (1 - e) * 14);
