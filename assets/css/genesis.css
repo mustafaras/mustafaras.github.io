@@ -256,14 +256,6 @@ html.genesis-on { overflow: hidden; }
 #genesis .gx-help p { margin: 0; color: var(--ink-3); font-size: 11px; }
 @media (max-width: 1000px) { #genesis .gx-exp { top: auto; bottom: 120px; right: 16px; } }
 
-/* the trailer: a mark in the HUD, the "Full film" button, the end card's invitation */
-#genesis .gx-full { display: none; font: 500 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--on-signal, #fff); background: var(--signal); border: 0; border-radius: 999px; padding: 9px 14px; cursor: pointer; }
-#genesis.gx-trailer .gx-full { display: inline-flex; }
-#genesis .gx-full:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-#genesis.gx-trailer .gx-tl b::after { content: " · " attr(data-tr); color: var(--signal); }
-#genesis .gx-end .gx-endfull { display: none; gap: 3px; padding: 9px 13px; border: 1px solid var(--signal); border-radius: 8px; color: var(--ink); background: color-mix(in oklab, var(--signal) 16%, var(--bg)); font: inherit; text-align: left; cursor: pointer; }
-#genesis.gx-trailer .gx-end .gx-endfull { display: grid; }
-#genesis .gx-end .gx-endfull small { color: var(--ink-3); font-size: 10px; }
 
 /* the act captions and the chapter menu's act headings */
 #genesis .gx-act { position: absolute; left: 50%; top: 104px; transform: translateX(-50%); text-align: center; opacity: 0; pointer-events: none; z-index: 3; white-space: nowrap; }

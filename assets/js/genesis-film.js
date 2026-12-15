@@ -9,7 +9,7 @@ const CITY2 = {"name":"İzmir","source":"Microsoft Global ML Building Footprints
 const done = () => html.classList.add("genesis-done");
 const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
 const L3 = (en, tr, de) => [en, tr, de][LANG];
-const G0 = window.__genesis || { DEEP: null, setDeep: () => {} }, DEEP = G0.DEEP, force_ = !!G0.force;
+const G0 = window.__genesis || { DEEP: null, setDeep: () => {} }, DEEP = G0.DEEP;
 let onDeep = null; const setDeep = f => { onDeep = f; G0.setDeep(f); };
 const qs = new URLSearchParams(location.search);
 const AT = parseFloat(qs.get("gxat"));
@@ -21,15 +21,6 @@ const T = {
   fractal: 75.4, m0: 77.6, m1: 78.6, formb: 79.1, r1: 80.5, c0: 80.8, fly: 82.2, flip0: 83.3, spk0: 82.3, spk1: 83.25,
   sweep0: 84.3, sweep1: 85.1, end: 85.5
 };
-
-/* ---------------- the trailer: the same film, cut ----------------
-   A first visit plays ~27 s of it: these spans of the timeline, in order. Between two spans the models are run
-   forward unseen (the frame holds), so every number on screen is still computed for the frame it describes;
-   the cut itself is carried by the relief's mosaic. The replay button, ?genesis and deep links play the full
-   film, and so does any hand on the transport (scroll, arrows, the timeline, the chapters). */
-let TRAILER = (!force_ || !!G0.trailer) && !G0.DEEP && !/[?&]gxfull\b/.test(location.search) && isNaN(parseFloat(new URLSearchParams(location.search).get("gxat")));
-const CUTS = () => [[0, 4.5], [T.chl + .9, T.chl + 3.0], [T.hes + .4, T.hes + 3.0], [T.zipf + .5, T.zipf + 3.1], [T.cities + .6, T.cities + 3.4], [T.lisa + .6, T.lisa + 3.4], [T.fractal, T.end + 5]];
-const trailerLen = () => CUTS().reduce((a, [x, y]) => a + Math.min(y, T.end) - x, 0);
 
 /* ---------------- the acts: five movements of the film (also the film page's sections) ---------------- */
 const ACTS = [
@@ -109,7 +100,6 @@ dlg.innerHTML = `
     <button class="gx-chap" type="button" aria-haspopup="dialog" aria-expanded="false" title="${L3("Chapters · c", "Bölümler · c", "Kapitel · c")}" aria-label="${L3("Chapters", "Bölümler", "Kapitel")}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z"/></svg></button>
     <button class="gx-snd" type="button" aria-pressed="false" title="${L3("Sound · m", "Ses · m", "Ton · m")}"><svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z"/><path class="gx-i-wave" d="M10 3.5c1.2 1.4 1.2 3.6 0 5M11.8 1.8c2.2 2.4 2.2 6 0 8.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
   </div>
-  <button class="gx-full" type="button">${L3("Full film", "Tam film", "Ganzer Film")}</button>
   <button class="gx-skip" type="button">${L3("Skip intro", "Girişi geç", "Intro überspringen")}<kbd>esc</kbd></button>
 </div>`;
 const $ = s => dlg.querySelector(s);
@@ -161,11 +151,6 @@ dlg.addEventListener("cancel", e => { e.preventDefault(); if (typeof closeOverla
 /* if the browser closes the dialog itself (its close-watcher can skip the cancel event), finish the hand-off anyway */
 dlg.addEventListener("close", () => { if (closed) return; try { dlg.showModal(); } catch (e) {} skip(); });
 skipBtn.addEventListener("click", skip);
-/* the trailer: marked in the HUD; "Full film" starts the whole film from its first second */
-const fullFilm = e => { if (e) { e.preventDefault(); e.stopPropagation(); } trailerOff(); seekTo(0); };
-$(".gx-full").addEventListener("click", fullFilm);
-$(".gx-tl b").dataset.tr = L3("Trailer", "Fragman", "Trailer");
-if (TRAILER) dlg.classList.add("gx-trailer");
 /* ?gxposter: the frame alone, without HUD, equations, plate or controls (the film page's poster frames) */
 const POSTER = qs.has("gxposter"); if (POSTER) dlg.classList.add("gx-poster");
 dlg.tabIndex = -1;
@@ -180,10 +165,7 @@ $(".gx-honest").textContent = L3("equations verbatim from the formula sheet, the
   endCard.innerHTML = `<p>${L3("Sources", "Kaynaklar", "Quellen")}</p>` + ln("math.html", L3("Formula sheet", "Formül sayfası", "Formelblatt"), L3("every equation, verbatim", "her denklem, aynen", "jede Gleichung, wörtlich"))
     + ln("work.html", L3("Papers & projects", "Makaleler ve projeler", "Artikel & Projekte"), L3("urban manuscript · fractal papers", "kent makalesi · fraktal makaleler", "Stadtmanuskript · Fraktalartikel"))
     + ln("https://github.com/mustafaras/horizon-quantum-gravity-atlas", L3("Horizon atlas", "Ufuk atlası", "Horizont-Atlas"), "GitHub")
-    + (CITY ? ln("https://github.com/microsoft/GlobalMLBuildingFootprints", L3("Building footprints", "Bina tabanları", "Gebäudegrundrisse"), "© Microsoft · ODbL 1.0") : "")
-    + `<button type="button" class="gx-endfull"><b>${L3("Watch the full film", "Tam filmi izle", "Ganzen Film ansehen")}</b><small class="gx-n"></small></button>`;
-  endCard.querySelector(".gx-endfull").addEventListener("click", e => fullFilm(e));
-  queueMicrotask(() => { endCard.querySelector(".gx-n").textContent = `${ORDER.length} ${L3("scenes", "sahne", "Szenen")} · ≈ ${Math.round(T.end)} s`; }); }
+    + (CITY ? ln("https://github.com/microsoft/GlobalMLBuildingFootprints", L3("Building footprints", "Bina tabanları", "Gebäudegrundrisse"), "© Microsoft · ODbL 1.0") : ""); }
 if (CITY) $(".gx-credit").textContent = `${[CITY, CITY2].filter(Boolean).map(c => `${c.name} · ${c.n.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}`).join(" · ")} ${L3("buildings", "bina", "Gebäude")} · © Microsoft · ${CITY.source} · ${CITY.licence}`;
 done();
 
@@ -2440,9 +2422,7 @@ markSnd();
 
 /* ---------------- transport: auto play, scroll scrubbing, seeking ---------------- */
 const TEND = T.r1;                           /* the film can be scrubbed up to where the hand-off begins */
-let mode = "auto", paused = false, seekT = null, fastSeek = false, cutTo = null;
-/* any hand on the transport turns the trailer into the full film */
-function trailerOff() { if (!TRAILER) return; TRAILER = false; cutTo = null; dlg.classList.remove("gx-trailer"); }
+let mode = "auto", paused = false, seekT = null, fastSeek = false;
 const SNAP_KEYS = ["base", "drum", "chl", "minimal", "jac", "hes", "kde", "huff", "lap", "div", "lisa", "cls", "fractal"], SNAPS = {};
 const U_ZERO = new Float32Array(UW * UH * 4);
 function readUFull() { const d = new Float32Array(UW * UH * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, us[0].fb); gl.readPixels(0, 0, UW, UH, gl.RGBA, gl.FLOAT, d); return d; }
@@ -2469,14 +2449,13 @@ function rewind(target) {
 }
 const SCENE_T = () => ORDER.map(k => T[k]);
 function setMode(m) {
-  if (m === "scroll") trailerOff();
   mode = m; if (m === "scroll") paused = false;
   const b = $(".gx-mode"); b.classList.toggle("cur", m === "scroll"); b.setAttribute("aria-pressed", String(m === "scroll"));
   markPlay();
 }
 function markPlay() { const playing = mode === "auto" && !paused; const b = $(".gx-play"); b.classList.toggle("is-paused", !playing); b.setAttribute("aria-label", playing ? L3("Pause", "Duraklat", "Pause") : L3("Play", "Oynat", "Abspielen")); }
 function togglePlay() { if (mode === "scroll") { setMode("auto"); paused = false; } else paused = !paused; seekT = null; markPlay(); }
-function seekTo(x) { if (exiting || closed || t >= TEND) return; trailerOff(); seekT = clamp(x, 0, TEND); }
+function seekTo(x) { if (exiting || closed || t >= TEND) return; seekT = clamp(x, 0, TEND); }
 function jump(dir) {
   const st = SCENE_T(), cur = seekT ?? t, i = sceneAt(cur);
   seekTo(dir > 0 ? (i + 1 < st.length ? st[i + 1] + .02 : TEND) : (cur - st[i] < .8 && i > 0 ? st[i - 1] + .02 : st[i] + .02));
@@ -2639,16 +2618,6 @@ function frame(now) {
   } else if (mode === "auto" && !paused) adv = real;
   const n = Math.max(1, Math.ceil(adv / (1 / 50)));
   for (let i = 0; i < n; i++) advance(adv / n);
-  /* the trailer's cut: past the end of a span, run the models on to the next span's start, unseen, a time
-     budget per frame; the screen keeps its last frame meanwhile */
-  if (TRAILER && !exiting && seekT === null && mode === "auto") {
-    const C = CUTS();
-    if (cutTo === null) { const k = C.findIndex(([a, b]) => t >= a && t < b); if (k < 0) { const nx = C.find(([a]) => a > t); if (nx) cutTo = nx[0]; } }
-    if (cutTo !== null) {
-      const t0 = performance.now(); while (t < cutTo && performance.now() - t0 < 40) advance(Math.min(.02, cutTo - t));
-      if (t >= cutTo - 1e-6) cutTo = null; else { raf = requestAnimationFrame(frame); return; }
-    }
-  }
   /* a turned camera drifts back to the choreography once the hand lets go */
   if (!drag && !pinch && performance.now() - dragRel > 1800) { camAz *= .965; camEl *= .965; camZoom = 1 + (camZoom - 1) * .965; }
   /* review mode (?gxat=): advance the models without drawing until just before the requested second */

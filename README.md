@@ -550,14 +550,8 @@ CSS-only cover (`html.js:not(.genesis-done)::after`) hides the first paint until
 decides, with a 3.5 s keyframe failsafe so a missing or failed script can never leave the page
 covered. The site's generic `dialog::backdrop` blur is neutralised for `#genesis` only.
 
-**Trailer, full film, acts.** A first visit plays the **trailer** (≈ 27 s): the same film, cut to seven spans
-(title and Planck, horizon, Chladni, Hessian, rank–size, Ankara and İzmir, LISA, then the coda and the
-hand-off). Between two spans the models run on unseen, so every number on screen is still computed for its
-frame, and the cut is carried by the relief's mosaic. A *Full film* button in the controls (and on the end card)
-starts the whole film; any hand on the transport (scroll, arrows, the timeline, the chapters) also turns the
-trailer into the full film. The replay button, `?genesis` and deep links play the full film; `?genesis&trailer`
-plays the trailer on demand. The 24 scenes form five acts — I Cosmos, II Form, III Fields, IV City, V Coda —
-each opened by a short caption with its question; the chapter menu is grouped by them.
+**Acts.** Every visit plays the full film. The 24 scenes form five acts — I Cosmos, II Form, III Fields, IV City,
+V Coda — each opened by a short caption with its question; the chapter menu is grouped by them.
 
 **Access and phones.** Screen readers hear each scene once through a polite live region (its number, title
 and note; the canvases are decorative), every control shows a visible focus ring, and the shortcuts panel links
