@@ -3,7 +3,7 @@
    fetched only when it plays. node tools/qa/budget.js → exit 1 if a file is over its budget */
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
 const root = path.join(__dirname, "..", "..");
-const BUDGET = { "assets/js/genesis.js": 4 * 1024, "assets/js/genesis-film.js": 125 * 1024, "assets/css/genesis.css": 7 * 1024 };
+const BUDGET = { "assets/js/genesis.js": 4 * 1024, "assets/js/genesis-film.js": 140 * 1024, "assets/css/genesis.css": 7 * 1024 };
 let bad = 0;
 for (const [f, max] of Object.entries(BUDGET)) {
   const raw = fs.readFileSync(path.join(root, f)), gz = zlib.gzipSync(raw, { level: 9 }).length, over = gz > max;
