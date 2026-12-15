@@ -108,7 +108,6 @@ console.log(proto ? "(prototype)" : "", CITY ? `cities: ${[CITY, CITY2].filter(B
     eyebrow: ["Instrument 01 · opening film", "Enstrüman 01 · açılış filmi", "Instrument 01 · Eröffnungsfilm"],
     lede: ["The film that opens the front page, scene by scene. It runs in the browser: the models are simulated, the statistics computed on the frame they describe, and the equations are the formula sheet's own. Synthetic inputs are labelled; Ankara and İzmir are real building footprints (Microsoft, ODbL).", "Ana sayfayı açan film, sahne sahne. Tarayıcıda çalışır: modeller simüle edilir, istatistikler anlattıkları karede hesaplanır, denklemler formül sayfasının kendisidir. Sentetik girdiler belirtilir; Ankara ve İzmir gerçek bina tabanlarıdır (Microsoft, ODbL).", "Der Film, der die Startseite eröffnet, Szene für Szene. Er läuft im Browser: die Modelle werden simuliert, die Statistik auf dem Bild berechnet, das sie beschreibt, die Gleichungen sind die des Formelblatts. Synthetische Eingaben sind gekennzeichnet; Ankara und İzmir sind reale Gebäudegrundrisse (Microsoft, ODbL)."],
     full: ["Play the full film", "Tam filmi oynat", "Ganzen Film abspielen"],
-    trailer: ["Trailer · 27 s", "Fragman · 27 sn", "Trailer · 27 s"],
     open: ["Open in the film", "Filmde aç", "Im Film öffnen"],
     scenes: ["scenes", "sahne", "Szenen"]
   };
@@ -163,7 +162,7 @@ ${items}
     <p class="gn-eyebrow">${T.eyebrow[li]}</p>
     <h1 class="gn-h1">Genesis</h1>
     <p class="gn-lede">${esc(T.lede[li])}</p>
-    <p class="gn-cta"><a class="gn-btn" href="index.html?genesis">${T.full[li]} · ${order.length} ${T.scenes[li]}</a> <a class="gn-btn ghost" href="index.html?genesis&amp;trailer">${T.trailer[li]}</a></p>
+    <p class="gn-cta"><a class="gn-btn" href="index.html?genesis">${T.full[li]} · ${order.length} ${T.scenes[li]}</a></p>
   </section>
   <div class="container gn-body">
 ${sections}
