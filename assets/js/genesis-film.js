@@ -1249,21 +1249,23 @@ function krigInit() {
     const x = tileX(k % HXN), y = tileY((k / HXN) | 0);
     for (let i = 0; i < n; i++) g[i] = sph(Math.hypot(x - pts[i][0], y - pts[i][1]), fit); g[n] = 1;
     let zz = 0, vv = 0; for (let i = 0; i <= n; i++) { let l = 0; const Gr = Gi[i]; for (let j = 0; j <= n; j++) l += Gr[j] * g[j]; if (i < n) zz += l * pts[i][2]; vv += l * g[i]; }
-    z[k] = Math.max(0, zz); v[k] = Math.max(0, vv); zmax = Math.max(zmax, z[k]); vmax = Math.max(vmax, v[k]);
+    z[k] = Math.max(0, zz); v[k] = Math.max(0, vv); vmax = Math.max(vmax, v[k]);
   }
+  /* scale by the 97th percentile, so a few extrapolated tiles cannot flatten the surface */
+  { const zs_ = Float32Array.from(z).sort(); zmax = Math.max(1e-6, zs_[Math.floor(zs_.length * .97)]); }
   KR = { pts, gam, fit, z, v, zmax, vmax, samp, gmax };
 }
 function krigTile(t, k, o) {
   const s = t - T.krig, d = dimT(), q = KR.samp[k], R = tileR(k);
-  const zs = KR.z[k] / KR.zmax, sd = Math.sqrt(KR.v[k] / KR.vmax);
+  const zs = Math.min(1.15, KR.z[k] / KR.zmax), sd = Math.sqrt(KR.v[k] / KR.vmax);
   const rise = popJ((s - 1.3 - R * .45) / .55), unc = smooth(2.5, 3.1, s);
   if (q >= 0) {   /* a sample: a needle first, then a marker on the surface */
-    const zz = KR.pts[q][2] / KR.zmax, pin = popJ((s - .15 - q / KR.pts.length * .9) / .35), col = mix3(LPAL.a, LPAL.hot, .4);
+    const zz = Math.min(1.15, KR.pts[q][2] / KR.zmax), pin = popJ((s - .15 - q / KR.pts.length * .9) / .35), col = mix3(LPAL.a, LPAL.hot, .4);
     o[0] = (.02 + .36 * zz) * pin + .02; o[1] = 0; o[2] = 0; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = .7 * pin; return;
   }
   if (rise <= 0) { flatT(o); return; }
-  const base = mix3(d, zs > .55 ? mix3(LPAL.a, LPAL.hot, (zs - .55) / .45) : LPAL.a, .25 + .7 * zs), col = mix3(base, mix3(d, LPAL.cool, .35 + .65 * sd), unc * .85);
-  o[0] = (.012 + .34 * Math.pow(zs, 1.1)) * rise; o[1] = zs * 10; o[2] = .5; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = (.12 + .5 * zs) * rise * (1 - .5 * unc) + unc * .35 * sd;
+  const base = mix3(d, zs > .55 ? mix3(LPAL.a, LPAL.hot, Math.min(1, (zs - .55) / .45)) : LPAL.a, .35 + .6 * Math.min(1, zs)), col = mix3(base, mix3(d, LPAL.cool, .35 + .65 * sd), unc * .85);
+  o[0] = (.015 + .36 * Math.pow(zs, 1.1)) * rise; o[1] = zs * 10; o[2] = .5; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = (.18 + .5 * Math.min(1, zs)) * rise * (1 - .5 * unc) + unc * .35 * sd;
 }
 
 /* --- percolation: tiles whose built area is above θ are occupied; θ falls and the largest connected cluster
@@ -1392,8 +1394,8 @@ const isoTau = t => IS ? IS.tmax * inout(span(t - T.iso, .3, 3.1)) : 0;
 function isoTile(t, k, o) {
   const tt = IS.T[k], tau = isoTau(t); if (!(tt <= tau)) { flatT(o); return; }
   const band = Math.floor(tt / 5), d = dimT(), front = clamp(1 - (tau - tt) / 4), q = 1 - tt / IS.tmax;
-  const col = mix3(mix3(d, band % 2 ? LPAL.cool : LPAL.a, .35 + .45 * q), LPAL.hot, .7 * front);
-  o[0] = .02 + .3 * Math.pow(1 - band * 5 / IS.tmax, 1.4) + .04 * front; o[1] = tt / 5; o[2] = .9; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = .2 + .6 * front;
+  const col = mix3(mix3(d, band % 2 ? LPAL.cool : LPAL.a, .5 + .45 * q), LPAL.hot, .7 * front);
+  o[0] = .02 + .36 * Math.pow(Math.max(0, 1 - band * 5 / IS.tmax), 1.3) + .04 * front; o[1] = tt / 5; o[2] = .9; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = .35 + .2 * q + .45 * front;
 }
 
 /* one frame of the land: the current reading, morphing from the previous one in a travelling wave of tiles */
@@ -1973,8 +1975,9 @@ function drawAcc(t) {
   const a = W.L * up(t, T.acc + .8, .6) * down(t, T.iso, .5); if (a <= .01 || !AC) return;
   g.save(); g.globalCompositeOperation = ADD(); g.lineCap = "round";
   for (const [i, j, f] of AC.fl) { const A = AC.P[i], B_ = AC.P[j], d = Math.hypot(A[0] - B_[0], A[1] - B_[1]), pts = [];
-    for (let k = 0; k <= 24; k++) { const u = k / 24, x = lerp(A[0], B_[0], u), y = lerp(A[1], B_[1], u); pts.push(project(MVP, x, landY(t, x, y) + .03 + Math.sin(Math.PI * u) * (.12 + .25 * d), y)); }
-    line(g, pts, hot(), (.25 + .7 * f) * a, .8 + 3.2 * f); }
+    for (let k = 0; k <= 32; k++) { const u = k / 32, x = lerp(A[0], B_[0], u), y = lerp(A[1], B_[1], u); pts.push(project(MVP, x, landY(t, x, y) + .02 + Math.sin(Math.PI * u) * Math.min(.2, .05 + .08 * d), y)); }
+    line(g, pts, PAL.a, (.2 + .6 * f) * a, .6 + 1.8 * f);
+    const m = pts[16]; g.fillStyle = rgba(hot(), (.3 + .6 * f) * a); g.beginPath(); g.arc(m[0], m[1], 1.2 + 1.6 * f, 0, 6.283); g.fill(); }
   g.restore();
 }
 /* Christaller over Ankara: the real density peaks as rings, once all three orders stand */
