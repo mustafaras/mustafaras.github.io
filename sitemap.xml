@@ -7,7 +7,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/"/>
     <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/"/>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -17,7 +17,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/"/>
     <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/"/>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -27,7 +27,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/"/>
     <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/"/>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -88,6 +88,36 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/math.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/math.html"/>
     <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mustafaras.github.io/genesis.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mustafaras.github.io/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/genesis.html"/>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mustafaras.github.io/tr/genesis.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mustafaras.github.io/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/genesis.html"/>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mustafaras.github.io/de/genesis.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mustafaras.github.io/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://mustafaras.github.io/tr/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://mustafaras.github.io/de/genesis.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mustafaras.github.io/genesis.html"/>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

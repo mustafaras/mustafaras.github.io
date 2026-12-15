@@ -40,11 +40,14 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── js/physics.mjs      # parametric surfaces and physical marker paths
 │   ├── js/hero-three.js    # optional pinned Three.js renderer
 │   ├── js/methods-prerender.js # generated — the five ledger rows + 20 sheets, as static KaTeX HTML
-│   ├── js/genesis.js       # generated — the opening film (see Opening film); built by tools/build_genesis.js
+│   ├── js/genesis.js       # generated — the film's boot: replay button, deep links, the decision (2.6 KB gzip)
+│   ├── js/genesis-film.js  # generated — the opening film itself, fetched only when it plays
 │   ├── css/genesis.css     # the film's own styles, scoped to #genesis and html.genesis-*
+│   ├── css/genesis-page.css # the film page
 │   ├── vendor/katex/       # KaTeX 0.16.9 CSS + the 7 WOFF2 faces the 20 equations reach
 │   ├── img/                # portrait, per-language OG cards, manifest icons
 │   └── fonts/              # self-hosted WOFF2 subsets (latin, latin-ext, greek) + OFL.txt
+├── genesis.html            # generated — the film page (also tr/, de/), by tools/build_genesis.js
 ├── robots.txt              # crawler rules + sitemap pointer
 ├── sitemap.xml             # generated — do not edit by hand
 ├── site.webmanifest        # name, icons, theme colour for install / mobile
@@ -63,9 +66,12 @@ text swapping: English lives at the root, Turkish under `/tr/`, German under `/d
 │   ├── qa/shoot.js         # frame-exact screenshots of the film (Playwright)
 │   ├── qa/smoke.js         # interaction checks on every front page × theme
 │   ├── qa/visual.js        # visual regression: every scene × theme against a baseline
+│   ├── qa/budget.js        # gzip size budget of the film's files
+│   ├── test_genesis.mjs    # the film's statistics checked on its own functions, and the city data
 │   ├── test_model.mjs      # numerical checks for the reference plates
 │   ├── formulas.js         # build-time only: the verbatim LaTeX, titles, notes, legends, caveats
 │   └── vendor/katex.min.js # build-time only: KaTeX 0.16.9 renderer (never shipped, never loaded)
+├── .github/workflows/genesis-qa.yml # build in step, statistics, size budget, browser smoke test on every PR
 ├── .gitignore              # keeps test artefacts (`.playwright-mcp/`, `qa-out/`) out of the repo
 ├── .nojekyll               # serve files as-is (skip Jekyll)
 └── README.md
@@ -544,6 +550,31 @@ CSS-only cover (`html.js:not(.genesis-done)::after`) hides the first paint until
 decides, with a 3.5 s keyframe failsafe so a missing or failed script can never leave the page
 covered. The site's generic `dialog::backdrop` blur is neutralised for `#genesis` only.
 
+**Trailer, full film, acts.** A first visit plays the **trailer** (≈ 27 s): the same film, cut to seven spans
+(title and Planck, horizon, Chladni, Hessian, rank–size, Ankara and İzmir, LISA, then the coda and the
+hand-off). Between two spans the models run on unseen, so every number on screen is still computed for its
+frame, and the cut is carried by the relief's mosaic. A *Full film* button in the controls (and on the end card)
+starts the whole film; any hand on the transport (scroll, arrows, the timeline, the chapters) also turns the
+trailer into the full film. The replay button, `?genesis` and deep links play the full film; `?genesis&trailer`
+plays the trailer on demand. The 24 scenes form five acts — I Cosmos, II Form, III Fields, IV City, V Coda —
+each opened by a short caption with its question; the chapter menu is grouped by them.
+
+**Access and phones.** Screen readers hear each scene once through a polite live region (its number, title
+and note; the canvases are decorative), every control shows a visible focus ring, and the shortcuts panel links
+to the film page, which is the film's full text alternative. On phones the long honesty line gives way to the
+credit, the title card wraps, the act captions and the explore slider move clear of the equations, the controls
+respect the safe area, and the camera steps back on portrait screens (fog follows). Two fingers pinch to zoom
+and twist to turn the camera, which drifts back to the choreography when they let go; one finger still scrubs.
+
+**The film page.** `genesis.html` (and `tr/`, `de/`) shows every scene as a static section: source, title,
+equations (the same prerendered KaTeX), note, and a link that opens the film at that scene. `build_genesis.js`
+reads the text from the film's own `SCENES` and `ACTS`, and the chrome from the generated formula sheet, so the
+page cannot drift from the film; it needs no WebGL and no script, and it is in the sitemap. The chapter menu
+links to it, and where WebGL2 is missing the header's film button opens it. Each scene carries a poster frame
+(`assets/img/genesis/NN-id.webp`, 960×600, 591 KB for all 24, lazy-loaded), rendered from the film itself with
+`?gxposter` — the frame alone, without HUD, equations, plate or controls — at mid-scene through
+`tools/qa/shoot.js`; the page's share card is a 1200×630 JPEG cut from the two-city frame.
+
 **When it plays.** Once per browser session (`sessionStorage["genesis-seen"]`). Never under
 `prefers-reduced-motion: reduce`, never without WebGL2 + `EXT_color_buffer_float`, never without
 `HTMLDialogElement`. On the three front pages `genesis.js` also mounts a **replay button** in the
@@ -590,10 +621,14 @@ the activity; a scene change plucks the new chord as an arpeggio, a land morph r
 glissando with the tile wave; each KDE point that lands sounds a note of the D minor pentatonic, higher towards
 the north and panned by its position; the membrane keeps its Bessel ratios over the chord's root and the Chladni
 modes are tuned to the nearest note of the scale; the mark climbs the D major chord and the hand-off rings it.
-No noise bursts, no bells.
+No noise bursts, no bells. Two scenes are sonified: in the rank–size scene the first twelve settlements each
+sound a pentatonic note as they rise, rank 1 the highest and the pitch falling with log r; in the LISA scene,
+when the significant clusters stand, the HH cores sound the chord's upper tones and the LL pockets its lower
+ones, one note per about forty clusters.
 
 **Light and grade.** Tilt-shift depth of field around the camera's focus, ambient occlusion on the land tiles
-(a tile beside taller ones sits in their shade), a low sun walking round the city in the classes scene with
+(a tile beside taller ones sits in their shade), cast shadows on every land scene (each pixel marches twelve
+steps towards the light over the tile heights; top quality only), a low sun walking round the city in the classes scene with
 shadows marched over the tower heights, and a paper fibre on the light theme. The composite then rolls off what
 the bloom pushes past white with a hue-preserving ACES shoulder (dark and Doomsday) and applies a light
 per-theme grade (split tone, S-curve, saturation); the page's own `--bg` is kept exactly, so the hand-off still
@@ -630,7 +665,11 @@ and every scene still works. To refresh the data: `python3 tools/fetch_city.py`,
 The two-city scene adds İzmir from the same source in a box of the same size round the gulf (38.380–38.488° N,
 27.030–27.250° E, quadkey `122100310`; 111,157 buildings, 7,101 clusters, `tools/data/izmir.json`, 35 KB).
 `fetch_city.py` also counts boxes on the occupied 25 m cells of each city (ε = 25 m → 3.2 km); the film fits
-D₀ and the rank–size ζ by least squares: Ankara D₀ = 1.69, ζ = 1.05; İzmir D₀ = 1.72, ζ = 1.03. Without both
+D₀ and the rank–size ζ by least squares, each with a 95 % interval — D₀ from the slope's standard error over
+the eight box sizes (Student t), ζ from the Gabaix–Ibragimov standard error ζ√(2/n), since ranked sizes are not
+independent: Ankara D₀ = 1.69 ± 0.16, ζ = 1.05 ± 0.15; İzmir D₀ = 1.72 ± 0.11, ζ = 1.03 ± 0.14. The two
+cities' dimensions are within each other's intervals: the film shows them side by side, it does not claim they
+differ. Without both
 files the scene compares two synthetic cities, counted on the tiles, and says so.
 
 **The twenty-four scenes (≈ 86 s).** Every equation is prerendered at build time with the same KaTeX
@@ -660,7 +699,7 @@ Laplacian, divergence/curl, Chladni, Ripley and rank–size equations are standa
 | 18 | Ankara and İzmir: two boxes of 19.2 × 11.9 km side by side at one scale, each rising from its centre, then box grids 8 → 1 tiles laid over them | box-counting definition, Zipf | N(ε) on occupied 25 m cells and OLS D₀ for both cities, rank–size ζ beside them |
 | 19 | Laplacian: Ankara's built area per tile diffusing, then synthetic new blocks land in a void | `D∇²u` of the manuscript | explicit Euler (D Δt/Δx² = 0.2, Neumann), ∇²u sign as colour, ∫u dA kept |
 | 20 | commuting flows: v = k(t)∇φ + rot ψ, synthetic homes ↔ jobs placed on Ankara's density peaks, k: +1 morning → −1 evening | standard definition | ∇·v as height (towers invert), sources/sinks/curl as colour, streaks, values at a probe |
-| 21 | local Moran (LISA) on Δu of this run: z as tiles, the tiles shuffle through the permutation null, then only significant HH / LL / HL / LH clusters stand | Anselin (1995) | rook W row-standardised, 99 conditional permutations, p ≤ 0.05, Moran scatterplot with the global I as its slope |
+| 21 | local Moran (LISA) on Δu of this run: z as tiles, the tiles shuffle through the permutation null, then only significant HH / LL / HL / LH clusters stand | Anselin (1995) | rook W row-standardised, 99 conditional permutations, p ≤ 0.05, Moran scatterplot with the global I as its slope; Getis–Ord Gi* (rook + self) hot and cold spots at |z| > 1.96 beside it |
 | 22 | change classes raised as a city, a low sun casting moving shadows | `eq-class`, `eq-moran` | Δu between two snapshots, class shares for δ (slider), Moran's I |
 | 23 | street fabric, box counting | box-counting definition (fractal papers) | N(ε) on this frame, D₀ by least squares |
 | 24 | Form B over the relief, the end card with the sources; the particles write the brand mark *m.*, then hand-off | `eq-form-b` | — |
@@ -703,9 +742,11 @@ installed; the scripts launch it with SwiftShader):
   mid-scene, compared pixel by pixel (the film is deterministic for a given second); changed frames get a red
   diff in `qa-out/diff/`.
 
-**Cost.** One deferred script and one stylesheet, no dependency, no network request beyond the
-two files. `genesis.js` is 517 KB raw, 119 KB by `gzip -9` (most of it the prerendered KaTeX
-markup, then the embedded city grids); `genesis.css` is 5.1 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
+**Cost.** One deferred script and one stylesheet on every front-page visit, no dependency. The script is only
+the boot (2.6 KB gzip): it mounts the replay button, reads deep links and decides whether the film plays; only
+then is `genesis-film.js` fetched (114 KB gzip), so a returning visitor in the same session, a reader with reduced
+motion or a browser without WebGL2 never downloads it. `node tools/qa/budget.js` holds both to their budgets. The film file is 502 KB raw (most of it the prerendered KaTeX markup, then the embedded city
+grids); `genesis.css` is 5.0 KB gzipped. GPU work: a 736×460 relief mesh, a 256×160 governing-form solver and a 736×460
 Gray–Scott solver, both RGBA32F, plus two blur levels; nothing runs after the dialog closes.
 
 ## Restricted work

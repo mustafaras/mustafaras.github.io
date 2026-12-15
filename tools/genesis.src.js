@@ -12,10 +12,6 @@
 "use strict";
 const html = document.documentElement;
 const PROTO = __PROTO__;
-const TEX = __TEX__;
-const META = __META__;
-const CITY = __CITY__;   /* the real city (tools/data/ankara.json) or null */
-const CITY2 = __CITY2__; /* the second city for the comparison (tools/data/izmir.json) or null */
 const done = () => html.classList.add("genesis-done");
 
 const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
@@ -49,13 +45,14 @@ function replay(btn, scene) {
 }
 function mountMagic() {
   const host = document.querySelector(".nav-actions");
-  if (!host || !capable || host.querySelector(".genesis-magic")) return;
-  const label = L3("Replay the opening film", "Açılış filmini yeniden oynat", "Eröffnungsfilm erneut abspielen");
+  if (!host || host.querySelector(".genesis-magic")) return;
+  /* without WebGL2 the button opens the film page, the film's static version */
+  const label = capable ? L3("Replay the opening film", "Açılış filmini yeniden oynat", "Eröffnungsfilm erneut abspielen") : L3("The opening film, scene by scene", "Açılış filmi, sahne sahne", "Der Eröffnungsfilm, Szene für Szene");
   const b = document.createElement("button");
   b.type = "button"; b.className = "icon-btn genesis-magic"; b.setAttribute("aria-label", label); b.title = label;
   b.innerHTML = `<span class="gm-halo" aria-hidden="true"></span><span class="gm-ring" aria-hidden="true"></span><i class="gm-orbit" aria-hidden="true"><b></b></i>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="gm-star" d="M12 3l1.85 5.65L19.5 10.5l-5.65 1.85L12 18l-1.85-5.65L4.5 10.5l5.65-1.85z"/><path class="gm-mini" d="M18.6 15.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/><path class="gm-mini b" d="M5.4 15.6l.45 1.3 1.3.45-1.3.45-.45 1.3-.45-1.3-1.3-.45 1.3-.45z"/></svg>`;
-  b.addEventListener("click", () => replay(b));
+  b.addEventListener("click", () => capable ? replay(b) : location.assign("genesis.html"));
   host.insertBefore(b, host.querySelector(".theme-toggle"));
 }
 mountMagic();
@@ -76,9 +73,29 @@ if ((seen && !force) || (reduced && !force) || !capable) { done(); return; }
 addEventListener("pagereveal", e => { if (e.viewTransition) e.viewTransition.skipTransition(); }, { once: true });
 if (force) {
   html.classList.add("genesis-force");
-  try { const u = new URL(location.href); u.searchParams.delete("genesis"); if (deepOf(u.hash) !== null) u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+  try { const u = new URL(location.href); u.searchParams.delete("genesis"); u.searchParams.delete("trailer"); if (deepOf(u.hash) !== null) u.hash = ""; history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
 }
 
+/* the film itself is a second file, fetched only now that it will play */
+window.__genesis = { DEEP, force: force && !PROTO, trailer: /[?&]trailer\b/.test(location.search), setDeep: f => { onDeep = f; }, replay: scene => replay(document.querySelector(".genesis-magic"), scene) };
+{ const me = document.currentScript, sc = document.createElement("script");
+  sc.src = me && me.src ? me.src.replace(/genesis\.js(\?|$)/, "genesis-film.js$1") : "assets/js/genesis-film.js";
+  sc.onerror = done; document.head.appendChild(sc); }
+})();
+/*@@FILM@@*/
+(() => {
+"use strict";
+const html = document.documentElement;
+const PROTO = __PROTO__;
+const TEX = __TEX__;
+const META = __META__;
+const CITY = __CITY__;   /* the real city (tools/data/ankara.json) or null */
+const CITY2 = __CITY2__; /* the second city for the comparison (tools/data/izmir.json) or null */
+const done = () => html.classList.add("genesis-done");
+const LANG = Math.max(0, ["en", "tr", "de"].indexOf(html.lang));
+const L3 = (en, tr, de) => [en, tr, de][LANG];
+const G0 = window.__genesis || { DEEP: null, setDeep: () => {} }, DEEP = G0.DEEP, force_ = !!G0.force;
+let onDeep = null; const setDeep = f => { onDeep = f; G0.setDeep(f); };
 const qs = new URLSearchParams(location.search);
 const AT = parseFloat(qs.get("gxat"));
 
@@ -89,6 +106,24 @@ const T = {
   fractal: 75.4, m0: 77.6, m1: 78.6, formb: 79.1, r1: 80.5, c0: 80.8, fly: 82.2, flip0: 83.3, spk0: 82.3, spk1: 83.25,
   sweep0: 84.3, sweep1: 85.1, end: 85.5
 };
+
+/* ---------------- the trailer: the same film, cut ----------------
+   A first visit plays ~27 s of it: these spans of the timeline, in order. Between two spans the models are run
+   forward unseen (the frame holds), so every number on screen is still computed for the frame it describes;
+   the cut itself is carried by the relief's mosaic. The replay button, ?genesis and deep links play the full
+   film, and so does any hand on the transport (scroll, arrows, the timeline, the chapters). */
+let TRAILER = (!force_ || !!G0.trailer) && !G0.DEEP && !/[?&]gxfull\b/.test(location.search) && isNaN(parseFloat(new URLSearchParams(location.search).get("gxat")));
+const CUTS = () => [[0, 4.5], [T.chl + .9, T.chl + 3.0], [T.hes + .4, T.hes + 3.0], [T.zipf + .5, T.zipf + 3.1], [T.cities + .6, T.cities + 3.4], [T.lisa + .6, T.lisa + 3.4], [T.fractal, T.end + 5]];
+const trailerLen = () => CUTS().reduce((a, [x, y]) => a + Math.min(y, T.end) - x, 0);
+
+/* ---------------- the acts: five movements of the film (also the film page's sections) ---------------- */
+const ACTS = [
+  { from: "planck", n: "I", name: ["Cosmos", "Kozmos", "Kosmos"], q: ["How small can space be?", "Uzay ne kadar küçük olabilir?", "Wie klein kann Raum sein?"] },
+  { from: "base", n: "II", name: ["Form", "Form", "Form"], q: ["How does a form grow?", "Bir form nasıl büyür?", "Wie wächst eine Form?"] },
+  { from: "jac", n: "III", name: ["Fields", "Alanlar", "Felder"], q: ["How does a map stretch and flow?", "Bir harita nasıl gerilir ve akar?", "Wie dehnt und strömt eine Karte?"] },
+  { from: "hes", n: "IV", name: ["City", "Kent", "Stadt"], q: ["How does a city take shape?", "Bir kent nasıl biçimlenir?", "Wie nimmt eine Stadt Gestalt an?"] },
+  { from: "fractal", n: "V", name: ["Coda", "Koda", "Coda"], q: ["Measured, then signed", "Ölçülür, sonra imzalanır", "Gemessen, dann signiert"] }
+];
 
 /* ---------------- easing & helpers ---------------- */
 function bezier(x1, y1, x2, y2) {
@@ -141,11 +176,13 @@ dlg.innerHTML = `
   </div>
 </div>
 <div class="gx-eq" aria-live="off"></div>
+<p class="gx-sr" aria-live="polite" aria-atomic="true"></p>
 <i class="gx-lb t" aria-hidden="true"></i><i class="gx-lb b" aria-hidden="true"></i>
+<div class="gx-act" aria-hidden="true"><b></b><span></span></div>
 <div class="gx-card" aria-hidden="true"><p class="gx-k">MRS · Instrument 01</p><h2>Genesis</h2><p class="gx-s"></p><p class="gx-by"></p></div>
 <div class="gx-exp" role="group" hidden><label><span class="gx-exp-n"></span><output class="gx-exp-v"></output></label><input type="range" min="0" max="1000" step="1"><p class="gx-exp-h"></p></div>
-<div class="gx-menu" role="dialog" aria-modal="false" aria-label="${L3("Chapters", "Bölümler", "Kapitel")}" hidden><div class="gx-menu-in"><header><h2>${L3("Chapters", "Bölümler", "Kapitel")}</h2><button type="button" class="gx-copy">${L3("Copy link to this scene", "Bu sahnenin bağlantısını kopyala", "Link zu dieser Szene kopieren")}</button><button type="button" class="gx-x" aria-label="${L3("Close", "Kapat", "Schließen")}">×</button></header><ol></ol></div></div>
-<div class="gx-help" role="dialog" aria-modal="false" aria-label="${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}" hidden><div class="gx-help-in"><h2>${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}</h2><dl></dl><p>${L3("Drag to turn the camera · scroll to move through the film", "Kamerayı döndürmek için sürükleyin · filmde ilerlemek için kaydırın", "Ziehen dreht die Kamera · Scrollen bewegt durch den Film")}</p></div></div>
+<div class="gx-menu" role="dialog" aria-modal="false" aria-label="${L3("Chapters", "Bölümler", "Kapitel")}" hidden><div class="gx-menu-in"><header><h2>${L3("Chapters", "Bölümler", "Kapitel")}</h2><a class="gx-page" href="genesis.html">${L3("All scenes as a page", "Tüm sahneler bir sayfada", "Alle Szenen als Seite")}</a><button type="button" class="gx-copy">${L3("Copy link to this scene", "Bu sahnenin bağlantısını kopyala", "Link zu dieser Szene kopieren")}</button><button type="button" class="gx-x" aria-label="${L3("Close", "Kapat", "Schließen")}">×</button></header><ol></ol></div></div>
+<div class="gx-help" role="dialog" aria-modal="false" aria-label="${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}" hidden><div class="gx-help-in"><h2>${L3("Keyboard shortcuts", "Klavye kısayolları", "Tastenkürzel")}</h2><dl></dl><p class="gx-text"><a href="genesis.html">${L3("Read every scene as text", "Her sahneyi metin olarak oku", "Jede Szene als Text lesen")} →</a></p><p>${L3("Drag to turn the camera · scroll to move through the film", "Kamerayı döndürmek için sürükleyin · filmde ilerlemek için kaydırın", "Ziehen dreht die Kamera · Scrollen bewegt durch den Film")}</p></div></div>
 <nav class="gx-end" aria-label="${L3("Sources", "Kaynaklar", "Quellen")}"></nav>
 <canvas class="gx-top"></canvas>
 <div class="gx-spark"></div>
@@ -157,6 +194,7 @@ dlg.innerHTML = `
     <button class="gx-chap" type="button" aria-haspopup="dialog" aria-expanded="false" title="${L3("Chapters · c", "Bölümler · c", "Kapitel · c")}" aria-label="${L3("Chapters", "Bölümler", "Kapitel")}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z"/></svg></button>
     <button class="gx-snd" type="button" aria-pressed="false" title="${L3("Sound · m", "Ses · m", "Ton · m")}"><svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z"/><path class="gx-i-wave" d="M10 3.5c1.2 1.4 1.2 3.6 0 5M11.8 1.8c2.2 2.4 2.2 6 0 8.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
   </div>
+  <button class="gx-full" type="button">${L3("Full film", "Tam film", "Ganzer Film")}</button>
   <button class="gx-skip" type="button">${L3("Skip intro", "Girişi geç", "Intro überspringen")}<kbd>esc</kbd></button>
 </div>`;
 const $ = s => dlg.querySelector(s);
@@ -208,6 +246,13 @@ dlg.addEventListener("cancel", e => { e.preventDefault(); if (typeof closeOverla
 /* if the browser closes the dialog itself (its close-watcher can skip the cancel event), finish the hand-off anyway */
 dlg.addEventListener("close", () => { if (closed) return; try { dlg.showModal(); } catch (e) {} skip(); });
 skipBtn.addEventListener("click", skip);
+/* the trailer: marked in the HUD; "Full film" starts the whole film from its first second */
+const fullFilm = e => { if (e) { e.preventDefault(); e.stopPropagation(); } trailerOff(); seekTo(0); };
+$(".gx-full").addEventListener("click", fullFilm);
+$(".gx-tl b").dataset.tr = L3("Trailer", "Fragman", "Trailer");
+if (TRAILER) dlg.classList.add("gx-trailer");
+/* ?gxposter: the frame alone, without HUD, equations, plate or controls (the film page's poster frames) */
+const POSTER = qs.has("gxposter"); if (POSTER) dlg.classList.add("gx-poster");
 dlg.tabIndex = -1;
 dlg.showModal();
 dlg.focus();
@@ -220,7 +265,10 @@ $(".gx-honest").textContent = L3("equations verbatim from the formula sheet, the
   endCard.innerHTML = `<p>${L3("Sources", "Kaynaklar", "Quellen")}</p>` + ln("math.html", L3("Formula sheet", "Formül sayfası", "Formelblatt"), L3("every equation, verbatim", "her denklem, aynen", "jede Gleichung, wörtlich"))
     + ln("work.html", L3("Papers & projects", "Makaleler ve projeler", "Artikel & Projekte"), L3("urban manuscript · fractal papers", "kent makalesi · fraktal makaleler", "Stadtmanuskript · Fraktalartikel"))
     + ln("https://github.com/mustafaras/horizon-quantum-gravity-atlas", L3("Horizon atlas", "Ufuk atlası", "Horizont-Atlas"), "GitHub")
-    + (CITY ? ln("https://github.com/microsoft/GlobalMLBuildingFootprints", L3("Building footprints", "Bina tabanları", "Gebäudegrundrisse"), "© Microsoft · ODbL 1.0") : ""); }
+    + (CITY ? ln("https://github.com/microsoft/GlobalMLBuildingFootprints", L3("Building footprints", "Bina tabanları", "Gebäudegrundrisse"), "© Microsoft · ODbL 1.0") : "")
+    + `<button type="button" class="gx-endfull"><b>${L3("Watch the full film", "Tam filmi izle", "Ganzen Film ansehen")}</b><small class="gx-n"></small></button>`;
+  endCard.querySelector(".gx-endfull").addEventListener("click", e => fullFilm(e));
+  queueMicrotask(() => { endCard.querySelector(".gx-n").textContent = `${ORDER.length} ${L3("scenes", "sahne", "Szenen")} · ≈ ${Math.round(T.end)} s`; }); }
 if (CITY) $(".gx-credit").textContent = `${[CITY, CITY2].filter(Boolean).map(c => `${c.name} · ${c.n.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}`).join(" · ")} ${L3("buildings", "bina", "Gebäude")} · © Microsoft · ${CITY.source} · ${CITY.licence}`;
 done();
 
@@ -434,7 +482,7 @@ const MESH_FS = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D s, uT, aT, kT, lfT, lcT; uniform float sa, tilt, grid, gridN, paper, time, hgt;
 uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da, wJ, wL, jk, jt, JX, JY, HX, HY, ext, wF, wCh, chT, chS, CX, CY;
-uniform vec4 Aph, chA, chB; uniform float sunA, shQ;
+uniform vec4 Aph, chA, chB; uniform float sunA, shQ, fogS;
 uniform vec3 bg, ink, ca, cb, hot, cool;
 in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; in vec3 mzv; out vec4 o;
 ${COMMON}
@@ -529,6 +577,17 @@ void main(){
     vec4 Lc = texture(lcT, tc), Lf = texture(lfT, uv);
     float cont = bands(Lf.y + .5, .9)*Lf.z, ao = texture(lfT, tc).w;
     float lit = smoothstep(.03, .35, Lc.a), occ = 1. - .55*ao;
+    /* cast shadows: march towards the light over the tile heights; a taller tile in the way shades this one */
+    if (shQ > 0. && tilt > .05) {
+      vec2 dir = normalize(Ld.xz); float rise = Ld.y/length(Ld.xz), sh = 0.;
+      for (int k = 1; k <= 12; k++) {
+        float d = float(k)*.035; vec2 q = wp.xz + dir*d, qu = vec2(q.x/(ext*sa), q.y/ext)*.5 + .5;
+        if (qu.x < 0. || qu.x > 1. || qu.y < 0. || qu.y > 1.) break;
+        float hq = texture(lfT, (floor(qu*vec2(HX, HY)) + .5)/vec2(HX, HY)).x*wL;
+        sh = max(sh, smoothstep(.0, .03, hq - (wp.y + d*rise))*(1. - float(k)/14.));
+      }
+      occ *= 1. - .5*sh*tilt;
+    }
     em += (Lc.rgb*(.025 + .6*Lc.a*lit)*(.35 + .9*lam)*tile*occ + Lc.rgb*(1. - tile)*.05 + hot*cont*.22)*wL;
     inkA += ((.12 + .55*Lc.a*lit)*tile + .3*cont + .12*(1. - tile) + .18*ao*tile)*wL;
   }
@@ -614,7 +673,7 @@ void main(){
     face = mix(face, mix(face, ink, .35), rim*.35*mzv.z);
     c = mix(c, mix(face, mix(bg, c, .35), groove), smoothstep(0., .3, mzv.z));
   }
-  float fog = smoothstep(3., 5.6, depth)*tilt;
+  float fog = smoothstep(3.*fogS, 5.6*fogS, depth)*tilt;
   vec2 e = smoothstep(0., .07, uv)*smoothstep(1., .93, uv);
   o = vec4(mix(bg, c, e.x*e.y*(1. - fog*.92)), 1.);
 }`;
@@ -879,7 +938,8 @@ const RC = (() => {
   const L1 = blur(cover, 2.4), cand = [];
   for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v = L1[j * nx + i]; let m = true; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if ((di || dj) && L1[(j + dj) * nx + i + di] > v) m = false; if (m && v > .2) cand.push([v, ...world((i + .5) / nx, (j + .5) / ny)]); }
   cand.sort((p, q) => q[0] - p[0]);
-  const peaks = []; for (const c of cand) if (peaks.every(p => Math.hypot(p[1] - c[1], p[2] - c[2]) > .42)) peaks.push(c);
+  /* the spacing scales with the box (it is smaller on a portrait screen), so the same centres are found */
+  const sep = .42 * RX / (EXT * ratio), peaks = []; for (const c of cand) if (peaks.every(p => Math.hypot(p[1] - c[1], p[2] - c[2]) > sep)) peaks.push(c);
   const C = peaks.slice(0, 7).map(([v, x, y]) => [x, y, .05, v]);
   /* Hessian scale: |λ| at the 90th percentile on the middle level */
   lev = 1.5; const lam = []; for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) { const [x, y] = world((i + .5) / nx, (j + .5) / ny), [a, b, c] = hess(x, y), tr = a + c, d = Math.sqrt(Math.max(tr * tr / 4 - (a * c - b * b), 0)); lam.push(Math.max(Math.abs(tr / 2 - d), Math.abs(tr / 2 + d))); }
@@ -979,13 +1039,13 @@ const HUFFC = () => [LPAL.a, LPAL.cool, mix3(LPAL.a, LPAL.hot, .45), mix3(LPAL.c
 const huffB = t => XP.beta !== null ? XP.beta : keyAt([[0, 1.1], [.6, 1.1], [2.0, 3.2], [2.8, 1.8], [3.8, 2.6]], t - T.huff);
 function huffAt(C, beta, x, y) {
   let S = 0, best = 0, bi = 0; const P = [];
-  for (let j = 0; j < 5; j++) { const v = Math.max(C[j][3], .02) * Math.pow(Math.hypot(x - C[j][0], y - C[j][1]) + .05, -beta); P.push(v); S += v; if (v > best) { best = v; bi = j; } }
+  for (let j = 0; j < Math.min(5, C.length); j++) { const v = Math.max(C[j][3], .02) * Math.pow(Math.hypot(x - C[j][0], y - C[j][1]) + .05, -beta); P.push(v); S += v; if (v > best) { best = v; bi = j; } }
   return [P.map(v => v / S), bi, best / S];
 }
 let SHARES = [0, 0, 0, 0, 0];
 function huffTile(C, beta, x, y, o, pal, acc) {
   const [P, bi, pm] = huffAt(C, beta, x, y), D = Math.max(densC(C, x, y), 0);
-  if (acc) for (let j = 0; j < 5; j++) acc[j] += P[j] * D;
+  if (acc) for (let j = 0; j < P.length; j++) acc[j] += P[j] * D;
   const q = clamp((pm - .2) / .8), col = mix3(LPAL.ink.map(c => c * .25), pal[bi], .3 + .55 * q);
   o[0] = .02 + .32 * Math.pow(q, 1.3); o[1] = pm * 8; o[2] = .8; o[3] = col[0]; o[4] = col[1]; o[5] = col[2]; o[6] = .5 * q;
 }
@@ -1065,12 +1125,16 @@ function lisaTile(t, k, o) {
    min/max of the same estimator over 99 patterns of complete spatial randomness in the same box (no edge
    correction on either side, so the comparison is fair) */
 let RP = null;
+/* L̂(r) at r = (b+1)/NB · RMAX, b = 0 … NB−1, without edge correction (pure; tested in tools/test_genesis.mjs) */
+function ripleyL(P, A, NB, RMAX) {
+  const n = P.length, c = new Float64Array(NB);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (d < RMAX) c[Math.floor(d / RMAX * NB)] += 2; }
+  const L = new Float64Array(NB); let cum = 0; for (let b = 0; b < NB; b++) { cum += c[b]; L[b] = Math.sqrt(A * cum / (n * (n - 1)) / Math.PI); } return L;
+}
 function ripInit() {
   if (!KD) kdeInit();
   const BX = RC ? RC.RX : 1.5, BY = RC ? RC.RY : .9, A = 4 * BX * BY, n = KD.n, NB = 48, RMAX = .6;
-  const Lof = P => { const c = new Float64Array(NB);
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (d < RMAX) c[Math.floor(d / RMAX * NB)] += 2; }
-    const L = new Float64Array(NB); let cum = 0; for (let b = 0; b < NB; b++) { cum += c[b]; L[b] = Math.sqrt(A * cum / (n * (n - 1)) / Math.PI); } return L; };
+  const Lof = P => ripleyL(P, A, NB, RMAX);
   const L = Lof(KD.pts), lo = new Float64Array(NB).fill(1e9), hi = new Float64Array(NB).fill(-1e9), r = rng(3141);
   for (let s = 0; s < 99; s++) { const P = Array.from({ length: n }, () => [(r() * 2 - 1) * BX, (r() * 2 - 1) * BY]), Ls = Lof(P); for (let b = 0; b < NB; b++) { lo[b] = Math.min(lo[b], Ls[b]); hi[b] = Math.max(hi[b], Ls[b]); } }
   let bs = 0; for (let b = 0; b < NB; b++) if (L[b] - (b + 1) / NB * RMAX > L[bs] - (bs + 1) / NB * RMAX) bs = b;
@@ -1114,7 +1178,7 @@ function zipfInit() {
   let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < N; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) ** 2; syy += (Y[i] - my) ** 2; }
   const zeta = -sxy / (sxx || 1), b0 = my + zeta * mx, r2 = sxy * sxy / ((sxx * syy) || 1);
   let rmax = 1; for (let k = 0; k < LN; k++) rmax = Math.max(rmax, RK[k]);
-  ZP = { S, N, RK, zeta, b0, r2, lmax: Y[0], lmin: Y[N - 1], rmax, Y };
+  ZP = { S, N, RK, zeta, b0, r2, lmax: Y[0], lmin: Y[N - 1], rmax, Y, zci: 1.96 * zeta * Math.sqrt(2 / N) };
 }
 /* settlements rise in rank order, each a plateau at log S_r; then the residual from the fitted line colours them */
 const zipfRev = t => ZP ? Math.exp(Math.log(ZP.N) * clamp((t - T.zipf - .5) / 1.8)) : 1;
@@ -1132,6 +1196,14 @@ function zipfTile(t, k, o) {
    The plate's N(ε) is counted on the occupied 25 m cells (tools/fetch_city.py); the tile boxes illustrate it.
    Without both cities the comparison is between two synthetic cities, counted on the tiles, and says so. */
 let CP = null;
+/* least squares with the slope's standard error and a 95 % interval (Student t, Cornish–Fisher for the quantile) */
+const tq975 = df => { const z = 1.959964, z3 = z ** 3, z5 = z ** 5; return z + (z3 + z) / (4 * df) + (5 * z5 + 16 * z3 + 3 * z) / (96 * df * df); };
+function olsFit(X, Y) {
+  const n = X.length, mx = X.reduce((a, v) => a + v, 0) / n, my = Y.reduce((a, v) => a + v, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) ** 2; syy += (Y[i] - my) ** 2; }
+  const b = sxy / (sxx || 1), a = my - b * mx, ssr = Math.max(0, syy - b * sxy), se = n > 2 ? Math.sqrt(ssr / (n - 2) / (sxx || 1)) : NaN;
+  return { b, a, se, ci: n > 2 ? tq975(n - 2) * se : NaN, r2: sxx && syy ? sxy * sxy / (sxx * syy) : 1, n };
+}
 const olsSlope = (X, Y) => { const n = X.length, mx = X.reduce((a, v) => a + v, 0) / n, my = Y.reduce((a, v) => a + v, 0) / n; let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (X[i] - mx) * (Y[i] - my); sxx += (X[i] - mx) ** 2; } const b = sxy / (sxx || 1); return [b, my - b * mx]; };
 function citiesInit() {
   const g = .16, ratio = 1.6, ry = Math.min((2 * EXT - g) / 4, EXT * SA / ratio * .96), rx = ry * ratio, real = !!(CITY && CITY2);
@@ -1139,8 +1211,9 @@ function citiesInit() {
   const mk = (cover, nx, ny, name, n, box, zipf, side, unit) => {
     /* occupancy of the tile boxes 8, 4, 2, 1 for the drawing */
     const occ = [8, 4, 2, 1].map(b => { const m = new Uint8Array(Math.ceil(nx / b) * Math.ceil(ny / b)), w = Math.ceil(nx / b); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (cover[j * nx + i] > .05) m[((j / b) | 0) * w + ((i / b) | 0)] = 1; return { b, w, m }; });
-    const [d0] = olsSlope(box.map(e => Math.log(1 / e[0])), box.map(e => Math.log(e[1]))), [zs] = olsSlope(zipf.map((_, r) => Math.log(r + 1)), zipf.map(v => Math.log(v)));
-    return { cover, nx, ny, name, n, box, zipf, D0: d0, zeta: -zs, c: [0, side ? ry + g / 2 : -(ry + g / 2)], side, occ, unit };
+    const fd = olsFit(box.map(e => Math.log(1 / e[0])), box.map(e => Math.log(e[1]))), [zs] = olsSlope(zipf.map((_, r) => Math.log(r + 1)), zipf.map(v => Math.log(v)));
+    /* D₀: OLS slope ± t·SE over the box sizes; ζ: ± 1.96·ζ√(2/n), the Gabaix–Ibragimov standard error (rank data are not independent) */
+    return { cover, nx, ny, name, n, box, zipf, D0: fd.b, D0ci: fd.ci, zeta: -zs, zci: 1.96 * -zs * Math.sqrt(2 / zipf.length), c: [0, side ? ry + g / 2 : -(ry + g / 2)], side, occ, unit };
   };
   let A, B;
   if (real) {
@@ -1424,7 +1497,16 @@ function lisaFrom(dlt, U0, U1) {
   }
   const cnts = [0, 0, 0, 0, 0]; let nv = 0; for (const k of idx) if (!isNaN(I[k])) { nv++; if (p[k] <= .05) cnts[quad[k]]++; }
   const Iabs = idx.filter(k => !isNaN(I[k])).map(k => Math.abs(I[k])).sort((a, b) => a - b), I95 = Iabs[Math.floor(Iabs.length * .95)] || 1;
-  return { z, lag, I, p, quad, idx, n: nv, Ig: sI / (sZ || 1), cnts, pts: pts.slice(0, 900), I95, perm: Float32Array.from(idx.map(k => z[k])) };
+  /* Getis–Ord Gi*: the binary rook neighbourhood plus the tile itself, as a z score (Getis & Ord 1992, Ord & Getis 1995) */
+  const xs = idx.map(k => x[k]), xb = xs.reduce((a, v) => a + v, 0) / n, S = Math.sqrt(xs.reduce((a, v) => a + v * v, 0) / n - xb * xb) || 1;
+  let ghot = 0, gcold = 0; const gi = new Float32Array(LN).fill(NaN);
+  for (const k of idx) {
+    const i = k % HXN, j = (k / HXN) | 0; let sw = 1, sx = x[k];
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= HXN || jj >= HYN) continue; const kk = jj * HXN + ii; if (!isNaN(z[kk])) { sw++; sx += x[kk]; } }
+    const g = (sx - xb * sw) / (S * Math.sqrt((n * sw - sw * sw) / (n - 1)));
+    gi[k] = g; if (g > 1.96) ghot++; else if (g < -1.96) gcold++;
+  }
+  return { z, lag, I, p, quad, idx, n: nv, Ig: sI / (sZ || 1), cnts, pts: pts.slice(0, 900), I95, perm: Float32Array.from(idx.map(k => z[k])), gi, ghot, gcold };
 }
 
 /* box counting on the street fabric of this frame */
@@ -1473,7 +1555,9 @@ const KEYS = [   /* t, elevation°, azimuth, distance, look-at z */
   [T.cls + 1.0, 36, 5.45, 1.02, .04, 0, .14], [T.cls + 2.5, 26, 5.85, .9, .1, .02, .14], [T.cls + 3.9, 50, 6.1, 1.08, .04, 0, .1],
   [T.fractal + .9, 89.9, 6.2832, 1, 0], [T.formb, 89.9, 6.2832, 1, 0], [T.r1, 54, 5.86, .9, .12], [T.end + 4, 51, 5.66, .92, .1]
 ];
-let MVP, EYE, TILT = 0, HGT = 0, camAz = 0, camEl = 0;
+let MVP, EYE, TILT = 0, HGT = 0, camAz = 0, camEl = 0, camZoom = 1;
+/* portrait screens: the field is taller than wide, so the camera steps back to keep it in frame */
+const PORTRAIT = ASPECT < 1.2 ? Math.pow(1.2 / ASPECT, .25) : 1;
 /* the camera rides a spline through the keys: cubic Hermite with Catmull–Rom tangents (non-uniform knots),
    limited Fritsch–Carlson style so a held key or a turning point never overshoots; velocity is continuous */
 const KT = KEYS.map(k => k[0]), KV = KEYS.map(k => [k[1], k[2], k[3], k[4], k[5] || 0, k[6] || 0]);
@@ -1492,7 +1576,7 @@ function camAt(t) {
 }
 function camera(t) {
   const [e0, a0, d_, tz, ty, sx] = camAt(t), held = e0 < 89;
-  const elD = clamp(e0 + (held ? camEl : 0), 8, 89.9), el = elD * Math.PI / 180, az = a0 + camAz, d = D0 * d_;
+  const elD = clamp(e0 + (held ? camEl : 0), 8, 89.9), el = elD * Math.PI / 180, az = a0 + camAz, d = D0 * d_ * camZoom * PORTRAIT;
   EYE = [d * Math.cos(el) * Math.sin(az), d * Math.sin(el) + ty, d * Math.cos(el) * Math.cos(az) + tz];
   MVP = mul(PROJ, lookAt(EYE, [0, ty, tz], [0, 1, 0]));
   if (sx) for (let c = 0; c < 4; c++) MVP[c * 4] += sx * MVP[c * 4 + 3];   /* lens shift */
@@ -1553,7 +1637,7 @@ function render(t) {
   f1("wF", W.F); f1("wCh", W.Ch); f1("chT", t - T.chl); f1("sunA", 2.35 + 1.25 * inout(span(t, T.cls, T.fractal + 1))); f1("shQ", QUAL > 1 ? 1 : 0);
   { const A = phaseA(t); gl.uniform4f(u.Aph, A[0], A[1], A[2], A[3]); const c = chlPair(t);
     gl.uniform4f(u.chA, c.A[0], c.A[1], c.A[2], c.wA); gl.uniform4f(u.chB, c.B[0], c.B[1], c.B[2], c.wB); f1("chS", c.sand); }
-  f1("JX", JXN); f1("JY", JYN); f1("HX", HXN); f1("HY", HYN);
+  f1("JX", JXN); f1("JY", JYN); f1("HX", HXN); f1("HY", HYN); f1("fogS", PORTRAIT * camZoom);
   /* the mosaic: started by a scene change that the land's own tile morph does not already carry */
   { const si = sceneAt(t), [l0, l1] = LANDI();
     if (si !== MOS.si) { const land = si >= l0 && si <= l1 && MOS.si >= l0 - 1 && MOS.si <= l1 && Math.abs(si - MOS.si) === 1;
@@ -1730,7 +1814,7 @@ function drawHuff(t) {
   const a = W.L * up(t, T.huff, .5) * down(t, T.zipf, .6); if (a <= .01) return;
   const C = centres(t), pal = [PAL.a, PAL.cool, PAL.hot, PAL.cool, PAL.a];
   g.save(); g.globalCompositeOperation = ADD();
-  for (let j = 0; j < 5; j++) { const [x, y, , S] = C[j], R = .03 + .07 * clamp(S), gy = landY(t, x, y) + .02, ring = [];
+  for (let j = 0; j < Math.min(5, C.length); j++) { const [x, y, , S] = C[j], R = .03 + .07 * clamp(S), gy = landY(t, x, y) + .02, ring = [];
     for (let k = 0; k <= 40; k++) { const an = k / 40 * 6.283; ring.push(project(MVP, x + R * Math.cos(an), gy, y + R * Math.sin(an))); }
     line(g, ring, pal[j], .95 * a, 1.6); const o = project(MVP, x, gy, y); g.fillStyle = rgba(pal[j], a); g.beginPath(); g.arc(o[0], o[1], 3, 0, 6.283); g.fill();
     g.fillStyle = rgba(PAL.ink, .8 * a); g.font = "500 10px " + getComputedStyle(html).getPropertyValue("--font-mono"); g.fillText(`S${"₁₂₃₄₅"[j]}`, o[0] + 7, o[1] - 7); }
@@ -1854,13 +1938,13 @@ const PLATES = {
       const v = ripAt(L, cut) - cut; g.fillStyle = PAL.css.sig; g.beginPath(); g.arc(X(cut), Y(v), 3.2, 0, 6.283); g.fill();
     },
     read: t => { if (!RP) return ["", ""]; const r = RP.r, v = ripAt(RP.L, r) - r, hi = ripAt(RP.hi, r) - r, km = w => RC ? `${(w * RC.kmPer).toFixed(2)} km` : w.toFixed(3);
-      return [`r = ${km(r)} · L − r = ${km(v)}`, `${v > hi ? L3("above the envelope: clustered", "zarfın üstünde: kümelenmiş", "über der Hülle: geclustert") : L3("inside the envelope", "zarfın içinde", "innerhalb der Hülle")} · r* = ${km(RP.rStar)}`]; } },
+      return [`r = ${km(r)} · L − r = ${km(v)}`, `${v > hi ? L3("clustered", "kümelenmiş", "geclustert") : L3("within CSR", "CSR içinde", "innerhalb CSR")} · r* = ${km(RP.rStar)}`]; } },
   zipf: { title: L3("rank–size · log S_r against log r", "sıra–büyüklük · log S_r ve log r", "Rang–Größe · log S_r gegen log r"), ax: ["log r", "log S"],
     draw: (t, B) => { if (!ZP) return; const { N, Y: Ys, lmin, lmax } = ZP, X = r => B.X(Math.log(r) / Math.log(N)), Y = v => B.Y(.06 + .88 * (v - lmin) / (lmax - lmin || 1)), R = zipfRev(t);
       g.fillStyle = PAL.css.sig; for (let r = 1; r <= N && r <= R; r++) { const p = X(r), q = Y(Ys[r - 1]); g.fillRect(p - 1.2, q - 1.2, 2.4, 2.4); }
       const kl = span(t, T.zipf + 2.2, T.zipf + 2.8); if (kl > 0) { g.strokeStyle = rgba(PAL.cool, .95); g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(1), Y(ZP.b0)); const re = Math.exp(Math.log(N) * kl); g.lineTo(X(re), Y(ZP.b0 - ZP.zeta * Math.log(re))); g.stroke(); } },
     read: t => { if (!ZP) return ["", ""]; const S1 = RC ? `${(ZP.S[0] / 1e6).toFixed(2)} km²` : ZP.S[0].toFixed(1);
-      return [`ζ = ${ZP.zeta.toFixed(2)} · S₁ = ${S1}`, `${L3("OLS", "EKK", "KQ")} · r² = ${ZP.r2.toFixed(3)} · n = ${ZP.N}${RC ? ` ${L3("of", "/", "von")} ${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}` : ""}`]; } },
+      return [`ζ = ${ZP.zeta.toFixed(2)} ± ${ZP.zci.toFixed(2)} · S₁ = ${S1}`, `${L3("OLS", "EKK", "KQ")} · r² = ${ZP.r2.toFixed(3)} · n = ${ZP.N}${RC ? ` ${L3("of", "/", "von")} ${CITY.clusters.toLocaleString(["en-US", "tr-TR", "de-DE"][LANG])}` : ""}`]; } },
   cities: { title: L3("box counting · log N against log 1/ε", "kutu sayma · log N ve log 1/ε", "Box-Counting · log N gegen log 1/ε"), ax: ["log 1/ε", "log N"],
     draw: (t, B) => { if (!CP) return; const all = [...CP.A.box, ...CP.B.box], xs = all.map(e => Math.log(1 / e[0])), ys = all.map(e => Math.log(e[1]));
       const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), X = v => B.X(.04 + .92 * (v - x0) / (x1 - x0 || 1)), Y = v => B.Y(.06 + .88 * (v - y0) / (y1 - y0 || 1));
@@ -1869,7 +1953,7 @@ const PLATES = {
         g.fillStyle = rgba(col, .95); bx.slice(0, Math.max(nShow, 0)).forEach(([e, N]) => { g.beginPath(); g.arc(X(Math.log(1 / e)), Y(Math.log(N)), 2.6, 0, 6.283); g.fill(); });
         if (kl > 0) { const [b, a0] = olsSlope(C.box.map(e => Math.log(1 / e[0])), C.box.map(e => Math.log(e[1]))); g.strokeStyle = rgba(col, .9 * kl); g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(x0), Y(a0 + b * x0)); g.lineTo(X(x1), Y(a0 + b * x1)); g.stroke(); } }
       g.font = "500 10px " + getComputedStyle(html).getPropertyValue("--font-mono"); [CP.A, CP.B].forEach((C, i) => { g.fillStyle = rgba(C.side ? PAL.cool : PAL.a, 1); g.fillText(C.name, B.px0 + 8, B.py1 + 2 + i * 13); }); },
-    read: () => CP ? [`D₀ ${CP.A.name} ${CP.A.D0.toFixed(2)} · ${CP.B.name} ${CP.B.D0.toFixed(2)}`, `ζ ${CP.A.zeta.toFixed(2)} · ${CP.B.zeta.toFixed(2)} · ε ${CP.real ? "25 m → 3.2 km" : L3("1 → 16 tiles", "1 → 16 karo", "1 → 16 Kacheln")}`] : ["", ""] },
+    read: () => CP ? [`D₀ ${CP.A.name} ${CP.A.D0.toFixed(2)} ± ${CP.A.D0ci.toFixed(2)} · ${CP.B.name} ${CP.B.D0.toFixed(2)} ± ${CP.B.D0ci.toFixed(2)}`, `ζ ${CP.A.zeta.toFixed(2)} ± ${CP.A.zci.toFixed(2)} · ${CP.B.zeta.toFixed(2)} ± ${CP.B.zci.toFixed(2)} · 95 % · ε ${CP.real ? "25 m → 3.2 km" : L3("1 → 16 tiles", "1 → 16 karo", "1 → 16 Kacheln")}`] : ["", ""] },
   lap: { title: L3("u along the middle row: now · t = 0", "orta satırda u: şimdi · t = 0", "u entlang der Mittelzeile: jetzt · t = 0"), ax: ["x", "u"],
     f: () => { const u = LAP.v, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
     g: () => { const u = LAP.u0, j = HYN >> 1; return curve(x => u ? .06 + Math.min(u[j * HXN + Math.round(x * (HXN - 1))], 1.4) / 1.6 : .06); },
@@ -1883,7 +1967,7 @@ const PLATES = {
     f: t => { const c = chlPair(t), tt = t - T.chl, om = M => 1.6 + .55 * Math.hypot(M[0], M[1]); return curve(x => .5 + .26 * (c.wA * chlJ(x, .3, c.A) * Math.cos(om(c.A) * tt) + c.wB * chlJ(x, .3, c.B) * Math.cos(om(c.B) * tt + 1))); },
     read: t => { const c = chlPair(t), M = c.wA >= c.wB ? c.A : c.B, i = c.wA >= c.wB ? c.i : c.i + 1; return [`(m, n) = (${M[0]}, ${M[1]}) · ${M[2] > 0 ? "+" : "−"} · ${L3("nodal lines: w = 0", "düğüm çizgileri: w = 0", "Knotenlinien: w = 0")}`, `${L3("mode", "mod", "Mode")} ${i + 1} / ${CHM.length} · ${L3("sand gathers on w = 0", "kum w = 0'da toplanır", "Sand sammelt sich auf w = 0")}`]; } },
   lisa: { scatter: true, title: L3("Moran scatterplot: Wz against z", "Moran saçılım grafiği: Wz ve z", "Moran-Streudiagramm: Wz gegen z"), ax: ["z", "Wz"],
-    read: () => LISA ? [`I = ${LISA.Ig.toFixed(3)} · HH ${LISA.cnts[1]} · LL ${LISA.cnts[3]} · HL ${LISA.cnts[4]} · LH ${LISA.cnts[2]}`, `n = ${LISA.n} · 99 ${L3("permutations", "permütasyon", "Permutationen")} · p ≤ 0.05`] : ["", ""] },
+    read: () => LISA ? [`I = ${LISA.Ig.toFixed(3)} · HH ${LISA.cnts[1]} · LL ${LISA.cnts[3]} · HL ${LISA.cnts[4]} · LH ${LISA.cnts[2]}`, `n = ${LISA.n} · 99 ${L3("perm.", "perm.", "Perm.")} · p ≤ 0.05 · Gi* ${L3("hot", "sıcak", "heiß")} ${LISA.ghot} / ${L3("cold", "soğuk", "kalt")} ${LISA.gcold}`] : ["", ""] },
   cls: { bars: true, title: L3("classes of Δu · settled cells", "Δu sınıfları · yerleşik hücreler", "Klassen von Δu · besiedelte Zellen"),
     read: () => CL ? [`Moran’s I = ${CL.I.toFixed(3)}`, `δ = ${CL.delta.toFixed(2)} · ${L3("rook contiguity", "kenar komşuluğu", "Rook-Nachbarschaft")} · n = ${CL.n}`] : ["", ""] },
   fractal: { title: L3("settlement front r(t)", "yerleşim cephesi r(t)", "Siedlungsfront r(t)"), ax: ["t", "r"],
@@ -1892,7 +1976,7 @@ const PLATES = {
 };
 const PLATE_ORDER = ["horizon", "einstein", "rt", "base", "drum", "chl", "minimal", "mobius", "torus", "jac", "phase", "hes", "kde", "rip", "huff", "zipf", "cities", "lap", "div", "lisa", "cls", "fractal"];
 function drawPlate(t) {
-  if (VW < 1000) return;
+  if (VW < 1000 || POSTER) return;
   const a = up(t, T.horizon + .3, .6) * (1 - span(t, T.formb, T.formb + .5));
   if (a <= 0) return;
   let si = 0; PLATE_ORDER.forEach((id, i) => { if (t >= T[id]) si = i; });
@@ -1900,9 +1984,13 @@ function drawPlate(t) {
   const k = si ? inout(span(t, T[id], T[id] + .8)) : 1;
   const Wd = 276, H = 180, HX = 64, x0 = VW - Wd - 40, y0 = VH / 2 - (H + HX) / 2;
   g.save(); g.globalAlpha = a;
-  g.fillStyle = rgba(PAL.bg, PAL.paper ? .86 : .74); g.fillRect(x0, y0, Wd, H + HX);
-  g.strokeStyle = PAL.css.rule; g.lineWidth = 1; g.strokeRect(x0 + .5, y0 + .5, Wd - 1, H + HX - 1);
-  g.beginPath(); g.moveTo(x0, y0 + H + .5); g.lineTo(x0 + Wd, y0 + H + .5); g.stroke();
+  /* the plate: a rounded card like the site's own, a soft shadow off the relief, a hairline between chart and readout */
+  const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+  g.save(); if (!PAL.paper) { g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 24; g.shadowOffsetY = 6; }
+  g.fillStyle = rgba(PAL.bg, PAL.paper ? .88 : .78); rr(x0, y0, Wd, H + HX, 12); g.fill(); g.restore();
+  g.strokeStyle = PAL.css.rule; g.lineWidth = 1; rr(x0 + .5, y0 + .5, Wd - 1, H + HX - 1, 12); g.stroke();
+  g.globalAlpha = a * .6; g.beginPath(); g.moveTo(x0 + 12, y0 + H + .5); g.lineTo(x0 + Wd - 12, y0 + H + .5); g.stroke(); g.globalAlpha = a;
+  g.fillStyle = PAL.css.sig; g.beginPath(); g.arc(x0 + Wd - 14, y0 + 15, 2.2, 0, 6.283); g.fill();
   const px0 = x0 + 30, px1 = x0 + Wd - 16, py0 = y0 + H - 30, py1 = y0 + 44, X = v => px0 + v * (px1 - px0), Y = v => py0 + v * (py1 - py0);
   g.beginPath(); g.moveTo(px0, py1 - 6); g.lineTo(px0, py0); g.lineTo(px1, py0); g.stroke();
   for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(X(i / 4), py0); g.lineTo(X(i / 4), py0 + 4); g.stroke(); }
@@ -2132,6 +2220,11 @@ function drawSignature(t) {
   if (pop > 0 && da > 0) {
     gt.save(); if (!PAL.paper) { gt.shadowColor = rgba(PAL.a, .9 * da); gt.shadowBlur = 18 + 20 * (1 - dk); }
     gt.fillStyle = rgba(PAL.a, da); gt.beginPath(); gt.arc(dx, dy, Math.max(1.5, dr), 0, 6.283); gt.fill(); gt.restore();
+    /* a thin anamorphic streak as the dot lights (dark themes only), fading as it travels */
+    if (!PAL.paper) { const fl = span(tc, 1.0, 1.25) * (1 - span(tc, 1.4, 2.4)) * (1 - dk) * da;
+      if (fl > .01) { const L = 90 + 220 * fl, gr = gt.createLinearGradient(dx - L, 0, dx + L, 0);
+        gr.addColorStop(0, rgba(PAL.a, 0)); gr.addColorStop(.5, rgba(hot(), .55 * fl)); gr.addColorStop(1, rgba(PAL.a, 0));
+        gt.save(); gt.globalCompositeOperation = "lighter"; gt.fillStyle = gr; gt.fillRect(dx - L, dy - 1, 2 * L, 2); gt.globalAlpha = .35; gt.fillRect(dx - L * .5, dy - 3, L, 6); gt.restore(); } }
   }
   /* the name: word by word at the page's own glyph positions, rising out of a blur */
   /* (after the m has cleared the heading on its way to the logo) */
@@ -2207,9 +2300,15 @@ PARAMS.splice(17, 0, `${HXN}×${HYN} ${L3("tiles", "karo", "Kacheln")} · ${L3("
       "zwei Kästen von 19,2 × 11,9 km im selben Maßstab · Höhe = bebaute Fläche · N(ε) auf belegten 25-m-Zellen, ε = 25 m → 3,2 km · Kachelboxen 8 → 1 zur Veranschaulichung · KQ")
     : L3("two synthetic cities · N(ε) on tiles with density > 0.2, ε = 1 → 16 tiles · OLS", "iki sentetik kent · N(ε) yoğunluğu > 0.2 olan karolarda, ε = 1 → 16 karo · EKK", "zwei synthetische Städte · N(ε) auf Kacheln mit Dichte > 0,2, ε = 1 → 16 Kacheln · KQ")); }
 let lastI = -1, CARD_A = 0;
+/* screen readers hear each scene once: its number, title and note (the canvas itself is decorative) */
+const srEl = $(".gx-sr");
+function announce(i) {
+  const S = SCENES[i], m = S.eq ? META[S.eq] : null, title = S.title || (m ? m.title[LANG] : NAMES[i]);
+  srEl.textContent = `${L3("Scene", "Sahne", "Szene")} ${i + 1} / ${ORDER.length}: ${title}. ${(S.note || "").replace(/·/g, ",")}`;
+}
 function hudFrame(t) {
   const i = sceneAt(t);
-  if (i !== lastI) { lastI = i; $(".gx-phase").textContent = NAMES[i]; $(".gx-name").textContent = `${String(i + 1).padStart(2, "0")} / ${NAMES.length} · ${NAMES[i]}`; $(".gx-params").textContent = PARAMS[i]; }
+  if (i !== lastI) { lastI = i; announce(i); $(".gx-phase").textContent = NAMES[i]; $(".gx-name").textContent = `${String(i + 1).padStart(2, "0")} / ${NAMES.length} · ${NAMES[i]}`; $(".gx-params").textContent = PARAMS[i]; }
   const ts = [...ORDER.map(k => T[k]), T.flip0];
   segs.forEach((s, k) => s.style.transform = `scaleX(${span(t, ts[k], ts[k + 1]).toFixed(3)})`);
   $(".gx-clock").textContent = `t = ${t.toFixed(3)} s`;
@@ -2229,6 +2328,11 @@ function hudFrame(t) {
   card.querySelector("h2").style.letterSpacing = `${(.18 + .1 * span(t, .15, 2.1)).toFixed(3)}em`;
   lbs.forEach(b => b.style.transform = `scaleY(${lb.toFixed(3)})`);
   CARD_A = cA; hud.style.opacity = (1 - .9 * cA).toFixed(3);
+  /* the act caption: at the start of acts II–V, for two seconds, above the relief */
+  { let A = null; for (const a of ACTS.slice(1)) if (t >= T[a.from] - .05 && t < T[a.from] + 2.4) A = a;
+    const el = $(".gx-act"), k = A ? up(t, T[A.from], .45) * down(t, T[A.from] + 1.8, .55) : 0;
+    if (A && el.dataset.n !== A.n) { el.dataset.n = A.n; el.querySelector("b").textContent = `${A.n} · ${A.name[LANG]}`; el.querySelector("span").textContent = A.q[LANG]; }
+    el.style.opacity = k.toFixed(3); el.style.transform = `translate(-50%, ${(10 * (1 - k)).toFixed(1)}px)`; }
   const eA = up(t, T.formb + .2, .5) * down(t, T.c0 - .3, .4);
   endCard.style.opacity = eA.toFixed(3); endCard.classList.toggle("gx-live", eA > .5);
 }
@@ -2390,6 +2494,19 @@ function audFrame(t, real) {
   /* the KDE points: one pentatonic note each, higher towards the north */
   if (KD && live && t > T.kde && t < T.kde + 1.3) for (let q = 0; q < KD.n; q++) { const at = T.kde + KD.arr[q]; if (at > A.lastT && at <= t && now - A.lastClick > .045) {
     const y = KD.pts[q][1], k = clamp(Math.round((1 - (y / 1.3 + 1) / 2) * (PENTA.length - 1)), 0, PENTA.length - 1); pluck(PENTA[k], .018, 0, .9, clamp(KD.pts[q][0] / 2, -.8, .8)); A.lastClick = now; } }
+  /* sonification, rank–size: as the settlements rise in rank order, the first twelve each sound a note; rank 1 the
+     highest, the pitch falling with log r along the D minor pentatonic (what the plate plots, heard) */
+  if (ZP && live && t > T.zipf && t < T.zipf + 2.4) for (let r = 1; r <= Math.min(12, ZP.N); r++) {
+    const at = T.zipf + .5 + 1.8 * Math.log(r) / Math.log(ZP.N);
+    if (at > A.lastT && at <= t) { const k = Math.round((1 - Math.log(r) / Math.log(12)) * (PENTA.length - 1)); pluck(PENTA[clamp(k, 0, PENTA.length - 1)], .03, 0, 1.4, -.5 + r / 12); }
+  }
+  /* sonification, LISA: when the significant clusters stand, the HH cores sound the chord's upper tones and the
+     LL pockets its lower ones, one note per ~40 clusters (at most six each) */
+  if (LISA && live && A.lastT < T.lisa + 2.25 && t >= T.lisa + 2.25) {
+    const hh = Math.min(6, Math.ceil(LISA.cnts[1] / 40)), ll = Math.min(6, Math.ceil(LISA.cnts[3] / 40));
+    for (let q = 0; q < hh; q++) pluck(ch[1 + q % 3] + 24, .03, q * .09, 1.6, .5);
+    for (let q = 0; q < ll; q++) pluck(ch[q % 3], .035, .05 + q * .11, 1.8, -.5);
+  }
   /* the mark: the chord climbs; the hand-off resolves on D major */
   if (t >= T.c0 && !A.monoDone) { A.monoDone = true; arpeggio(CHORDS.formb, .045, .1, 2); }
   if (t >= T.flip0 && !A.flipDone) { A.flipDone = true; CHORDS.formb.forEach((m, k) => pluck(m + 12, .045, k * .02, 3.2, -.4 + k * .27)); pluck(86, .03, .25, 3.5, .2); }
@@ -2408,7 +2525,9 @@ markSnd();
 
 /* ---------------- transport: auto play, scroll scrubbing, seeking ---------------- */
 const TEND = T.r1;                           /* the film can be scrubbed up to where the hand-off begins */
-let mode = "auto", paused = false, seekT = null, fastSeek = false;
+let mode = "auto", paused = false, seekT = null, fastSeek = false, cutTo = null;
+/* any hand on the transport turns the trailer into the full film */
+function trailerOff() { if (!TRAILER) return; TRAILER = false; cutTo = null; dlg.classList.remove("gx-trailer"); }
 const SNAP_KEYS = ["base", "drum", "chl", "minimal", "jac", "hes", "kde", "huff", "lap", "div", "lisa", "cls", "fractal"], SNAPS = {};
 const U_ZERO = new Float32Array(UW * UH * 4);
 function readUFull() { const d = new Float32Array(UW * UH * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, us[0].fb); gl.readPixels(0, 0, UW, UH, gl.RGBA, gl.FLOAT, d); return d; }
@@ -2435,13 +2554,14 @@ function rewind(target) {
 }
 const SCENE_T = () => ORDER.map(k => T[k]);
 function setMode(m) {
+  if (m === "scroll") trailerOff();
   mode = m; if (m === "scroll") paused = false;
   const b = $(".gx-mode"); b.classList.toggle("cur", m === "scroll"); b.setAttribute("aria-pressed", String(m === "scroll"));
   markPlay();
 }
 function markPlay() { const playing = mode === "auto" && !paused; const b = $(".gx-play"); b.classList.toggle("is-paused", !playing); b.setAttribute("aria-label", playing ? L3("Pause", "Duraklat", "Pause") : L3("Play", "Oynat", "Abspielen")); }
 function togglePlay() { if (mode === "scroll") { setMode("auto"); paused = false; } else paused = !paused; seekT = null; markPlay(); }
-function seekTo(x) { if (exiting || closed || t >= TEND) return; seekT = clamp(x, 0, TEND); }
+function seekTo(x) { if (exiting || closed || t >= TEND) return; trailerOff(); seekT = clamp(x, 0, TEND); }
 function jump(dir) {
   const st = SCENE_T(), cur = seekT ?? t, i = sceneAt(cur);
   seekTo(dir > 0 ? (i + 1 < st.length ? st[i + 1] + .02 : TEND) : (cur - st[i] < .8 && i > 0 ? st[i - 1] + .02 : st[i] + .02));
@@ -2457,9 +2577,15 @@ function scrub(dy) {
 }
 dlg.addEventListener("wheel", e => { if (e.target.closest && e.target.closest(".gx-menu, .gx-help")) return; e.preventDefault(); scrub((e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? VH : 1) * e.deltaY); }, { passive: false });
 let touchY = null;
-dlg.addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
-dlg.addEventListener("touchmove", e => { if (touchY === null) return; const y = e.touches[0].clientY; scrub((touchY - y) * 1.6); touchY = y; }, { passive: true });
-dlg.addEventListener("touchend", () => { touchY = null; }, { passive: true });
+/* touch: one finger scrubs the film; two fingers pinch to zoom and twist to turn the camera, which drifts back
+   to the choreography when they let go */
+let pinch = null;
+const two = e => { const [a, b] = e.touches; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), an: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) }; };
+dlg.addEventListener("touchstart", e => { if (onCtl(e)) return; if (e.touches.length === 2) { pinch = { ...two(e), z: camZoom, az: camAz }; touchY = null; } else if (!pinch) touchY = e.touches[0].clientY; }, { passive: true });
+dlg.addEventListener("touchmove", e => {
+  if (pinch && e.touches.length === 2) { const q = two(e); camZoom = clamp(pinch.z * pinch.d / Math.max(q.d, 1), .55, 1.8); camAz = pinch.az - (q.an - pinch.an); dragRel = performance.now(); return; }
+  if (touchY === null) return; const y = e.touches[0].clientY; scrub((touchY - y) * 1.6); touchY = y; }, { passive: true });
+dlg.addEventListener("touchend", e => { if (e.touches.length < 2 && pinch) { pinch = null; dragRel = performance.now(); } if (!e.touches.length) touchY = null; }, { passive: true });
 dlg.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const onBtn = e.target && e.target.closest && e.target.closest("button");
@@ -2476,8 +2602,8 @@ dlg.querySelectorAll(".gx-seg").forEach((sg, k) => { sg.setAttribute("title", NA
 const menu = $(".gx-menu"), help = $(".gx-help"), chapBtn = $(".gx-chap"), exp = $(".gx-exp"), expIn = exp.querySelector("input");
 let overlayPaused = null;
 const sceneTitle = i => { const S = SCENES[i], m = S.eq ? META[S.eq] : null; return S.title || (m ? m.title[LANG] : NAMES[i]); };
-menu.querySelector("ol").innerHTML = ORDER.map((id, i) => { const d = (i + 1 < ORDER.length ? T[ORDER[i + 1]] : T.flip0) - T[id];
-  return `<li><button type="button" data-i="${i}"><span class="n">${String(i + 1).padStart(2, "0")}</span><b>${NAMES[i]}</b><small>${sceneTitle(i)}</small><i style="--w:${Math.min(1, d / 6.4).toFixed(2)}"></i><em>${d.toFixed(1)} s</em></button></li>`; }).join("");
+menu.querySelector("ol").innerHTML = ORDER.map((id, i) => { const d = (i + 1 < ORDER.length ? T[ORDER[i + 1]] : T.flip0) - T[id], A = ACTS.find(a => a.from === id);
+  return (A ? `<li class="gx-acth"><b>${A.n} · ${A.name[LANG]}</b> <span>${A.q[LANG]}</span></li>` : "") + `<li><button type="button" data-i="${i}"><span class="n">${String(i + 1).padStart(2, "0")}</span><b>${NAMES[i]}</b><small>${sceneTitle(i)}</small><i style="--w:${Math.min(1, d / 6.4).toFixed(2)}"></i><em>${d.toFixed(1)} s</em></button></li>`; }).join("");
 function overlay(el, open) {
   if (open === !el.hidden) return;
   const any = () => !menu.hidden || !help.hidden;
@@ -2540,7 +2666,7 @@ document.addEventListener("visibilitychange", () => {
   else { if (hidPaused) { paused = false; hidPaused = false; markPlay(); } last = performance.now(); if (AUD.ctx && AUD.on) AUD.ctx.resume(); }
 });
 /* deep links: #genesis=<scene> */
-onDeep = id => { if (id && ORDER.includes(id)) { fastSeek = true; seekTo(T[id] + .02); } };
+setDeep(id => { if (id && ORDER.includes(id)) { fastSeek = true; seekTo(T[id] + .02); } });
 
 /* ---------------- interaction: drag to turn the camera, hover to move the probe ---------------- */
 let drag = null, dragRel = -1e9, UP = null;
@@ -2598,8 +2724,18 @@ function frame(now) {
   } else if (mode === "auto" && !paused) adv = real;
   const n = Math.max(1, Math.ceil(adv / (1 / 50)));
   for (let i = 0; i < n; i++) advance(adv / n);
+  /* the trailer's cut: past the end of a span, run the models on to the next span's start, unseen, a time
+     budget per frame; the screen keeps its last frame meanwhile */
+  if (TRAILER && !exiting && seekT === null && mode === "auto") {
+    const C = CUTS();
+    if (cutTo === null) { const k = C.findIndex(([a, b]) => t >= a && t < b); if (k < 0) { const nx = C.find(([a]) => a > t); if (nx) cutTo = nx[0]; } }
+    if (cutTo !== null) {
+      const t0 = performance.now(); while (t < cutTo && performance.now() - t0 < 40) advance(Math.min(.02, cutTo - t));
+      if (t >= cutTo - 1e-6) cutTo = null; else { raf = requestAnimationFrame(frame); return; }
+    }
+  }
   /* a turned camera drifts back to the choreography once the hand lets go */
-  if (!drag && performance.now() - dragRel > 1800) { camAz *= .965; camEl *= .965; }
+  if (!drag && !pinch && performance.now() - dragRel > 1800) { camAz *= .965; camEl *= .965; camZoom = 1 + (camZoom - 1) * .965; }
   /* review mode (?gxat=): advance the models without drawing until just before the requested second */
   if (!isNaN(AT) && t < AT - .6) { W = weights(t); camera(t); raf = requestAnimationFrame(frame); return; }
   render(t);
@@ -2628,7 +2764,7 @@ function finish() {
   html.classList.remove("genesis-on");
   const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
   if (WK) { WK.terminate(); WK = null; }
-  onDeep = null;   /* a later #genesis=<scene> replays the film from the page */
+  setDeep(null);   /* a later #genesis=<scene> replays the film from the page */
   if (PROTO) {
     const b = document.createElement("button"); b.className = "genesis-replay"; b.type = "button"; b.textContent = "↺ " + L3("Replay intro · prototype", "Girişi tekrar oynat · prototip", "Intro wiederholen · Prototyp");
     b.addEventListener("click", () => location.reload()); document.body.appendChild(b);
