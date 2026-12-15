@@ -298,8 +298,8 @@ precision highp float; precision highp sampler2D;
 in vec2 p; uniform sampler2D s, uT, aT, kT, lfT; uniform mat4 mvp; uniform float sa, ext, hgt, wS, wUh, wT, wB, wK, wC, rs, TX, TY;
 uniform float wD, DX, DY, Da, dtime, a1, a2, a3, a4, wJ, wL, jk, jt, JX, JY, HX, HY, wF, wCh, rJ, rF, rCh, chT, chS, CX, CY; uniform vec4 Aph, chA, chB;
 uniform float mzP, MZX, MZY;
-out vec2 uv; out vec3 wp; out float depth; out float vw; out float vin; out vec3 mzv;
-float MZL = 0.;
+out vec2 uv; out vec3 wp; out float depth; out float vw; out float vin; out vec4 mzv;
+float MZL = 0.; vec2 PORIG;
 ${JHGLSL}
 ${J0GLSL}
 ${COMMON}
@@ -355,6 +355,9 @@ void body(vec2 p){
     }
   }
   h += MZL;
+  /* the mosaic reads a tile at its centre but every vertex keeps its own place: the tile stands as a block with
+     straight walls, it never collapses to a point (which drew long triangles to its neighbours) */
+  Pm += vec2((PORIG.x - p.x)*2.*ext*sa, (PORIG.y - p.y)*2.*ext);
   wp = vec3(Pm.x, h, Pm.y);
   gl_Position = mvp*vec4(wp, 1.);
   depth = gl_Position.w;
@@ -363,14 +366,17 @@ void body(vec2 p){
    own centre (so the relief, colour and all, becomes square blocks) and lifted like a key, then settles into the
    new scene's surface */
 void main(){
-  vec2 q = p; mzv = vec3(0.);
+  vec2 q = p; mzv = vec4(0.); MZM = 0.; PORIG = p;
   if (mzP > 0. && mzP < 1.) {
     vec2 cell = floor(p*vec2(MZX, MZY)), tc = (cell + .5)/vec2(MZX, MZY);
     vec2 Pc = vec2((tc.x*2. - 1.)*ext*sa, (tc.y*2. - 1.)*ext);
     float z = clamp((mzP*2.1 - length(Pc)*.6 - hash(cell)*.05)/.5, 0., 1.), crest = sin(3.14159265*z);
-    q = mix(p, tc, smoothstep(0., .18, crest));
+    /* all or nothing: a tile inside the crest is read at its centre, so it stands as one clean block (never a sliver
+       or a spike); the tile changes scene at the top of its rise, hidden while it is lifted */
+    q = crest > .03 ? tc : p;
+    MZM = step(.5, z);
     MZL = crest*(.07 + .025*hash(cell + 3.7));
-    mzv = vec3(fract(p*vec2(MZX, MZY)), crest);
+    mzv = vec4(fract(p*vec2(MZX, MZY)), crest, MZM);
   }
   body(q);
 }`;
@@ -381,7 +387,7 @@ uniform sampler2D s, uT, aT, kT, lfT, lcT; uniform float sa, tilt, grid, gridN, 
 uniform float wP, wS, wR, wU, wT, wB, wK, wC, pr, rs, Rd, TX, TY, sweep, wD, DX, DY, Da, wJ, wL, jk, jt, JX, JY, HX, HY, ext, wF, wCh, chT, chS, CX, CY;
 uniform vec4 Aph, chA, chB; uniform float sunA, shQ, fogS;
 uniform vec3 bg, ink, ca, cb, hot, cool;
-in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; in vec3 mzv; out vec4 o;
+in vec2 uv; in vec3 wp; in float depth; in float vw; in float vin; in vec4 mzv; out vec4 o;
 ${COMMON}
 ${JHGLSL}
 ${CITY_GLSL}
@@ -563,7 +569,7 @@ void main(){
   float grl = (1. - min(min(gg.x, gg.y), 1.))*grid*(1. + 1.6*wS*exp(-r*r/.06));
   c = mix(c, mix(bg + ink*.55, ink, paper), grl);
   /* the scene-change mosaic: calm blocks with a shaded groove between them and a thin lit bevel on top */
-  if (mzv.z > .001) {
+  if (mzv.z > .03) {
     vec2 f = mzv.xy; float ed = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y));
     float groove = 1. - smoothstep(.015, .05, ed), rim = smoothstep(.04, .06, ed)*(1. - smoothstep(.06, .1, ed));
     vec3 face = c*(1. + .08*mzv.z*(1. - paper));
@@ -687,7 +693,22 @@ void main(){
   o = vec4(c, 1.);
 }`;
 
-const PR = { form: prog(QUAD_VS, FORM_FS), gs: prog(QUAD_VS, GS_FS), mesh: prog(MESH_VS, MESH_FS), surf: prog(SURF_VS, SURF_FS), reveal: prog(QUAD_VS, REVEAL_FS), down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
+/* during a scene change every scene weight in the mesh shaders is chosen per tile: the old scene's weights until the
+   mosaic crest has lifted that tile, the new scene's after (MW). The rewrite leaves the uniform declarations alone. */
+const WNAMES = ["wP", "wS", "wR", "wU", "wUh", "wT", "wB", "wD", "wCh", "wJ", "wF", "wL", "wK", "wC"];
+function mosaicW(src, fs) {
+  const head = `\nuniform float wO[${WNAMES.length}], wN[${WNAMES.length}], mzOn;\n${fs ? "float MZM = 0.;" : "float MZM = 0.;"}\n#define MW(c, i) (mzOn > .5 ? mix(wO[i], wN[i], MZM) : (c))\n`;
+  const lines = src.split("\n"), out = [];
+  lines.forEach((ln, k) => {
+    if (k === 1) { out.push(ln + head); return; }
+    if (/\buniform\b/.test(ln)) { out.push(ln); return; }
+    out.push(ln.replace(/\bw(P|S|R|U|Uh|T|B|D|Ch|J|F|L|K|C)\b/g, (m) => `MW(${m}, ${WNAMES.indexOf(m)})`));
+  });
+  let r = out.join("\n");
+  if (fs) r = r.replace("void main(){", "void main(){\n  MZM = mzv.w;");
+  return r;
+}
+const PR = { form: prog(QUAD_VS, FORM_FS), gs: prog(QUAD_VS, GS_FS), mesh: prog(mosaicW(MESH_VS, false), mosaicW(MESH_FS, true)), surf: prog(SURF_VS, SURF_FS), reveal: prog(QUAD_VS, REVEAL_FS), down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
 
 const quad = gl.createVertexArray(); gl.bindVertexArray(quad);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -1254,7 +1275,8 @@ function buildTargets(dpr) {
   bA = RT(bw, bh); bB = RT(bw, bh); cA = RT(cw, ch); cB = RT(cw, ch);
 }
 /* scene changes outside the land's own morphs: the relief turns into a 3D mosaic that travels out from the centre */
-const MOS = { at: -1e9, si: -1 };
+const MOS = { at: -1e9, si: -1, o: null, n: null };
+const wVec = w => Float32Array.from([w.P, w.S, w.R, w.U, w.Uh, w.A, w.B, w.D, w.Ch, w.J, w.F, w.L, w.K, w.C]);
 const LANDI = () => [ORDER.indexOf("kde"), ORDER.indexOf("lisa")];
 buildTargets(DPR);
 
@@ -1511,8 +1533,9 @@ function blurPass(src, dst, dx, dy) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.tex); gl.uniform1i(PR.blur.u.s, 0);
   gl.uniform2f(PR.blur.u.dir, dx / dst.w, dy / dst.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
+let prevW = null;
 function render(t) {
-  W = weights(t); camera(t);
+  prevW = W; W = weights(t); camera(t);
   const Cc = { bg: n3(PAL.bg), ink: n3(PAL.ink), a: n3(PAL.a), b: n3(PAL.b), hot: n3(PAL.hot), cool: n3(PAL.cool) };
   gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb); gl.viewport(0, 0, scene.w, scene.h);
   gl.clearColor(Cc.bg[0], Cc.bg[1], Cc.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
@@ -1538,8 +1561,11 @@ function render(t) {
   /* the mosaic: started by a scene change that the land's own tile morph does not already carry */
   { const si = sceneAt(t), [l0, l1] = LANDI();
     if (si !== MOS.si) { const land = si >= l0 && si <= l1 && MOS.si >= l0 - 1 && MOS.si <= l1 && Math.abs(si - MOS.si) === 1;
-      if (MOS.si >= 0 && !land && flipAt === null) MOS.at = t; MOS.si = si; }
-    f1("mzP", clamp((t - MOS.at) / 1.35, 0, 1)); f1("MZX", 46); f1("MZY", Math.round(46 / SA)); }
+      if (MOS.si >= 0 && !land && flipAt === null) { MOS.at = t; MOS.o = wVec(prevW || W); MOS.n = wVec(weights(T[ORDER[si]] + 1.3)); }
+      MOS.si = si; }
+    const mp = clamp((t - MOS.at) / 1.35, 0, 1), on = mp > 0 && mp < 1 && MOS.o;
+    f1("mzP", mp); f1("mzOn", on ? 1 : 0);
+    if (on) { gl.uniform1fv(u.wO, MOS.o); gl.uniform1fv(u.wN, MOS.n); } f1("MZX", 46); f1("MZY", Math.round(46 / SA)); }
   f1("wD", W.D); f1("DX", DXN); f1("DY", DYN); f1("Da", .8); f1("dtime", t - T.drum);
   f1("a1", 1); f1("a2", up(t, T.drum + .7, .7)); f1("a3", up(t, T.drum + 1.4, .7)); f1("a4", up(t, T.drum + 2.1, .7));
   f1("pr", .05 + .25 * sci(span(t, .2, T.horizon))); f1("rs", RS); f1("Rd", RD);
@@ -1894,8 +1920,9 @@ function drawPlate(t) {
   g.font = "500 10px " + getComputedStyle(html).getPropertyValue("--font-mono"); g.textBaseline = "top";
   const measuring = id === "fractal" && M && t >= T.m0;
   const head = (p, al) => { g.globalAlpha = a * al; g.fillStyle = PAL.css.ink3; g.fillText(measuring ? L3("box counting · this frame", "kutu sayma · bu kare", "Box-Counting · dieses Bild") : p.title, x0 + 12, y0 + 11); if (p.ax || measuring) { g.fillText(measuring ? "log₂ N" : p.ax[1], x0 + 12, y0 + 27); g.textAlign = "right"; g.fillText(measuring ? "log₂ 1/ε" : p.ax[0], x0 + Wd - 12, y0 + H - 22); g.textAlign = "left"; } };
-  if (k < 1 && prevP) head(prevP, 1 - k);
-  head(P, prevP ? k : 1);
+  /* the titles hand over in turn (the old one leaves before the new one arrives), never on top of each other */
+  if (k < .5 && prevP) head(prevP, 1 - 2 * k);
+  head(P, prevP ? Math.max(0, 2 * k - 1) : 1);
   g.globalAlpha = a;
   if (P.sbars) {
     /* signed bars about a centre value: λ about 0, σ about 1, ∇·v and ∇×v about 0 */
