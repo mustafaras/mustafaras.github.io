@@ -383,7 +383,8 @@ float cityH(vec2 p){
   if (cty > 0.) {
     vec2 cc = (cell + .5)/(split ? vec2(TX, TY)*2. : vec2(TX, TY)), Pc = vec2((cc.x*2. - 1.)*ext*sa, (cc.y*2. - 1.)*ext);
     float ph = clamp(cty - length(Pc)*.62 - hash(cell + 5.)*.3, 0., 2.999), ty = floor(ph), fr = fract(ph);
-    float amp = ph <= 0. ? 1. : clamp(min(fr, 1. - fr)*7., 0., 1.);
+    /* a block sinks and rises at each change; once it is the last type (the podium tower) it stays up */
+    float amp = ph <= 0. ? 1. : (ty > 1.5 && fr > .5) ? clamp((fr - .5)*7., 0., 1.) : clamp(min(fr, 1. - fr)*7., 0., 1.);
     bool sw = hash(cell + 9.) > .5; vec2 g = sw ? f.yx : f;
     float slab = step(.1, g.x)*step(g.x, .9)*step(.36, g.y)*step(g.y, .64)*(H*.62 + .02);
     float ring = lot*(1. - step(.3, f.x)*step(f.x, .7)*step(.3, f.y)*step(f.y, .7))*(H*.42 + .016);
