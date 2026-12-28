@@ -1,0 +1,10 @@
+SES KAYNAKLARI
+
+Piyano: Salamander Grand Piano V3, Alexander Holm. CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Alınan paket: @audio-samples/piano-velocity3 1.0.5 (kod MIT, Jan Forst)
+Çello ve arp: tonejs-instruments, Nicholaus Brosowsky. CC BY 3.0
+  Alınan paketler: tonejs-instrument-cello-mp3 1.1.1, tonejs-instrument-harp-mp3 1.1.1 (kod MIT)
+Değişiklikler: kırpma, tiz süzme, yumuşak giriş ve bitiş; çello kayıtlarından uzatılmış yaylı zemin üretildi (tools/calgi.py).
+
+Anlatıcı sesi: EMA Lightning (Apache 2.0, https://huggingface.co/canberkkkkkk/ema-lightning) ile üretildi; yapay sestir.
+Beste ve efektler sunumun içinde canlı üretilir (src/muzik.ts).
