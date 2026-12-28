@@ -1,0 +1,8 @@
+HARİTA VERİSİ (src/data/altindag.json)
+
+Binalar: Overture Maps Foundation, 2026-12-16 sürümü. © OpenStreetMap katkıcıları; Microsoft ML Buildings.
+  Lisans: Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/)
+  Seçim: Altındağ ilçe sınırı içinde, Ankara Kalesi'nin güneyine en yakın 5.338 bina. Her bina en küçük dikdörtgenine sadeleştirildi.
+  Bu türetilmiş veri tabanı da ODbL 1.0 ile paylaşılır.
+Yükselti: Terrain Tiles (AWS Open Data; https://registry.opendata.aws/terrain-tiles/). Türkiye için kaynak SRTM ve GMTED2010 (USGS).
+Karekod: qrcode-generator (MIT, Kazuhiko Arase).
