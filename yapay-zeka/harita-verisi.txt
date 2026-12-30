@@ -1,9 +1,10 @@
-HARİTA VERİSİ (src/data/altindag.json, src/data/sehir.json)
+HARİTA VERİSİ (src/data/kent.json, src/data/sehir.json): Barselona
 
-Binalar: Overture Maps Foundation, 2026-12-16 sürümü. © OpenStreetMap katkıcıları; Microsoft ML Buildings.
+Binalar: Overture Maps Foundation, 2026-12-16 sürümü. © OpenStreetMap katkıcıları; Microsoft ML Buildings; Instituto Geográfico Nacional (İspanya).
   Lisans: Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/)
-  Seçim: Altındağ ilçe sınırı içinde, Ankara Kalesi'nin güneyine en yakın 5.338 bina. Her bina en küçük dikdörtgenine sadeleştirildi.
+  IGN verisi: CC BY 4.0, https://www.ign.es
+  Seçim: Eixample, Gotik Mahalle ve Sagrada Família çevresinden 5.338 bina; alanın her yerinden eşit sıklıkta. Her biri en küçük dikdörtgenine sadeleştirildi.
   Bu türetilmiş veri tabanı da ODbL 1.0 ile paylaşılır.
-Çevre: 3.888 bina, yollar, yeşil alanlar, su, ağaçlar, surlar ve minareler aynı kaynaktan. Orman ve parklardaki ağaçların bir bölümü alana göre serpilmiştir.
-Yükselti: Terrain Tiles (AWS Open Data; https://registry.opendata.aws/terrain-tiles/). Türkiye için kaynak SRTM ve GMTED2010 (USGS).
+Çevre: 10.218 bina, yollar, yeşil alanlar, deniz, ağaçlar, surlar ve kuleler aynı kaynaktan. Sagrada Família ile katedralin kuleleri kaynaktaki yer, yükseklik ve tabanla çizilir; biçimleri sadedir. Parklardaki ağaçların bir bölümü alana göre serpilmiştir.
+Yükselti: Terrain Tiles (AWS Open Data; https://registry.opendata.aws/terrain-tiles/).
 Karekod: qrcode-generator (MIT, Kazuhiko Arase).

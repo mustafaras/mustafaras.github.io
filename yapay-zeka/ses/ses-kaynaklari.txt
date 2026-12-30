@@ -6,5 +6,9 @@ Piyano: Salamander Grand Piano V3, Alexander Holm. CC BY 3.0 (https://creativeco
   Alınan paketler: tonejs-instrument-cello-mp3 1.1.1, tonejs-instrument-harp-mp3 1.1.1 (kod MIT)
 Değişiklikler: kırpma, tiz süzme, yumuşak giriş ve bitiş; çello kayıtlarından uzatılmış yaylı zemin üretildi (tools/calgi.py).
 
-Anlatıcı sesi: EMA Lightning (Apache 2.0, https://huggingface.co/canberkkkkkk/ema-lightning) ile üretildi; yapay sestir.
+Anlatıcı sesleri yapay zekâ ile üretilmiştir; gerçek bir kişinin sesi değildir.
+  Erkek ses (varsayılan): Trendyol-TTS (MIT, https://huggingface.co/Trendyol/Trendyol-TTS), VoxCPM2 (Apache 2.0, OpenBMB) tabanlı.
+    Model kartı bunu bir araştırma modeli olarak tanımlar ve eğitim verisinin özel olduğunu yazar; kurumsal kullanımdan önce koşullarına bakılmalıdır.
+  Kadın ses: EMA Lightning (Apache 2.0, https://huggingface.co/canberkkkkkk/ema-lightning).
+  Zamanlama: wav2vec2 Türkçe ses tanıma modeliyle hizalandı; üretim araçları tools/ses_uret.py ve tools/ses_hizala.py.
 Beste ve efektler sunumun içinde canlı üretilir (src/muzik.ts).
