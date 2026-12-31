@@ -2939,8 +2939,10 @@ function advance(h) {
 function frame(now) {
   if (closed) return;
   if (window.__gxFreeze) return;   /* QA: stop the loop so a screenshot sees a still page */
-  const wall = Math.min(.25, (now - last) / 1000), real = Math.min(.05, wall); last = now;
+  const wall = Math.min(.25, (now - last) / 1000); last = now;
   perfFrame(wall);
+  /* one long frame must not make the film jump, but a machine that is slow all the time keeps the film's own pace */
+  const real = Math.min(ftE > 60 ? .25 : .05, wall);
   let adv = 0;
   if (exiting) adv = real;
   else if (seekT !== null) {
